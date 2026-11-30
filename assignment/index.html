@@ -373,6 +373,17 @@
     if (row) { row[field] = el.value; save(); }
   }
 
+  // プルダウンを開いた間だけ、先頭の空欄に「空欄」と表示する（間違えた選択を戻せるように）
+  var weekViewEl = document.getElementById('weekView');
+  weekViewEl.addEventListener('focusin', function (ev) {
+    var el = ev.target;
+    if (el.tagName === 'SELECT' && el.options.length && el.options[0].value === '') el.options[0].textContent = '空欄';
+  });
+  weekViewEl.addEventListener('focusout', function (ev) {
+    var el = ev.target;
+    if (el.tagName === 'SELECT' && el.options.length && el.options[0].value === '') el.options[0].textContent = '';
+  });
+
   // 週の移動
   document.getElementById('prevWeekBtn').addEventListener('click', function () {
     currentMonday = addDays(currentMonday, -7); render();
