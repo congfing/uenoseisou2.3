@@ -87,8 +87,10 @@
 </div>
 
 <div id="staffPanel">
-  <p>担当者を1行に1人ずつ入力して保存してください。プルダウンの選択肢になります。</p>
+  <p>担当者を1行に1人ずつ入力してください。追加・削除もここで行います。</p>
   <textarea id="staffText"></textarea>
+  <p style="margin-top:12px;">備考の項目を1行に1つずつ入力してください。追加・削除もここで行います。</p>
+  <textarea id="noteText" style="height:150px;"></textarea>
   <div style="margin-top:8px;">
     <button type="button" id="staffSaveBtn">保存する</button>
   </div>
@@ -149,6 +151,9 @@
   function staffList() {
     return (store.staff && store.staff.length) ? store.staff : DEFAULT_STAFF;
   }
+  function noteList() {
+    return (store.notes && store.notes.length) ? store.notes : NOTE_OPTIONS;
+  }
 
   var currentMonday = mondayOf(new Date());
 
@@ -200,7 +205,7 @@
 
   var NOTE_OPTIONS = ['段ボール', '発泡', 'PET', 'オムツ', '段ボール・PET', '食品'];
   function noteOptions(selected) {
-    var names = NOTE_OPTIONS.slice();
+    var names = noteList().slice();
     if (selected && names.indexOf(selected) < 0) names.push(selected);
     var html = '<option value=""></option>';
     names.forEach(function (n) {
@@ -356,13 +361,16 @@
   var staffText = document.getElementById('staffText');
   document.getElementById('staffBtn').addEventListener('click', function () {
     staffText.value = staffList().join('\n');
+    document.getElementById('noteText').value = noteList().join('\n');
     staffPanel.classList.toggle('open');
   });
   document.getElementById('staffSaveBtn').addEventListener('click', function () {
+    if (!window.confirm('保存しますか？')) return;
     var names = staffText.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
-    if (names.length) {
-      store.staff = names; save(); render();
-    }
+    var notes = document.getElementById('noteText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    if (names.length) store.staff = names;
+    if (notes.length) store.notes = notes;
+    save(); render();
     staffPanel.classList.remove('open');
   });
 
