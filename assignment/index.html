@@ -30,7 +30,7 @@
   .day-block input[type="text"]:focus { outline: 1px solid #666; background: #fafafa; }
   .day-block select { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 0; color: #000; }
   .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
-  .course-name input { font-weight: 700; text-align: center; }
+  .course-name select { font-weight: 700; text-align: center; }
   .staff-cell select { text-align: center; }
   .del-zone { position: absolute; left: 2px; width: 30px; border: 1px solid #000; background: #fff; color: #000; font-size: 16px; padding: 0; cursor: pointer; }
   
@@ -86,6 +86,8 @@
 <div id="staffPanel">
   <p>担当者を1行に1人ずつ入力してください。追加・削除もここで行います。</p>
   <textarea id="staffText"></textarea>
+  <p style="margin-top:12px;">コースを1行に1つずつ入力してください。追加・削除もここで行います。</p>
+  <textarea id="courseText" style="height:150px;"></textarea>
   <p style="margin-top:12px;">備考の項目を1行に1つずつ入力してください。追加・削除もここで行います。</p>
   <textarea id="noteText" style="height:150px;"></textarea>
   <div style="margin-top:8px;">
@@ -158,6 +160,19 @@
   }
   function noteList() {
     return (store.notes && store.notes.length) ? store.notes : NOTE_OPTIONS;
+  }
+  var DEFAULT_COURSES = ['A', 'B', 'C', 'D', 'E', 'F', 'AC', 'BC', 'DE', 'DF', 'AB', 'イオン', 'イオン・金属4', 'イオン・オムツ', '許可'];
+  function courseList() {
+    return (store.courses && store.courses.length) ? store.courses : DEFAULT_COURSES;
+  }
+  function courseOptions(selected) {
+    var names = courseList().slice();
+    if (selected && names.indexOf(selected) < 0) names.unshift(selected);
+    var html = '<option value=""></option>';
+    names.forEach(function (n) {
+      html += '<option value="' + escapeAttr(n) + '"' + (n === selected ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
+    });
+    return html;
   }
   function courseInfo(iso) {
     if (store.calendar && store.calendar.data && store.calendar.data[iso]) return store.calendar.data[iso];
@@ -276,7 +291,7 @@
     html += '<tr><th colspan="5" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
-        + '<td class="course-name"><input type="text" data-field="course" value="' + escapeAttr(row.course) + '"></td>'
+        + '<td class="course-name"><select data-field="course">' + courseOptions(row.course) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
         + '<td><select data-field="note1">' + noteOptions(row.note1) + '</select></td>'
@@ -408,6 +423,7 @@
   var staffText = document.getElementById('staffText');
   document.getElementById('staffBtn').addEventListener('click', function () {
     staffText.value = staffList().join('\n');
+    document.getElementById('courseText').value = courseList().join('\n');
     document.getElementById('noteText').value = noteList().join('\n');
     updateCalendarStatus();
     staffPanel.classList.toggle('open');
@@ -415,8 +431,10 @@
   document.getElementById('staffSaveBtn').addEventListener('click', function () {
     if (!window.confirm('保存しますか？')) return;
     var names = staffText.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    var courses = document.getElementById('courseText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     var notes = document.getElementById('noteText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     if (names.length) store.staff = names;
+    if (courses.length) store.courses = courses;
     if (notes.length) store.notes = notes;
     save(); render();
     staffPanel.classList.remove('open');
