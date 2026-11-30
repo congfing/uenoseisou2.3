@@ -35,8 +35,6 @@
   .del-zone { position: absolute; left: 2px; width: 30px; border: 1px solid #000; background: #fff; color: #000; font-size: 16px; padding: 0; cursor: pointer; }
   
   .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
-  td.memo-cell { padding: 0 !important; vertical-align: top; position: relative; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #bbb 23px, #bbb 24px); }
-  td.memo-cell textarea { position: absolute; inset: 0; width: 100%; height: 100%; border: none; resize: none; font-size: 14px; line-height: 24px; padding: 0 6px; color: #000; background: transparent; }
   .day-actions { padding: 6px 8px; border: 2px solid #000; border-top: none; background: #fff; }
   .day-actions button { font-size: 13px; padding: 5px 10px; }
   #printArea { display: none; }
@@ -52,9 +50,7 @@
     .p-course { text-align: center; font-weight: 700; }
     .p-staff { text-align: center; }
     .p-permit-label { text-align: center; font-weight: 700; }
-    .p-memo { padding: 0 !important; }
-    .p-memo-lines { height: 100%; background: repeating-linear-gradient(to bottom, transparent 0, transparent 5.7mm, #999 5.7mm, #999 calc(5.7mm + 0.3mm)); }
-    .p-memo-text { font-size: 11.5px; white-space: pre-wrap; padding: 1mm 2mm; line-height: 5.7mm; }
+    .p-memo { font-size: 11.5px; }
   }
 </style>
 </head>
@@ -174,13 +170,13 @@
     if (parseISO(iso).getDay() === 6) {
       var blanks = [];
       for (var b = 0; b < 4; b++) blanks.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
-      return { rows: blanks, permit: ['', '', ''], memo: '' };
+      return { rows: blanks, permit: ['', '', ''], rowMemos: ['', '', '', ''], permitMemo: '' };
     }
     var info = courseInfo(iso);
     var rows = (info.courses || []).map(function (c) {
       return { course: abbrCourse(c), s1: '', s2: '', note1: '', note2: '' };
     });
-    return { rows: rows, permit: ['', '', ''], memo: '' };
+    return { rows: rows, permit: ['', '', ''], rowMemos: rows.map(function () { return ''; }), permitMemo: '' };
   }
   function weekData(mondayISO) {
     var mon = parseISO(mondayISO);
@@ -195,6 +191,17 @@
       wk0.days[k].rows.forEach(function (r) {
         if (r.note1 === undefined) { r.note1 = r.note || ''; r.note2 = ''; delete r.note; dirty = true; }
       });
+      var d0 = wk0.days[k];
+      if (d0.rowMemos === undefined) {
+        var parts = String(d0.memo || '').split('\n');
+        d0.rowMemos = d0.rows.map(function (_, ri) { return parts[ri] || ''; });
+        if (parts.length > d0.rows.length && d0.rowMemos.length) {
+          d0.rowMemos[d0.rowMemos.length - 1] = parts.slice(d0.rows.length - 1).join(' ');
+        }
+        d0.permitMemo = '';
+        delete d0.memo;
+        dirty = true;
+      }
     });
     if (dirty) save();
     return wk0;
@@ -273,20 +280,18 @@
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
         + '<td><select data-field="note1">' + noteOptions(row.note1) + '</select></td>'
         + '<td><select data-field="note2">' + noteOptions(row.note2) + '</select></td>';
-      if (idx === 0) {
-        html += '<td class="memo-cell" rowspan="' + (day.rows.length + 1) + '"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td>';
-      }
+      html += '<td class="memo-cell"><input type="text" data-memo-row="' + idx + '" value="' + escapeAttr((day.rowMemos || [])[idx] || '') + '" placeholder="メモ"></td>';
       html += '</tr>';
     });
     if (day.rows.length === 0) {
       html += '<tr><td colspan="5" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
-        + '<td class="memo-cell" rowspan="2"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td></tr>';
+        + '<td class="memo-cell"></td></tr>';
     }
     html += '<tr><td class="permit-label">許可</td>'
       + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
-      + '<td></td></tr>';
+      + '<td></td><td class="memo-cell"><input type="text" data-memo-permit="1" value="' + escapeAttr(day.permitMemo || '') + '" placeholder="メモ"></td></tr>';
     html += '</table>';
     html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button> <button type="button" data-action="reset">戻す</button></div>';
     block.innerHTML = html;
@@ -321,10 +326,14 @@
           var k = r.course ? keep[r.course] : (d.rows[ri] ? { s1: d.rows[ri].s1, s2: d.rows[ri].s2 } : null);
           if (k) { r.s1 = k.s1; r.s2 = k.s2; }
         });
+        var oldMemos = d.rowMemos || [];
         d.rows = fresh.rows;
+        d.rowMemos = fresh.rows.map(function (_, ri) { return oldMemos[ri] || ''; });
         save(); render();
       } else if (action === 'add') {
         d.rows.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
+        if (!d.rowMemos) d.rowMemos = [];
+        d.rowMemos.push('');
         save(); render();
       } else if (action === 'del') {
         var idx = +btn.getAttribute('data-row-idx');
@@ -332,6 +341,7 @@
         var label = target && target.course ? '「' + target.course + '」を' : 'この行を';
         if (!window.confirm(label + '削除しますか？')) return;
         d.rows.splice(idx, 1);
+        if (d.rowMemos) d.rowMemos.splice(idx, 1);
         save(); render();
       }
     });
@@ -342,8 +352,13 @@
     var el = ev.target;
     var wk = weekData(isoOf(currentMonday));
     var d = wk.days[iso];
-    if (el.getAttribute('data-field') === 'memo') {
-      d.memo = el.value; save(); return;
+    var memoRow = el.getAttribute('data-memo-row');
+    if (memoRow !== null && memoRow !== undefined) {
+      if (!d.rowMemos) d.rowMemos = [];
+      d.rowMemos[+memoRow] = el.value; save(); return;
+    }
+    if (el.getAttribute('data-memo-permit')) {
+      d.permitMemo = el.value; save(); return;
     }
     var permitIdx = el.getAttribute('data-permit');
     if (permitIdx !== null && permitIdx !== undefined) {
@@ -531,18 +546,14 @@
           + '<td class="p-staff">' + escapeHtml(row.s2) + '</td>'
           + '<td>' + escapeHtml(row.note1) + '</td>'
           + '<td>' + escapeHtml(row.note2) + '</td>';
-        if (r === 0) {
-          var memoHtml = day.memo
-            ? '<div class="p-memo-text">' + escapeHtml(day.memo) + '</div>'
-            : '<div class="p-memo-lines"></div>';
-          html += '<td class="p-memo" rowspan="' + (rowCount + 1) + '">' + memoHtml + '</td>';
-        }
+        html += '<td class="p-memo">' + escapeHtml((day.rowMemos || [])[r] || '') + '</td>';
         html += '</tr>';
       }
       var permitNames = (day.permit || []).filter(function (s) { return s; });
       html += '<tr><td class="p-permit-label">許可</td><td class="p-staff">' + escapeHtml(permitNames[0] || '') + '</td>'
         + '<td class="p-staff">' + escapeHtml(permitNames[1] || '') + '</td>'
-        + '<td class="p-staff" colspan="2" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td></tr>';
+        + '<td class="p-staff" colspan="2" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td>'
+        + '<td class="p-memo">' + escapeHtml(day.permitMemo || '') + '</td></tr>';
       html += '</table></div>';
     }
     area.innerHTML = html;
@@ -565,7 +576,10 @@
       });
       var permitNames = (day.permit || []).filter(function (x) { return x; });
       if (permitNames.length) lines.push('許可 ' + permitNames.join(' '));
-      if (day.memo) lines.push('メモ ' + day.memo);
+      (day.rowMemos || []).forEach(function (mm, ri) {
+        if (mm) lines.push('メモ ' + ((day.rows[ri] && day.rows[ri].course) ? day.rows[ri].course + ' ' : '') + mm);
+      });
+      if (day.permitMemo) lines.push('メモ 許可 ' + day.permitMemo);
       lines.push('');
     }
     return lines.join('\n');
@@ -650,7 +664,7 @@
       for (var r = 0; r < d.rowCount; r++) {
         var ry = y + titleH + r * rowH;
         var row = d.day.rows[r] || { course: '', s1: '', s2: '', note1: '', note2: '' };
-        ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(colX[5], ry + rowH); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(colX[6], ry + rowH); ctx.stroke();
         for (var c = 1; c < 5; c++) {
           ctx.beginPath(); ctx.moveTo(colX[c], ry); ctx.lineTo(colX[c], ry + rowH); ctx.stroke();
         }
@@ -659,6 +673,7 @@
         drawCellText(ctx, row.s2, colX[2], ry, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
         drawCellText(ctx, row.note1, colX[3], ry, colX[4] - colX[3], rowH, { size: 25, align: 'center' });
         drawCellText(ctx, row.note2, colX[4], ry, colX[5] - colX[4], rowH, { size: 25, align: 'center' });
+        drawCellText(ctx, (d.day.rowMemos || [])[r] || '', colX[5], ry, colX[6] - colX[5], rowH, { size: 22 });
       }
       // 許可行
       var py = y + titleH + d.rowCount * rowH;
@@ -670,28 +685,7 @@
       drawCellText(ctx, permitNames[0] || '', colX[1], py, colX[2] - colX[1], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, permitNames[1] || '', colX[2], py, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[5] - colX[3], rowH, { size: 28 });
-      // メモ欄（罫線＋メモ文字）
-      var memoX = colX[5], memoW = colX[6] - colX[5];
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = '#999';
-      for (var my = y + rowH; my < y + d.blockH - 4; my += rowH) {
-        ctx.beginPath(); ctx.moveTo(memoX + 2, my); ctx.lineTo(memoX + memoW - 2, my); ctx.stroke();
-      }
-      ctx.strokeStyle = '#000';
-      if (d.day.memo) {
-        ctx.font = '24px sans-serif'; ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-        var words = String(d.day.memo).split('');
-        var line = '', lineNo = 0;
-        for (var wi = 0; wi < words.length; wi++) {
-          var ch = words[wi];
-          if (ch === '\n' || ctx.measureText(line + ch).width > memoW - 14) {
-            ctx.fillText(line, memoX + 7, y + 8 + lineNo * 30);
-            line = ch === '\n' ? '' : ch; lineNo++;
-            if (y + 8 + lineNo * 30 > y + d.blockH - 30) break;
-          } else { line += ch; }
-        }
-        if (line) ctx.fillText(line, memoX + 7, y + 8 + lineNo * 30);
-      }
+      drawCellText(ctx, d.day.permitMemo || '', colX[5], py, colX[6] - colX[5], rowH, { size: 22 });
       y += d.blockH + dayGap;
     });
     return canvas;
