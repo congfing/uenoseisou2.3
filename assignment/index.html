@@ -303,11 +303,13 @@
       html += '<tr><td colspan="5" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
         + '<td class="memo-cell"></td></tr>';
     }
-    html += '<tr><td class="permit-label">許可</td>'
-      + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
-      + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
-      + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
-      + '<td></td><td class="memo-cell"><input type="text" data-memo-permit="1" value="' + escapeAttr(day.permitMemo || '') + '" placeholder="メモ"></td></tr>';
+    if (date.getDay() !== 6) {
+      html += '<tr><td class="permit-label">許可</td>'
+        + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
+        + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
+        + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
+        + '<td></td><td class="memo-cell"><input type="text" data-memo-permit="1" value="' + escapeAttr(day.permitMemo || '') + '" placeholder="メモ"></td></tr>';
+    }
     html += '</table>';
     html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button> <button type="button" data-action="reset">戻す</button></div>';
     block.innerHTML = html;
@@ -587,10 +589,12 @@
         html += '</tr>';
       }
       var permitNames = (day.permit || []).filter(function (s) { return s; });
+      if (date.getDay() !== 6) {
       html += '<tr><td class="p-permit-label">許可</td><td class="p-staff">' + escapeHtml(permitNames[0] || '') + '</td>'
         + '<td class="p-staff">' + escapeHtml(permitNames[1] || '') + '</td>'
         + '<td class="p-staff" colspan="2" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td>'
         + '<td class="p-memo">' + escapeHtml(day.permitMemo || '') + '</td></tr>';
+      }
       html += '</table></div>';
     }
     area.innerHTML = html;
@@ -612,11 +616,11 @@
         if (parts.length) lines.push(parts.join(' '));
       });
       var permitNames = (day.permit || []).filter(function (x) { return x; });
-      if (permitNames.length) lines.push('許可 ' + permitNames.join(' '));
+      if (date.getDay() !== 6 && permitNames.length) lines.push('許可 ' + permitNames.join(' '));
       (day.rowMemos || []).forEach(function (mm, ri) {
         if (mm) lines.push('メモ ' + ((day.rows[ri] && day.rows[ri].course) ? day.rows[ri].course + ' ' : '') + mm);
       });
-      if (day.permitMemo) lines.push('メモ 許可 ' + day.permitMemo);
+      if (date.getDay() !== 6 && day.permitMemo) lines.push('メモ 許可 ' + day.permitMemo);
       lines.push('');
     }
     return lines.join('\n');
@@ -672,7 +676,7 @@
       var iso = isoOf(date);
       var day = wk.days[iso];
       var rowCount = Math.max(day.rows.length, 6);
-      var blockH = titleH + (rowCount + 1) * rowH;
+      var blockH = titleH + (rowCount + (date.getDay() === 6 ? 0 : 1)) * rowH;
       days.push({ date: date, iso: iso, day: day, rowCount: rowCount, blockH: blockH });
       totalH += blockH + dayGap;
     }
@@ -712,7 +716,8 @@
         drawCellText(ctx, row.note2, colX[4], ry, colX[5] - colX[4], rowH, { size: 25, align: 'center' });
         drawCellText(ctx, (d.day.rowMemos || [])[r] || '', colX[5], ry, colX[6] - colX[5], rowH, { size: 22 });
       }
-      // 許可行
+      // 許可行（土曜はなし）
+      if (d.date.getDay() !== 6) {
       var py = y + titleH + d.rowCount * rowH;
       for (var c2 = 1; c2 < 5; c2++) {
         ctx.beginPath(); ctx.moveTo(colX[c2], py); ctx.lineTo(colX[c2], py + rowH); ctx.stroke();
@@ -723,6 +728,7 @@
       drawCellText(ctx, permitNames[1] || '', colX[2], py, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[5] - colX[3], rowH, { size: 28 });
       drawCellText(ctx, d.day.permitMemo || '', colX[5], py, colX[6] - colX[5], rowH, { size: 22 });
+      }
       y += d.blockH + dayGap;
     });
     return canvas;
