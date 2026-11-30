@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>担当表</title>
+<title>業務担当作成</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -60,7 +60,7 @@
 </head>
 <body>
 <header class="app-header">
-  <h1>担当表</h1>
+  <h1>業務担当作成</h1>
   <button type="button" id="closeBtn">✕ 閉じる</button>
 </header>
 
@@ -82,7 +82,7 @@
       <button type="button" id="shareCloseBtn">閉じる</button>
     </div>
     <p id="shareHint" style="color:#fff;font-size:14px;margin:0 0 10px;">「共有する」からLINEを選んで送ってください。</p>
-    <img id="shareImg" alt="担当表の画像" style="width:100%;background:#fff;">
+    <img id="shareImg" alt="業務担当作成の画像" style="width:100%;background:#fff;">
   </div>
 </div>
 
@@ -484,7 +484,7 @@
     if (canvas.toBlob) {
       canvas.toBlob(function (blob) {
         if (blob) {
-          try { shareFile = new File([blob], '担当表_' + isoOf(currentMonday) + '週.png', { type: 'image/png' }); } catch (e) { shareFile = null; }
+          try { shareFile = new File([blob], '業務担当作成_' + isoOf(currentMonday) + '週.png', { type: 'image/png' }); } catch (e) { shareFile = null; }
         }
       }, 'image/png');
     }
@@ -499,8 +499,8 @@
     shareOverlay.style.display = 'none';
   });
   document.getElementById('shareDoBtn').addEventListener('click', function () {
-    var payload = shareFile ? { files: [shareFile] } : { title: '担当表' };
-    if (shareFile && navigator.canShare && !navigator.canShare(payload)) payload = { title: '担当表' };
+    var payload = shareFile ? { files: [shareFile] } : { title: '業務担当作成' };
+    if (shareFile && navigator.canShare && !navigator.canShare(payload)) payload = { title: '業務担当作成' };
     navigator.share(payload).catch(function () {});
   });
 
