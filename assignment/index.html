@@ -32,8 +32,8 @@
   .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
   .course-name input { font-weight: 700; text-align: center; }
   .staff-cell select { text-align: center; }
-  td.op-cell { text-align: center; padding: 2px !important; }
-  td.op-cell button { border: none; background: transparent; font-size: 15px; padding: 2px 4px; color: #000; }
+  td.op-cell { padding: 0 !important; }
+  td.op-cell button { display: block; width: 100%; min-height: 40px; border: none; background: transparent; padding: 0; cursor: pointer; }
   .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
   td.memo-cell { padding: 0 !important; }
   td.memo-cell textarea { width: 100%; height: 100%; min-height: 120px; border: none; resize: none; font-size: 14px; line-height: 24px; padding: 0 6px; color: #000; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #bbb 23px, #bbb 24px); }
@@ -231,7 +231,7 @@
     html += '<tr><th colspan="6" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
-        + '<td class="op-cell"><button type="button" data-action="del">−</button></td>'
+        + '<td class="op-cell"><button type="button" data-action="del" aria-label="行を削除"></button></td>'
         + '<td class="course-name"><input type="text" data-field="course" value="' + escapeAttr(row.course) + '"></td>'
         + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
