@@ -95,11 +95,18 @@
   <div style="margin-top:8px;">
     <button type="button" id="staffSaveBtn">保存する</button>
   </div>
+  <p style="margin-top:14px;">収集カレンダーのファイル（Excel）を読み込むと、その予定に切り替わります。すでに開いた週は「戻す」で反映できます。</p>
+  <div id="calendarStatus" style="font-size:13px;margin-bottom:6px;"></div>
+  <input type="file" id="calendarFile" accept=".xlsx,.xls">
+  <div style="margin-top:8px;">
+    <button type="button" id="calendarClearBtn">読み込んだカレンダーを取り消す</button>
+  </div>
 </div>
 
 <main id="weekView"></main>
 <div id="printArea"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="courses-data.js"></script>
 <script>
 (function () {
@@ -155,6 +162,11 @@
   function noteList() {
     return (store.notes && store.notes.length) ? store.notes : NOTE_OPTIONS;
   }
+  function courseInfo(iso) {
+    if (store.calendar && store.calendar.data && store.calendar.data[iso]) return store.calendar.data[iso];
+    if (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) return COURSE_DATA[iso];
+    return { courses: [], holiday: null };
+  }
 
   var currentMonday = mondayOf(new Date());
 
@@ -164,7 +176,7 @@
       for (var b = 0; b < 4; b++) blanks.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
       return { rows: blanks, permit: ['', '', ''], memo: '' };
     }
-    var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || { courses: [], holiday: null };
+    var info = courseInfo(iso);
     var rows = (info.courses || []).map(function (c) {
       return { course: abbrCourse(c), s1: '', s2: '', note1: '', note2: '' };
     });
@@ -246,7 +258,7 @@
   }
 
   function buildDayBlock(date, iso, day) {
-    var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
+    var info = courseInfo(iso);
     var block = document.createElement('section');
     block.className = 'day-block';
     var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
@@ -366,6 +378,7 @@
   document.getElementById('staffBtn').addEventListener('click', function () {
     staffText.value = staffList().join('\n');
     document.getElementById('noteText').value = noteList().join('\n');
+    updateCalendarStatus();
     staffPanel.classList.toggle('open');
   });
   document.getElementById('staffSaveBtn').addEventListener('click', function () {
@@ -376,6 +389,114 @@
     if (notes.length) store.notes = notes;
     save(); render();
     staffPanel.classList.remove('open');
+  });
+
+  // ===== カレンダー読み込み =====
+  function updateCalendarStatus() {
+    var el = document.getElementById('calendarStatus');
+    if (!el) return;
+    if (store.calendar) {
+      el.textContent = '使用中: ' + store.calendar.name + '（' + Object.keys(store.calendar.data).length + '日分）';
+    } else {
+      el.textContent = '使用中: 内蔵カレンダー（令和8年度）';
+    }
+    document.getElementById('calendarClearBtn').style.display = store.calendar ? '' : 'none';
+  }
+  function parseCalendarSheet(rows) {
+    function cellStr(v) { return v == null ? '' : String(v).replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }); }
+    function parseDateCell(v) {
+      if (typeof v === 'number' && isFinite(v)) return { day: Math.floor(v), holiday: null };
+      var s = cellStr(v).replace(/　/g, ' ').trim();
+      if (!s || s.indexOf('・') >= 0) return null;
+      var m = s.match(/(\d+)\s*$/);
+      if (!m) return null;
+      var name = s.slice(0, m.index).trim();
+      return { day: +m[1], holiday: name || null };
+    }
+    function isDateRow(r) {
+      for (var c = 0; c < 7; c++) if (parseDateCell(r[c])) return true;
+      return false;
+    }
+    var starts = [];
+    rows.forEach(function (r, idx) {
+      var v = cellStr(r && r[0]).replace(/　/g, ' ');
+      var ym = v.match(/(20\d\d)年/);
+      var mm = v.match(/(\d+)月/);
+      if (ym && mm && v.indexOf('カレンダー') < 0) starts.push({ y: +ym[1], m: +mm[1], row: idx });
+    });
+    starts.sort(function (a, b) { return a.row - b.row; });
+    var data = {};
+    starts.forEach(function (st, si) {
+      var end = si + 1 < starts.length ? starts[si + 1].row : rows.length;
+      var r = st.row + 2;
+      while (r < end) {
+        var rowVals = rows[r] || [];
+        if (isDateRow(rowVals)) {
+          var dates = {};
+          for (var c = 0; c < 7; c++) {
+            var p = parseDateCell(rowVals[c]);
+            if (p) dates[c] = p;
+          }
+          var courses = {};
+          Object.keys(dates).forEach(function (c) { courses[c] = []; });
+          var r2 = r + 1;
+          while (r2 < end && !isDateRow(rows[r2] || [])) {
+            var v2 = rows[r2] || [];
+            Object.keys(dates).forEach(function (c) {
+              var t = cellStr(v2[c]).trim();
+              if (t) courses[c].push(t);
+            });
+            r2++;
+          }
+          Object.keys(dates).forEach(function (c) {
+            var p = dates[c];
+            var key = st.y + '-' + (st.m < 10 ? '0' : '') + st.m + '-' + (p.day < 10 ? '0' : '') + p.day;
+            data[key] = { courses: courses[c], holiday: p.holiday };
+          });
+          r = r2;
+        } else { r++; }
+      }
+    });
+    return data;
+  }
+  document.getElementById('calendarFile').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    if (typeof XLSX === 'undefined') {
+      alert('読み込みの準備ができていません。通信環境を確認してください。');
+      ev.target.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var wb = XLSX.read(new Uint8Array(reader.result), { type: 'array' });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true });
+        var data = parseCalendarSheet(rows);
+        var count = Object.keys(data).length;
+        if (!count) {
+          alert('カレンダーを読み取れませんでした。ファイルを確認してください。');
+          return;
+        }
+        store.calendar = { name: file.name, data: data };
+        save();
+        updateCalendarStatus();
+        render();
+        alert(count + '日分のカレンダーを読み込みました。');
+      } catch (e) {
+        alert('カレンダーを読み取れませんでした。ファイルを確認してください。');
+      }
+      ev.target.value = '';
+    };
+    reader.readAsArrayBuffer(file);
+  });
+  document.getElementById('calendarClearBtn').addEventListener('click', function () {
+    if (!window.confirm('読み込んだカレンダーを取り消して、内蔵カレンダーに戻しますか？')) return;
+    delete store.calendar;
+    save();
+    updateCalendarStatus();
+    render();
   });
 
   // 閉じる（ランチャー内ではpostMessage、単体ではランチャーへ戻る）
@@ -397,7 +518,7 @@
       var date = addDays(currentMonday, i);
       var iso = isoOf(date);
       var day = wk.days[iso];
-      var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
+      var info = courseInfo(iso);
       var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
       if (info.holiday) title += '　' + escapeHtml(info.holiday);
       var rowCount = Math.max(day.rows.length, 5);
@@ -434,7 +555,7 @@
       var date = addDays(currentMonday, i);
       var iso = isoOf(date);
       var day = wk.days[iso];
-      var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
+      var info = courseInfo(iso);
       var title = (date.getMonth() + 1) + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
       if (info.holiday) title += ' ' + info.holiday;
       lines.push(title);
@@ -514,7 +635,7 @@
 
     var y = pad;
     days.forEach(function (d) {
-      var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[d.iso]) || {};
+      var info = courseInfo(d.iso);
       var title = d.date.getMonth() + 1 + '月' + d.date.getDate() + '日（' + WEEKDAYS[d.date.getDay()] + '）';
       if (info.holiday) title += '　' + info.holiday;
       // 外枠
