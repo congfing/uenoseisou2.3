@@ -227,16 +227,16 @@
     var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
     if (info.holiday) title += '<span class="holiday">' + escapeHtml(info.holiday) + '</span>';
 
-    var html = '<table><colgroup><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-op"><col class="c-memo"></colgroup>';
+    var html = '<table><colgroup><col class="c-op"><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-memo"></colgroup>';
     html += '<tr><th colspan="6" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
+        + '<td class="op-cell"><button type="button" data-action="del">−</button></td>'
         + '<td class="course-name"><input type="text" data-field="course" value="' + escapeAttr(row.course) + '"></td>'
         + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
         + '<td><select data-field="note1">' + noteOptions(row.note1) + '</select></td>'
-        + '<td><select data-field="note2">' + noteOptions(row.note2) + '</select></td>'
-        + '<td class="op-cell"><button type="button" data-action="del" title="行を削除">✕</button></td>';
+        + '<td><select data-field="note2">' + noteOptions(row.note2) + '</select></td>';
       if (idx === 0) {
         html += '<td class="memo-cell" rowspan="' + (day.rows.length + 1) + '"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td>';
       }
@@ -246,11 +246,11 @@
       html += '<tr><td colspan="6" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
         + '<td class="memo-cell" rowspan="2"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td></tr>';
     }
-    html += '<tr><td class="permit-label">許可</td>'
+    html += '<tr><td></td><td class="permit-label">許可</td>'
       + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
-      + '<td></td><td></td></tr>';
+      + '<td></td></tr>';
     html += '</table>';
     html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button></div>';
     block.innerHTML = html;
@@ -269,6 +269,9 @@
       } else if (action === 'del') {
         var tr = btn.closest('tr');
         var idx = +tr.getAttribute('data-row');
+        var target = d.rows[idx];
+        var label = target && target.course ? '「' + target.course + '」を' : 'この行を';
+        if (!window.confirm(label + '削除しますか？')) return;
         d.rows.splice(idx, 1);
         save(); render();
       }
