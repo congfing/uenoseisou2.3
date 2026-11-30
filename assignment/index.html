@@ -25,7 +25,7 @@
   .day-block th, .day-block td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
   .day-title { text-align: center; font-size: 17px; font-weight: 700; padding: 5px 4px !important; }
   .day-title .holiday { font-size: 13px; font-weight: 700; margin-left: 8px; }
-  col.c-course { width: 21%; } col.c-staff { width: 15%; } col.c-note { width: 22%; } col.c-op { width: 34px; } col.c-memo { width: 19%; }
+  col.c-course { width: 19%; } col.c-staff { width: 13%; } col.c-note { width: 15%; } col.c-op { width: 34px; } col.c-memo { width: auto; }
   .day-block input[type="text"] { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 2px; color: #000; }
   .day-block input[type="text"]:focus { outline: 1px solid #666; background: #fafafa; }
   .day-block select { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 0; color: #000; }
@@ -155,7 +155,7 @@
   function defaultDay(iso) {
     var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || { courses: [], holiday: null };
     var rows = (info.courses || []).map(function (c) {
-      return { course: abbrCourse(c), s1: '', s2: '', note: '' };
+      return { course: abbrCourse(c), s1: '', s2: '', note1: '', note2: '' };
     });
     return { rows: rows, permit: ['', '', ''], memo: '' };
   }
@@ -170,12 +170,28 @@
       store.weeks[mondayISO] = { days: days };
       save();
     }
-    return store.weeks[mondayISO];
+    var wk0 = store.weeks[mondayISO];
+    Object.keys(wk0.days).forEach(function (k) {
+      wk0.days[k].rows.forEach(function (r) {
+        if (r.note1 === undefined) { r.note1 = r.note || ''; r.note2 = ''; delete r.note; }
+      });
+    });
+    return wk0;
   }
 
   var weekView = document.getElementById('weekView');
   var weekDateInput = document.getElementById('weekDate');
 
+  var NOTE_OPTIONS = ['段ボール', '発泡', 'PET', 'オムツ', '段ボール・PET'];
+  function noteOptions(selected) {
+    var names = NOTE_OPTIONS.slice();
+    if (selected && names.indexOf(selected) < 0) names.push(selected);
+    var html = '<option value=""></option>';
+    names.forEach(function (n) {
+      html += '<option value="' + escapeAttr(n) + '"' + (n === selected ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
+    });
+    return html;
+  }
   function staffOptions(selected) {
     var names = staffList().slice();
     if (selected && names.indexOf(selected) < 0) names.push(selected);
@@ -211,14 +227,15 @@
     var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
     if (info.holiday) title += '<span class="holiday">' + escapeHtml(info.holiday) + '</span>';
 
-    var html = '<table><colgroup><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-op"><col class="c-memo"></colgroup>';
-    html += '<tr><th colspan="5" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
+    var html = '<table><colgroup><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-op"><col class="c-memo"></colgroup>';
+    html += '<tr><th colspan="6" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
         + '<td class="course-name"><input type="text" data-field="course" value="' + escapeAttr(row.course) + '"></td>'
         + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
-        + '<td><input type="text" data-field="note" value="' + escapeAttr(row.note) + '" placeholder="備考"></td>'
+        + '<td><select data-field="note1">' + noteOptions(row.note1) + '</select></td>'
+        + '<td><select data-field="note2">' + noteOptions(row.note2) + '</select></td>'
         + '<td class="op-cell"><button type="button" data-action="del" title="行を削除">✕</button></td>';
       if (idx === 0) {
         html += '<td class="memo-cell" rowspan="' + (day.rows.length + 1) + '"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td>';
@@ -226,14 +243,14 @@
       html += '</tr>';
     });
     if (day.rows.length === 0) {
-      html += '<tr><td colspan="5" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
+      html += '<tr><td colspan="6" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
         + '<td class="memo-cell" rowspan="2"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td></tr>';
     }
     html += '<tr><td class="permit-label">許可</td>'
       + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
-      + '<td></td></tr>';
+      + '<td></td><td></td></tr>';
     html += '</table>';
     html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button></div>';
     block.innerHTML = html;
@@ -247,7 +264,7 @@
       var wk = weekData(isoOf(currentMonday));
       var d = wk.days[iso];
       if (action === 'add') {
-        d.rows.push({ course: '', s1: '', s2: '', note: '' });
+        d.rows.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
         save(); render();
       } else if (action === 'del') {
         var tr = btn.closest('tr');
@@ -331,14 +348,15 @@
       var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
       if (info.holiday) title += '　' + escapeHtml(info.holiday);
       var rowCount = Math.max(day.rows.length, 6);
-      html += '<div class="p-day"><table><colgroup><col style="width:21%"><col style="width:15%"><col style="width:15%"><col style="width:30%"><col style="width:19%"></colgroup>';
-      html += '<tr><th colspan="4" class="p-title">' + title + '</th><th class="p-title"></th></tr>';
+      html += '<div class="p-day"><table><colgroup><col style="width:19%"><col style="width:13.5%"><col style="width:13.5%"><col style="width:15%"><col style="width:15%"><col style="width:24%"></colgroup>';
+      html += '<tr><th colspan="5" class="p-title">' + title + '</th><th class="p-title"></th></tr>';
       for (var r = 0; r < rowCount; r++) {
-        var row = day.rows[r] || { course: '', s1: '', s2: '', note: '' };
+        var row = day.rows[r] || { course: '', s1: '', s2: '', note1: '', note2: '' };
         html += '<tr><td class="p-course">' + escapeHtml(row.course) + '</td>'
           + '<td class="p-staff">' + escapeHtml(row.s1) + '</td>'
           + '<td class="p-staff">' + escapeHtml(row.s2) + '</td>'
-          + '<td>' + escapeHtml(row.note) + '</td>';
+          + '<td>' + escapeHtml(row.note1) + '</td>'
+          + '<td>' + escapeHtml(row.note2) + '</td>';
         if (r === 0) {
           var memoHtml = day.memo
             ? '<div class="p-memo-text">' + escapeHtml(day.memo) + '</div>'
@@ -350,7 +368,7 @@
       var permitNames = (day.permit || []).filter(function (s) { return s; });
       html += '<tr><td class="p-permit-label">許可</td><td class="p-staff">' + escapeHtml(permitNames[0] || '') + '</td>'
         + '<td class="p-staff">' + escapeHtml(permitNames[1] || '') + '</td>'
-        + '<td class="p-staff" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td></tr>';
+        + '<td class="p-staff" colspan="2" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td></tr>';
       html += '</table></div>';
     }
     area.innerHTML = html;
@@ -388,7 +406,7 @@
     var S = 2; // 解像度倍率
     var W = 1240, pad = 24;
     var tableW = W - pad * 2;
-    var cols = [0.21, 0.15, 0.15, 0.30, 0.19];
+    var cols = [0.19, 0.135, 0.135, 0.15, 0.15, 0.24];
     var colX = [pad];
     for (var ci = 0; ci < cols.length; ci++) colX.push(colX[ci] + tableW * cols[ci]);
     var titleH = 56, rowH = 54, dayGap = 26;
@@ -422,33 +440,34 @@
       // 見出し行
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(pad, y + titleH); ctx.lineTo(pad + tableW, y + titleH); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(colX[4], y); ctx.lineTo(colX[4], y + d.blockH); ctx.stroke();
-      drawCellText(ctx, title, pad, y, colX[4] - pad, titleH, { bold: true, size: 30, align: 'center' });
+      ctx.beginPath(); ctx.moveTo(colX[5], y); ctx.lineTo(colX[5], y + d.blockH); ctx.stroke();
+      drawCellText(ctx, title, pad, y, colX[5] - pad, titleH, { bold: true, size: 30, align: 'center' });
       // コース行
       for (var r = 0; r < d.rowCount; r++) {
         var ry = y + titleH + r * rowH;
-        var row = d.day.rows[r] || { course: '', s1: '', s2: '', note: '' };
-        ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(colX[4], ry + rowH); ctx.stroke();
-        for (var c = 1; c < 4; c++) {
+        var row = d.day.rows[r] || { course: '', s1: '', s2: '', note1: '', note2: '' };
+        ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(colX[5], ry + rowH); ctx.stroke();
+        for (var c = 1; c < 5; c++) {
           ctx.beginPath(); ctx.moveTo(colX[c], ry); ctx.lineTo(colX[c], ry + rowH); ctx.stroke();
         }
         drawCellText(ctx, row.course, colX[0], ry, colX[1] - colX[0], rowH, { bold: true, size: 28, align: 'center' });
         drawCellText(ctx, row.s1, colX[1], ry, colX[2] - colX[1], rowH, { size: 28, align: 'center' });
         drawCellText(ctx, row.s2, colX[2], ry, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
-        drawCellText(ctx, row.note, colX[3], ry, colX[4] - colX[3], rowH, { size: 26 });
+        drawCellText(ctx, row.note1, colX[3], ry, colX[4] - colX[3], rowH, { size: 25, align: 'center' });
+        drawCellText(ctx, row.note2, colX[4], ry, colX[5] - colX[4], rowH, { size: 25, align: 'center' });
       }
       // 許可行
       var py = y + titleH + d.rowCount * rowH;
-      for (var c2 = 1; c2 < 4; c2++) {
+      for (var c2 = 1; c2 < 5; c2++) {
         ctx.beginPath(); ctx.moveTo(colX[c2], py); ctx.lineTo(colX[c2], py + rowH); ctx.stroke();
       }
       var permitNames = (d.day.permit || []).filter(function (s) { return s; });
       drawCellText(ctx, '許可', colX[0], py, colX[1] - colX[0], rowH, { bold: true, size: 28, align: 'center' });
       drawCellText(ctx, permitNames[0] || '', colX[1], py, colX[2] - colX[1], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, permitNames[1] || '', colX[2], py, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
-      drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[4] - colX[3], rowH, { size: 28 });
+      drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[5] - colX[3], rowH, { size: 28 });
       // メモ欄（罫線＋メモ文字）
-      var memoX = colX[4], memoW = colX[5] - colX[4];
+      var memoX = colX[5], memoW = colX[6] - colX[5];
       ctx.lineWidth = 1;
       ctx.strokeStyle = '#999';
       for (var my = y + rowH; my < y + d.blockH - 4; my += rowH) {
