@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>担当表</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #f4f4f4; color: #000; }
+  header.app-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fff; border-bottom: 1px solid #000; position: sticky; top: 0; z-index: 10; }
+  header.app-header h1 { font-size: 19px; margin: 0; }
+  button { font-size: 15px; padding: 7px 12px; border: 1px solid #000; background: #fff; color: #000; cursor: pointer; border-radius: 0; }
+  button:active { background: #e5e5e5; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px; background: #fff; border-bottom: 1px solid #999; position: sticky; top: 49px; z-index: 9; }
+  .toolbar input[type="date"] { font-size: 16px; padding: 6px; border: 1px solid #000; }
+  .toolbar .spacer { flex: 1; }
+  #staffPanel { display: none; padding: 10px 14px; background: #fff; border-bottom: 1px solid #999; }
+  #staffPanel.open { display: block; }
+  #staffPanel textarea { width: 100%; max-width: 420px; height: 220px; font-size: 16px; padding: 8px; border: 1px solid #000; }
+  #staffPanel p { margin: 4px 0 8px; font-size: 13px; }
+  main { padding: 12px 10px 40px; max-width: 980px; margin: 0 auto; }
+  .day-block { background: #fff; border: 2px solid #000; margin-bottom: 18px; }
+  .day-block table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .day-block th, .day-block td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
+  .day-title { text-align: center; font-size: 17px; font-weight: 700; padding: 5px 4px !important; }
+  .day-title .holiday { font-size: 13px; font-weight: 700; margin-left: 8px; }
+  col.c-course { width: 21%; } col.c-staff { width: 15%; } col.c-note { width: 22%; } col.c-op { width: 34px; } col.c-memo { width: 19%; }
+  .day-block input[type="text"] { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 2px; color: #000; }
+  .day-block input[type="text"]:focus { outline: 1px solid #666; background: #fafafa; }
+  .day-block select { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 0; color: #000; }
+  .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
+  .course-name input { font-weight: 700; text-align: center; }
+  .staff-cell select { text-align: center; }
+  td.op-cell { text-align: center; padding: 2px !important; }
+  td.op-cell button { border: none; background: transparent; font-size: 15px; padding: 2px 4px; color: #000; }
+  .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
+  td.memo-cell { padding: 0 !important; }
+  td.memo-cell textarea { width: 100%; height: 100%; min-height: 120px; border: none; resize: none; font-size: 14px; line-height: 24px; padding: 0 6px; color: #000; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #bbb 23px, #bbb 24px); }
+  .day-actions { padding: 6px 8px; border-top: 1px solid #000; background: #fff; }
+  .day-actions button { font-size: 13px; padding: 5px 10px; }
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4 portrait; margin: 9mm; }
+    body { background: #fff; }
+    header.app-header, .toolbar, #staffPanel, main { display: none !important; }
+    #printArea { display: block; }
+    .p-day { border: 2px solid #000; margin-bottom: 5mm; page-break-inside: avoid; }
+    .p-day table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .p-day th, .p-day td { border: 1px solid #000; padding: 2px 4px; font-size: 12.5px; height: 6.4mm; vertical-align: middle; }
+    .p-title { text-align: center; font-weight: 700; font-size: 13.5px; height: 7mm !important; }
+    .p-course { text-align: center; font-weight: 700; }
+    .p-staff { text-align: center; }
+    .p-permit-label { text-align: center; font-weight: 700; }
+    .p-memo { padding: 0 !important; }
+    .p-memo-lines { height: 100%; background: repeating-linear-gradient(to bottom, transparent 0, transparent 6.3mm, #999 6.3mm, #999 calc(6.3mm + 0.3mm)); }
+    .p-memo-text { font-size: 11.5px; white-space: pre-wrap; padding: 1mm 2mm; line-height: 6.3mm; }
+  }
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1>担当表</h1>
+  <button type="button" id="closeBtn">✕ 閉じる</button>
+</header>
+
+<div class="toolbar">
+  <button type="button" id="prevWeekBtn">◀ 前週</button>
+  <input type="date" id="weekDate">
+  <button type="button" id="nextWeekBtn">翌週 ▶</button>
+  <button type="button" id="thisWeekBtn">今週</button>
+  <span class="spacer"></span>
+  <button type="button" id="staffBtn">担当者マスタ</button>
+  <button type="button" id="printBtn">🖨 印刷</button>
+</div>
+
+<div id="staffPanel">
+  <p>担当者を1行に1人ずつ入力して保存してください。プルダウンの選択肢になります。</p>
+  <textarea id="staffText"></textarea>
+  <div style="margin-top:8px;">
+    <button type="button" id="staffSaveBtn">保存する</button>
+  </div>
+</div>
+
+<main id="weekView"></main>
+<div id="printArea"></div>
+
+<script src="courses-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var STORAGE_KEY = 'assignment-table-v1';
+  var WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+  var DEFAULT_STAFF = ['斎藤', '山本', '松宮', '岩島', '上島', '小林', '千歳', '西山', '南', '谷森', '川田', '萩野', '上田'];
+  var TYPE_ABBR = {
+    '紙布類・びん類': 'ビン',
+    'ペットボトル・アルミ缶': 'ペット・アルミ',
+    '容器包装プラ': '容プラ',
+    '金属類': '金属',
+    '硬プラ・革製品': '硬プラ'
+  };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parseISO(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function mondayOf(d) {
+    var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var diff = (x.getDay() + 6) % 7;
+    x.setDate(x.getDate() - diff);
+    return x;
+  }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+
+  function abbrCourse(entry) {
+    var s = String(entry || '').replace(/^・/, '').trim();
+    var sp = s.indexOf(' ');
+    if (sp < 0) return s;
+    var head = s.slice(0, sp).trim();
+    var type = s.slice(sp + 1).trim();
+    return head + (TYPE_ABBR[type] || type);
+  }
+
+  var store = load();
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var obj = JSON.parse(raw);
+        if (obj && obj.weeks) return obj;
+      }
+    } catch (e) {}
+    return { staff: DEFAULT_STAFF.slice(), weeks: {} };
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+  function staffList() {
+    return (store.staff && store.staff.length) ? store.staff : DEFAULT_STAFF;
+  }
+
+  var currentMonday = mondayOf(new Date());
+
+  function defaultDay(iso) {
+    var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || { courses: [], holiday: null };
+    var rows = (info.courses || []).map(function (c) {
+      return { course: abbrCourse(c), s1: '', s2: '', note: '' };
+    });
+    return { rows: rows, permit: ['', '', ''], memo: '' };
+  }
+  function weekData(mondayISO) {
+    if (!store.weeks[mondayISO]) {
+      var mon = parseISO(mondayISO);
+      var days = {};
+      for (var i = 0; i < 5; i++) {
+        var iso = isoOf(addDays(mon, i));
+        days[iso] = defaultDay(iso);
+      }
+      store.weeks[mondayISO] = { days: days };
+      save();
+    }
+    return store.weeks[mondayISO];
+  }
+
+  var weekView = document.getElementById('weekView');
+  var weekDateInput = document.getElementById('weekDate');
+
+  function staffOptions(selected) {
+    var names = staffList().slice();
+    if (selected && names.indexOf(selected) < 0) names.push(selected);
+    var html = '<option value=""></option>';
+    names.forEach(function (n) {
+      html += '<option value="' + escapeAttr(n) + '"' + (n === selected ? ' selected' : '') + '>' + escapeHtml(n) + '</option>';
+    });
+    return html;
+  }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  function render() {
+    var mondayISO = isoOf(currentMonday);
+    weekDateInput.value = mondayISO;
+    var wk = weekData(mondayISO);
+    weekView.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      var date = addDays(currentMonday, i);
+      var iso = isoOf(date);
+      weekView.appendChild(buildDayBlock(date, iso, wk.days[iso]));
+    }
+  }
+
+  function buildDayBlock(date, iso, day) {
+    var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
+    var block = document.createElement('section');
+    block.className = 'day-block';
+    var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
+    if (info.holiday) title += '<span class="holiday">' + escapeHtml(info.holiday) + '</span>';
+
+    var html = '<table><colgroup><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-op"><col class="c-memo"></colgroup>';
+    html += '<tr><th colspan="5" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
+    day.rows.forEach(function (row, idx) {
+      html += '<tr data-row="' + idx + '">'
+        + '<td class="course-name"><input type="text" data-field="course" value="' + escapeAttr(row.course) + '"></td>'
+        + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
+        + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
+        + '<td><input type="text" data-field="note" value="' + escapeAttr(row.note) + '" placeholder="備考"></td>'
+        + '<td class="op-cell"><button type="button" data-action="del" title="行を削除">✕</button></td>';
+      if (idx === 0) {
+        html += '<td class="memo-cell" rowspan="' + (day.rows.length + 1) + '"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td>';
+      }
+      html += '</tr>';
+    });
+    if (day.rows.length === 0) {
+      html += '<tr><td colspan="5" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
+        + '<td class="memo-cell" rowspan="2"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td></tr>';
+    }
+    html += '<tr><td class="permit-label">許可</td>'
+      + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
+      + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
+      + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
+      + '<td></td></tr>';
+    html += '</table>';
+    html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button></div>';
+    block.innerHTML = html;
+
+    block.addEventListener('change', function (ev) { onEdit(ev, iso); });
+    block.addEventListener('input', function (ev) { onEdit(ev, iso); });
+    block.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      var action = btn.getAttribute('data-action');
+      var wk = weekData(isoOf(currentMonday));
+      var d = wk.days[iso];
+      if (action === 'add') {
+        d.rows.push({ course: '', s1: '', s2: '', note: '' });
+        save(); render();
+      } else if (action === 'del') {
+        var tr = btn.closest('tr');
+        var idx = +tr.getAttribute('data-row');
+        d.rows.splice(idx, 1);
+        save(); render();
+      }
+    });
+    return block;
+  }
+
+  function onEdit(ev, iso) {
+    var el = ev.target;
+    var wk = weekData(isoOf(currentMonday));
+    var d = wk.days[iso];
+    if (el.getAttribute('data-field') === 'memo') {
+      d.memo = el.value; save(); return;
+    }
+    var permitIdx = el.getAttribute('data-permit');
+    if (permitIdx !== null && permitIdx !== undefined) {
+      d.permit[+permitIdx] = el.value; save(); return;
+    }
+    var field = el.getAttribute('data-field');
+    if (!field) return;
+    var tr = el.closest('tr');
+    if (!tr || tr.getAttribute('data-row') === null) return;
+    var row = d.rows[+tr.getAttribute('data-row')];
+    if (row) { row[field] = el.value; save(); }
+  }
+
+  // 週の移動
+  document.getElementById('prevWeekBtn').addEventListener('click', function () {
+    currentMonday = addDays(currentMonday, -7); render();
+  });
+  document.getElementById('nextWeekBtn').addEventListener('click', function () {
+    currentMonday = addDays(currentMonday, 7); render();
+  });
+  document.getElementById('thisWeekBtn').addEventListener('click', function () {
+    currentMonday = mondayOf(new Date()); render();
+  });
+  weekDateInput.addEventListener('change', function () {
+    if (!weekDateInput.value) return;
+    currentMonday = mondayOf(parseISO(weekDateInput.value)); render();
+  });
+
+  // 担当者マスタ
+  var staffPanel = document.getElementById('staffPanel');
+  var staffText = document.getElementById('staffText');
+  document.getElementById('staffBtn').addEventListener('click', function () {
+    staffText.value = staffList().join('\n');
+    staffPanel.classList.toggle('open');
+  });
+  document.getElementById('staffSaveBtn').addEventListener('click', function () {
+    var names = staffText.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    if (names.length) {
+      store.staff = names; save(); render();
+    }
+    staffPanel.classList.remove('open');
+  });
+
+  // 閉じる（ランチャー内ではpostMessage、単体ではランチャーへ戻る）
+  document.getElementById('closeBtn').addEventListener('click', function () {
+    if (window.self !== window.top) {
+      try { window.parent.postMessage({ type: 'closeSoftware' }, '*'); } catch (e) {}
+    } else {
+      location.href = '../index.html';
+    }
+  });
+
+  // 印刷用レイアウトを生成
+  function renderPrint() {
+    var mondayISO = isoOf(currentMonday);
+    var wk = weekData(mondayISO);
+    var area = document.getElementById('printArea');
+    var html = '';
+    for (var i = 0; i < 5; i++) {
+      var date = addDays(currentMonday, i);
+      var iso = isoOf(date);
+      var day = wk.days[iso];
+      var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
+      var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
+      if (info.holiday) title += '　' + escapeHtml(info.holiday);
+      var rowCount = Math.max(day.rows.length, 6);
+      html += '<div class="p-day"><table><colgroup><col style="width:21%"><col style="width:15%"><col style="width:15%"><col style="width:30%"><col style="width:19%"></colgroup>';
+      html += '<tr><th colspan="4" class="p-title">' + title + '</th><th class="p-title"></th></tr>';
+      for (var r = 0; r < rowCount; r++) {
+        var row = day.rows[r] || { course: '', s1: '', s2: '', note: '' };
+        html += '<tr><td class="p-course">' + escapeHtml(row.course) + '</td>'
+          + '<td class="p-staff">' + escapeHtml(row.s1) + '</td>'
+          + '<td class="p-staff">' + escapeHtml(row.s2) + '</td>'
+          + '<td>' + escapeHtml(row.note) + '</td>';
+        if (r === 0) {
+          var memoHtml = day.memo
+            ? '<div class="p-memo-text">' + escapeHtml(day.memo) + '</div>'
+            : '<div class="p-memo-lines"></div>';
+          html += '<td class="p-memo" rowspan="' + (rowCount + 1) + '">' + memoHtml + '</td>';
+        }
+        html += '</tr>';
+      }
+      var permitNames = (day.permit || []).filter(function (s) { return s; });
+      html += '<tr><td class="p-permit-label">許可</td><td class="p-staff">' + escapeHtml(permitNames[0] || '') + '</td>'
+        + '<td class="p-staff">' + escapeHtml(permitNames[1] || '') + '</td>'
+        + '<td class="p-staff" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td></tr>';
+      html += '</table></div>';
+    }
+    area.innerHTML = html;
+  }
+  document.getElementById('printBtn').addEventListener('click', function () {
+    renderPrint();
+    window.print();
+  });
+  window.addEventListener('beforeprint', renderPrint);
+
+  render();
+})();
+</script>
+</body>
+</html>
