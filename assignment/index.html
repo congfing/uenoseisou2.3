@@ -20,15 +20,9 @@
   #staffPanel textarea { width: 100%; max-width: 420px; height: 220px; font-size: 16px; padding: 8px; border: 1px solid #000; }
   #staffPanel p { margin: 4px 0 8px; font-size: 13px; }
   main { padding: 12px 10px 40px; max-width: 980px; margin: 0 auto; }
-  .day-block { margin-bottom: 18px; }
-  .day-block table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; background: #fff; }
-  .day-block th, .day-block td { border-right: 1px solid #000; border-bottom: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
-  .day-block th.day-title { border-top: 2px solid #000; }
-  .day-block th.day-title:not(.memo-head) { border-left: 2px solid #000; }
-  .day-block th.memo-head, .day-block td.memo-cell { border-right: 2px solid #000; }
-  .day-block td.memo-cell { border-bottom: 2px solid #000; }
-  .day-block td.course-name, .day-block td.permit-label, .day-block td.placeholder-cell { border-left: 2px solid #000; }
-  .day-block tr:last-of-type > td { border-bottom: 2px solid #000; }
+  .day-block { background: #fff; border: 2px solid #000; margin-bottom: 18px; }
+  .day-block table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .day-block th, .day-block td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
   .day-title { text-align: center; font-size: 17px; font-weight: 700; padding: 5px 4px !important; }
   .day-title .holiday { font-size: 13px; font-weight: 700; margin-left: 8px; }
   col.c-course { width: 19%; } col.c-staff { width: 13%; } col.c-note { width: 15%; } col.c-op { width: 34px; } col.c-memo { width: auto; }
@@ -38,12 +32,12 @@
   .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
   .course-name input { font-weight: 700; text-align: center; }
   .staff-cell select { text-align: center; }
-  td.op-cell, th.op-cell { padding: 0 !important; border: none !important; background: transparent; }
+  td.op-cell { padding: 0 !important; }
   td.op-cell button { display: block; width: 100%; min-height: 40px; border: none; background: transparent; padding: 0; cursor: pointer; }
   .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
   td.memo-cell { padding: 0 !important; }
   td.memo-cell textarea { width: 100%; height: 100%; min-height: 120px; border: none; resize: none; font-size: 14px; line-height: 24px; padding: 0 6px; color: #000; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #bbb 23px, #bbb 24px); }
-  .day-actions { padding: 6px 8px; border: 1px solid #000; border-top: none; background: #fff; margin-left: 34px; }
+  .day-actions { padding: 6px 8px; border-top: 1px solid #000; background: #fff; }
   .day-actions button { font-size: 13px; padding: 5px 10px; }
   #printArea { display: none; }
   @media print {
@@ -234,7 +228,7 @@
     if (info.holiday) title += '<span class="holiday">' + escapeHtml(info.holiday) + '</span>';
 
     var html = '<table><colgroup><col class="c-op"><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-memo"></colgroup>';
-    html += '<tr><th class="op-cell"></th><th colspan="5" class="day-title">' + title + '</th><th class="day-title memo-head"></th></tr>';
+    html += '<tr><th colspan="6" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
         + '<td class="op-cell"><button type="button" data-action="del" aria-label="行を削除"></button></td>'
@@ -249,7 +243,7 @@
       html += '</tr>';
     });
     if (day.rows.length === 0) {
-      html += '<tr><td class="op-cell"></td><td colspan="5" class="placeholder-cell" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
+      html += '<tr><td colspan="6" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
         + '<td class="memo-cell" rowspan="2"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td></tr>';
     }
     html += '<tr><td></td><td class="permit-label">許可</td>'
