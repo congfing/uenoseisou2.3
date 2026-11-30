@@ -72,6 +72,18 @@
   <span class="spacer"></span>
   <button type="button" id="staffBtn">担当者マスタ</button>
   <button type="button" id="printBtn">🖨 印刷</button>
+  <button type="button" id="shareBtn" style="font-weight:700;">LINEに送る</button>
+</div>
+
+<div id="shareOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;overflow:auto;">
+  <div style="max-width:760px;margin:0 auto;padding:14px;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px;">
+      <button type="button" id="shareDoBtn" style="font-weight:700;">共有する</button>
+      <button type="button" id="shareCloseBtn">閉じる</button>
+    </div>
+    <p id="shareHint" style="color:#fff;font-size:14px;margin:0 0 10px;">「共有する」からLINEを選んで送ってください。</p>
+    <img id="shareImg" alt="担当表の画像" style="width:100%;background:#fff;">
+  </div>
 </div>
 
 <div id="staffPanel">
@@ -348,6 +360,149 @@
     window.print();
   });
   window.addEventListener('beforeprint', renderPrint);
+
+  // ===== LINE送信用の画像化 =====
+  var shareFile = null;
+  function fitFont(ctx, text, maxWidth, baseSize, weight) {
+    var size = baseSize;
+    while (size > 17) {
+      ctx.font = weight + ' ' + size + 'px sans-serif';
+      if (ctx.measureText(text).width <= maxWidth) break;
+      size -= 2;
+    }
+    return size;
+  }
+  function drawCellText(ctx, text, x, y, w, h, opts) {
+    if (!text) return;
+    var weight = opts.bold ? '700' : '400';
+    fitFont(ctx, text, w - 14, opts.size, weight);
+    ctx.fillStyle = '#000';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = opts.align || 'left';
+    var tx = opts.align === 'center' ? x + w / 2 : x + 8;
+    ctx.fillText(text, tx, y + h / 2 + 1);
+  }
+  function buildShareCanvas() {
+    var mondayISO = isoOf(currentMonday);
+    var wk = weekData(mondayISO);
+    var S = 2; // 解像度倍率
+    var W = 1240, pad = 24;
+    var tableW = W - pad * 2;
+    var cols = [0.21, 0.15, 0.15, 0.30, 0.19];
+    var colX = [pad];
+    for (var ci = 0; ci < cols.length; ci++) colX.push(colX[ci] + tableW * cols[ci]);
+    var titleH = 56, rowH = 54, dayGap = 26;
+    var days = [];
+    var totalH = pad;
+    for (var i = 0; i < 5; i++) {
+      var date = addDays(currentMonday, i);
+      var iso = isoOf(date);
+      var day = wk.days[iso];
+      var rowCount = Math.max(day.rows.length, 6);
+      var blockH = titleH + (rowCount + 1) * rowH;
+      days.push({ date: date, iso: iso, day: day, rowCount: rowCount, blockH: blockH });
+      totalH += blockH + dayGap;
+    }
+    totalH += pad - dayGap;
+    var canvas = document.createElement('canvas');
+    canvas.width = W * S; canvas.height = totalH * S;
+    var ctx = canvas.getContext('2d');
+    ctx.scale(S, S);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, totalH);
+    ctx.strokeStyle = '#000'; ctx.fillStyle = '#000';
+
+    var y = pad;
+    days.forEach(function (d) {
+      var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[d.iso]) || {};
+      var title = d.date.getMonth() + 1 + '月' + d.date.getDate() + '日（' + WEEKDAYS[d.date.getDay()] + '）';
+      if (info.holiday) title += '　' + info.holiday;
+      // 外枠
+      ctx.lineWidth = 3;
+      ctx.strokeRect(pad, y, tableW, d.blockH);
+      // 見出し行
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(pad, y + titleH); ctx.lineTo(pad + tableW, y + titleH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(colX[4], y); ctx.lineTo(colX[4], y + d.blockH); ctx.stroke();
+      drawCellText(ctx, title, pad, y, colX[4] - pad, titleH, { bold: true, size: 30, align: 'center' });
+      // コース行
+      for (var r = 0; r < d.rowCount; r++) {
+        var ry = y + titleH + r * rowH;
+        var row = d.day.rows[r] || { course: '', s1: '', s2: '', note: '' };
+        ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(colX[4], ry + rowH); ctx.stroke();
+        for (var c = 1; c < 4; c++) {
+          ctx.beginPath(); ctx.moveTo(colX[c], ry); ctx.lineTo(colX[c], ry + rowH); ctx.stroke();
+        }
+        drawCellText(ctx, row.course, colX[0], ry, colX[1] - colX[0], rowH, { bold: true, size: 28, align: 'center' });
+        drawCellText(ctx, row.s1, colX[1], ry, colX[2] - colX[1], rowH, { size: 28, align: 'center' });
+        drawCellText(ctx, row.s2, colX[2], ry, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
+        drawCellText(ctx, row.note, colX[3], ry, colX[4] - colX[3], rowH, { size: 26 });
+      }
+      // 許可行
+      var py = y + titleH + d.rowCount * rowH;
+      for (var c2 = 1; c2 < 4; c2++) {
+        ctx.beginPath(); ctx.moveTo(colX[c2], py); ctx.lineTo(colX[c2], py + rowH); ctx.stroke();
+      }
+      var permitNames = (d.day.permit || []).filter(function (s) { return s; });
+      drawCellText(ctx, '許可', colX[0], py, colX[1] - colX[0], rowH, { bold: true, size: 28, align: 'center' });
+      drawCellText(ctx, permitNames[0] || '', colX[1], py, colX[2] - colX[1], rowH, { size: 28, align: 'center' });
+      drawCellText(ctx, permitNames[1] || '', colX[2], py, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
+      drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[4] - colX[3], rowH, { size: 28 });
+      // メモ欄（罫線＋メモ文字）
+      var memoX = colX[4], memoW = colX[5] - colX[4];
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#999';
+      for (var my = y + rowH; my < y + d.blockH - 4; my += rowH) {
+        ctx.beginPath(); ctx.moveTo(memoX + 2, my); ctx.lineTo(memoX + memoW - 2, my); ctx.stroke();
+      }
+      ctx.strokeStyle = '#000';
+      if (d.day.memo) {
+        ctx.font = '24px sans-serif'; ctx.fillStyle = '#000'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+        var words = String(d.day.memo).split('');
+        var line = '', lineNo = 0;
+        for (var wi = 0; wi < words.length; wi++) {
+          var ch = words[wi];
+          if (ch === '\n' || ctx.measureText(line + ch).width > memoW - 14) {
+            ctx.fillText(line, memoX + 7, y + 8 + lineNo * 30);
+            line = ch === '\n' ? '' : ch; lineNo++;
+            if (y + 8 + lineNo * 30 > y + d.blockH - 30) break;
+          } else { line += ch; }
+        }
+        if (line) ctx.fillText(line, memoX + 7, y + 8 + lineNo * 30);
+      }
+      y += d.blockH + dayGap;
+    });
+    return canvas;
+  }
+
+  var shareOverlay = document.getElementById('shareOverlay');
+  var shareImg = document.getElementById('shareImg');
+  var shareHint = document.getElementById('shareHint');
+  document.getElementById('shareBtn').addEventListener('click', function () {
+    var canvas = buildShareCanvas();
+    shareImg.src = canvas.toDataURL('image/png');
+    shareFile = null;
+    if (canvas.toBlob) {
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          try { shareFile = new File([blob], '担当表_' + isoOf(currentMonday) + '週.png', { type: 'image/png' }); } catch (e) { shareFile = null; }
+        }
+      }, 'image/png');
+    }
+    var canShare = !!(navigator.share && navigator.canShare);
+    shareHint.textContent = canShare
+      ? '「共有する」からLINEを選んで送ってください。'
+      : '画像を長押しして保存し、LINEで送ってください。';
+    document.getElementById('shareDoBtn').style.display = canShare ? '' : 'none';
+    shareOverlay.style.display = 'block';
+  });
+  document.getElementById('shareCloseBtn').addEventListener('click', function () {
+    shareOverlay.style.display = 'none';
+  });
+  document.getElementById('shareDoBtn').addEventListener('click', function () {
+    var payload = shareFile ? { files: [shareFile] } : { title: '担当表' };
+    if (shareFile && navigator.canShare && !navigator.canShare(payload)) payload = { title: '担当表' };
+    navigator.share(payload).catch(function () {});
+  });
 
   render();
 })();
