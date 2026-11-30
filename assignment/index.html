@@ -45,16 +45,16 @@
     body { background: #fff; }
     header.app-header, .toolbar, #staffPanel, main { display: none !important; }
     #printArea { display: block; }
-    .p-day { border: 2px solid #000; margin-bottom: 5mm; page-break-inside: avoid; }
+    .p-day { border: 2px solid #000; margin-bottom: 4mm; page-break-inside: avoid; }
     .p-day table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    .p-day th, .p-day td { border: 1px solid #000; padding: 2px 4px; font-size: 12.5px; height: 6.4mm; vertical-align: middle; }
-    .p-title { text-align: center; font-weight: 700; font-size: 13.5px; height: 7mm !important; }
+    .p-day th, .p-day td { border: 1px solid #000; padding: 2px 4px; font-size: 12.5px; height: 5.8mm; vertical-align: middle; }
+    .p-title { text-align: center; font-weight: 700; font-size: 13.5px; height: 6.5mm !important; }
     .p-course { text-align: center; font-weight: 700; }
     .p-staff { text-align: center; }
     .p-permit-label { text-align: center; font-weight: 700; }
     .p-memo { padding: 0 !important; }
-    .p-memo-lines { height: 100%; background: repeating-linear-gradient(to bottom, transparent 0, transparent 6.3mm, #999 6.3mm, #999 calc(6.3mm + 0.3mm)); }
-    .p-memo-text { font-size: 11.5px; white-space: pre-wrap; padding: 1mm 2mm; line-height: 6.3mm; }
+    .p-memo-lines { height: 100%; background: repeating-linear-gradient(to bottom, transparent 0, transparent 5.7mm, #999 5.7mm, #999 calc(5.7mm + 0.3mm)); }
+    .p-memo-text { font-size: 11.5px; white-space: pre-wrap; padding: 1mm 2mm; line-height: 5.7mm; }
   }
 </style>
 </head>
@@ -73,6 +73,7 @@
   <button type="button" id="staffBtn">担当者マスタ</button>
   <button type="button" id="printBtn">🖨 印刷</button>
   <button type="button" id="shareBtn" style="font-weight:700;">LINEに送る</button>
+  <button type="button" id="mailBtn">✉️ メール送信</button>
 </div>
 
 <div id="shareOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;overflow:auto;">
@@ -158,6 +159,11 @@
   var currentMonday = mondayOf(new Date());
 
   function defaultDay(iso) {
+    if (parseISO(iso).getDay() === 6) {
+      var blanks = [];
+      for (var b = 0; b < 4; b++) blanks.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
+      return { rows: blanks, permit: ['', '', ''], memo: '' };
+    }
     var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || { courses: [], holiday: null };
     var rows = (info.courses || []).map(function (c) {
       return { course: abbrCourse(c), s1: '', s2: '', note1: '', note2: '' };
@@ -165,22 +171,20 @@
     return { rows: rows, permit: ['', '', ''], memo: '' };
   }
   function weekData(mondayISO) {
-    if (!store.weeks[mondayISO]) {
-      var mon = parseISO(mondayISO);
-      var days = {};
-      for (var i = 0; i < 5; i++) {
-        var iso = isoOf(addDays(mon, i));
-        days[iso] = defaultDay(iso);
-      }
-      store.weeks[mondayISO] = { days: days };
-      save();
-    }
+    var mon = parseISO(mondayISO);
+    if (!store.weeks[mondayISO]) store.weeks[mondayISO] = { days: {} };
     var wk0 = store.weeks[mondayISO];
+    var dirty = false;
+    for (var i = 0; i < 6; i++) {
+      var iso = isoOf(addDays(mon, i));
+      if (!wk0.days[iso]) { wk0.days[iso] = defaultDay(iso); dirty = true; }
+    }
     Object.keys(wk0.days).forEach(function (k) {
       wk0.days[k].rows.forEach(function (r) {
-        if (r.note1 === undefined) { r.note1 = r.note || ''; r.note2 = ''; delete r.note; }
+        if (r.note1 === undefined) { r.note1 = r.note || ''; r.note2 = ''; delete r.note; dirty = true; }
       });
     });
+    if (dirty) save();
     return wk0;
   }
 
@@ -234,7 +238,7 @@
     weekDateInput.value = mondayISO;
     var wk = weekData(mondayISO);
     weekView.innerHTML = '';
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 6; i++) {
       var date = addDays(currentMonday, i);
       var iso = isoOf(date);
       weekView.appendChild(buildDayBlock(date, iso, wk.days[iso]));
@@ -301,8 +305,8 @@
           if (r.course && !keep[r.course]) keep[r.course] = { s1: r.s1, s2: r.s2 };
         });
         var fresh = defaultDay(iso);
-        fresh.rows.forEach(function (r) {
-          var k = keep[r.course];
+        fresh.rows.forEach(function (r, ri) {
+          var k = r.course ? keep[r.course] : (d.rows[ri] ? { s1: d.rows[ri].s1, s2: d.rows[ri].s2 } : null);
           if (k) { r.s1 = k.s1; r.s2 = k.s2; }
         });
         d.rows = fresh.rows;
@@ -389,14 +393,14 @@
     var wk = weekData(mondayISO);
     var area = document.getElementById('printArea');
     var html = '';
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 6; i++) {
       var date = addDays(currentMonday, i);
       var iso = isoOf(date);
       var day = wk.days[iso];
       var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
       var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
       if (info.holiday) title += '　' + escapeHtml(info.holiday);
-      var rowCount = Math.max(day.rows.length, 6);
+      var rowCount = Math.max(day.rows.length, 5);
       html += '<div class="p-day"><table><colgroup><col style="width:19%"><col style="width:13.5%"><col style="width:13.5%"><col style="width:15%"><col style="width:15%"><col style="width:24%"></colgroup>';
       html += '<tr><th colspan="5" class="p-title">' + title + '</th><th class="p-title"></th></tr>';
       for (var r = 0; r < rowCount; r++) {
@@ -422,6 +426,36 @@
     }
     area.innerHTML = html;
   }
+  // メール送信（計量データと同じくメール作成画面を開く）
+  function weekMailText() {
+    var wk = weekData(isoOf(currentMonday));
+    var lines = [];
+    for (var i = 0; i < 6; i++) {
+      var date = addDays(currentMonday, i);
+      var iso = isoOf(date);
+      var day = wk.days[iso];
+      var info = (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) || {};
+      var title = (date.getMonth() + 1) + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
+      if (info.holiday) title += ' ' + info.holiday;
+      lines.push(title);
+      day.rows.forEach(function (r) {
+        var parts = [r.course, r.s1, r.s2, r.note1, r.note2].filter(function (x) { return x; });
+        if (parts.length) lines.push(parts.join(' '));
+      });
+      var permitNames = (day.permit || []).filter(function (x) { return x; });
+      if (permitNames.length) lines.push('許可 ' + permitNames.join(' '));
+      if (day.memo) lines.push('メモ ' + day.memo);
+      lines.push('');
+    }
+    return lines.join('\n');
+  }
+  document.getElementById('mailBtn').addEventListener('click', function () {
+    var first = currentMonday;
+    var last = addDays(currentMonday, 5);
+    var subject = '業務担当表 ' + (first.getMonth() + 1) + '月' + first.getDate() + '日〜' + (last.getMonth() + 1) + '月' + last.getDate() + '日';
+    location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(weekMailText());
+  });
+
   document.getElementById('printBtn').addEventListener('click', function () {
     renderPrint();
     window.print();
@@ -461,7 +495,7 @@
     var titleH = 56, rowH = 54, dayGap = 26;
     var days = [];
     var totalH = pad;
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 6; i++) {
       var date = addDays(currentMonday, i);
       var iso = isoOf(date);
       var day = wk.days[iso];
