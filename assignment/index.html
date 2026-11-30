@@ -93,7 +93,8 @@
   </div>
   <p style="margin-top:14px;">収集カレンダーのファイル（Excel）を読み込むと、その予定に切り替わります。すでに開いた週は「戻す」で反映できます。</p>
   <div id="calendarStatus" style="font-size:13px;margin-bottom:6px;"></div>
-  <input type="file" id="calendarFile" accept=".xlsx,.xls">
+  <input type="file" id="calendarFile" accept=".xlsx,.xls" style="display:none;">
+  <button type="button" id="calendarBtn">カレンダーの変更</button>
   <div style="margin-top:8px;">
     <button type="button" id="calendarClearBtn">読み込んだカレンダーを取り消す</button>
   </div>
@@ -474,6 +475,9 @@
     });
     return data;
   }
+  document.getElementById('calendarBtn').addEventListener('click', function () {
+    document.getElementById('calendarFile').click();
+  });
   document.getElementById('calendarFile').addEventListener('change', function (ev) {
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
