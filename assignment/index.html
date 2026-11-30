@@ -20,24 +20,24 @@
   #staffPanel textarea { width: 100%; max-width: 420px; height: 220px; font-size: 16px; padding: 8px; border: 1px solid #000; }
   #staffPanel p { margin: 4px 0 8px; font-size: 13px; }
   main { padding: 12px 10px 40px; max-width: 980px; margin: 0 auto; }
-  .day-block { background: #fff; border: 2px solid #000; margin-bottom: 18px; }
-  .day-block table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .day-block { position: relative; padding-left: 34px; margin-bottom: 18px; }
+  .day-block table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 2px solid #000; background: #fff; }
   .day-block th, .day-block td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
   .day-title { text-align: center; font-size: 17px; font-weight: 700; padding: 5px 4px !important; }
   .day-title .holiday { font-size: 13px; font-weight: 700; margin-left: 8px; }
-  col.c-course { width: 19%; } col.c-staff { width: 13%; } col.c-note { width: 15%; } col.c-op { width: 34px; } col.c-memo { width: auto; }
+  col.c-course { width: 19%; } col.c-staff { width: 13%; } col.c-note { width: 15%; } col.c-memo { width: auto; }
   .day-block input[type="text"] { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 2px; color: #000; }
   .day-block input[type="text"]:focus { outline: 1px solid #666; background: #fafafa; }
   .day-block select { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 0; color: #000; }
   .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
   .course-name input { font-weight: 700; text-align: center; }
   .staff-cell select { text-align: center; }
-  td.op-cell { padding: 0 !important; }
-  td.op-cell button { display: block; width: 100%; min-height: 40px; border: none; background: transparent; padding: 0; cursor: pointer; }
+  .del-zone { position: absolute; left: 0; width: 34px; border: none; background: transparent; padding: 0; cursor: pointer; }
+  
   .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
   td.memo-cell { padding: 0 !important; vertical-align: top; position: relative; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #bbb 23px, #bbb 24px); }
   td.memo-cell textarea { position: absolute; inset: 0; width: 100%; height: 100%; border: none; resize: none; font-size: 14px; line-height: 24px; padding: 0 6px; color: #000; background: transparent; }
-  .day-actions { padding: 6px 8px; border-top: 1px solid #000; background: #fff; }
+  .day-actions { padding: 6px 8px; border: 2px solid #000; border-top: none; background: #fff; }
   .day-actions button { font-size: 13px; padding: 5px 10px; }
   #printArea { display: none; }
   @media print {
@@ -179,6 +179,22 @@
     return wk0;
   }
 
+  function layoutZones(block) {
+    if (!block) return;
+    var br = block;
+    block.querySelectorAll('.del-zone').forEach(function (z) {
+      var tr = block.querySelector('tr[data-row="' + z.getAttribute('data-row-idx') + '"]');
+      if (!tr) { z.style.display = 'none'; return; }
+      var y = 0, el = tr;
+      while (el && el !== br) { y += el.offsetTop; el = el.offsetParent; }
+      z.style.top = y + 'px';
+      z.style.height = tr.offsetHeight + 'px';
+    });
+  }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.day-block').forEach(layoutZones);
+  });
+
   var weekView = document.getElementById('weekView');
   var weekDateInput = document.getElementById('weekDate');
 
@@ -227,11 +243,10 @@
     var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
     if (info.holiday) title += '<span class="holiday">' + escapeHtml(info.holiday) + '</span>';
 
-    var html = '<table><colgroup><col class="c-op"><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-memo"></colgroup>';
-    html += '<tr><th colspan="6" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
+    var html = '<table><colgroup><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-memo"></colgroup>';
+    html += '<tr><th colspan="5" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
-        + '<td class="op-cell"><button type="button" data-action="del" aria-label="行を削除"></button></td>'
         + '<td class="course-name"><input type="text" data-field="course" value="' + escapeAttr(row.course) + '"></td>'
         + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
@@ -243,10 +258,10 @@
       html += '</tr>';
     });
     if (day.rows.length === 0) {
-      html += '<tr><td colspan="6" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
+      html += '<tr><td colspan="5" style="text-align:center;color:#666;">コースがありません（下のボタンで追加できます）</td>'
         + '<td class="memo-cell" rowspan="2"><textarea data-field="memo" placeholder="メモ">' + escapeHtml(day.memo || '') + '</textarea></td></tr>';
     }
-    html += '<tr><td></td><td class="permit-label">許可</td>'
+    html += '<tr><td class="permit-label">許可</td>'
       + '<td class="staff-cell"><select data-permit="0">' + staffOptions(day.permit[0]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="1">' + staffOptions(day.permit[1]) + '</select></td>'
       + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
@@ -254,6 +269,16 @@
     html += '</table>';
     html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button></div>';
     block.innerHTML = html;
+    day.rows.forEach(function (_, rIdx) {
+      var z = document.createElement('button');
+      z.type = 'button';
+      z.className = 'del-zone';
+      z.setAttribute('data-action', 'del');
+      z.setAttribute('data-row-idx', String(rIdx));
+      z.setAttribute('aria-label', '行を削除');
+      block.appendChild(z);
+    });
+    requestAnimationFrame(function () { layoutZones(block); });
 
     block.addEventListener('change', function (ev) { onEdit(ev, iso); });
     block.addEventListener('input', function (ev) { onEdit(ev, iso); });
@@ -267,8 +292,7 @@
         d.rows.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
         save(); render();
       } else if (action === 'del') {
-        var tr = btn.closest('tr');
-        var idx = +tr.getAttribute('data-row');
+        var idx = +btn.getAttribute('data-row-idx');
         var target = d.rows[idx];
         var label = target && target.course ? '「' + target.course + '」を' : 'この行を';
         if (!window.confirm(label + '削除しますか？')) return;
