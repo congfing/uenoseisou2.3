@@ -32,7 +32,7 @@
   .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
   .course-name input { font-weight: 700; text-align: center; }
   .staff-cell select { text-align: center; }
-  .del-zone { position: absolute; left: 0; width: 34px; border: none; background: transparent; padding: 0; cursor: pointer; }
+  .del-zone { position: absolute; left: 2px; width: 30px; border: 1px solid #000; background: #fff; color: #000; font-size: 16px; padding: 0; cursor: pointer; }
   
   .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
   td.memo-cell { padding: 0 !important; vertical-align: top; position: relative; background: repeating-linear-gradient(to bottom, transparent 0, transparent 23px, #bbb 23px, #bbb 24px); }
@@ -267,7 +267,7 @@
       + '<td class="staff-cell"><select data-permit="2">' + staffOptions(day.permit[2]) + '</select></td>'
       + '<td></td></tr>';
     html += '</table>';
-    html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button></div>';
+    html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button> <button type="button" data-action="reset">戻す</button></div>';
     block.innerHTML = html;
     day.rows.forEach(function (_, rIdx) {
       var z = document.createElement('button');
@@ -276,6 +276,7 @@
       z.setAttribute('data-action', 'del');
       z.setAttribute('data-row-idx', String(rIdx));
       z.setAttribute('aria-label', '行を削除');
+      z.textContent = '−';
       block.appendChild(z);
     });
     requestAnimationFrame(function () { layoutZones(block); });
@@ -288,7 +289,20 @@
       var action = btn.getAttribute('data-action');
       var wk = weekData(isoOf(currentMonday));
       var d = wk.days[iso];
-      if (action === 'add') {
+      if (action === 'reset') {
+        if (!window.confirm('コースを最初の並びに戻しますか？（入力した担当者は残ります）')) return;
+        var keep = {};
+        d.rows.forEach(function (r) {
+          if (r.course && !keep[r.course]) keep[r.course] = { s1: r.s1, s2: r.s2 };
+        });
+        var fresh = defaultDay(iso);
+        fresh.rows.forEach(function (r) {
+          var k = keep[r.course];
+          if (k) { r.s1 = k.s1; r.s2 = k.s2; }
+        });
+        d.rows = fresh.rows;
+        save(); render();
+      } else if (action === 'add') {
         d.rows.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
         save(); render();
       } else if (action === 'del') {
