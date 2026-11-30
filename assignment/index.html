@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>業務担当作成</title>
+<title>業務担当表作成</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -17,6 +17,7 @@
   .toolbar .spacer { flex: 1; }
   #staffPanel { display: none; padding: 10px 14px; background: #fff; border-bottom: 1px solid #999; }
   #staffPanel.open { display: block; }
+  body.panel-closed .toolbar, body.panel-closed #staffPanel { display: none !important; }
   #staffPanel textarea { width: 100%; max-width: 420px; height: 220px; font-size: 16px; padding: 8px; border: 1px solid #000; }
   #staffPanel p { margin: 4px 0 8px; font-size: 13px; }
   main { padding: 12px 10px 40px; max-width: 980px; margin: 0 auto; }
@@ -56,7 +57,8 @@
 </head>
 <body>
 <header class="app-header">
-  <h1>業務担当作成</h1>
+  <h1>業務担当表作成</h1>
+  <button type="button" id="panelToggleBtn">操作パネルを閉じる</button>
   <button type="button" id="closeBtn">✕ 閉じる</button>
 </header>
 
@@ -79,7 +81,7 @@
       <button type="button" id="shareCloseBtn">閉じる</button>
     </div>
     <p id="shareHint" style="color:#fff;font-size:14px;margin:0 0 10px;">「共有する」からLINEを選んで送ってください。</p>
-    <img id="shareImg" alt="業務担当作成の画像" style="width:100%;background:#fff;">
+    <img id="shareImg" alt="業務担当表作成の画像" style="width:100%;background:#fff;">
   </div>
 </div>
 
@@ -553,6 +555,21 @@
     render();
   });
 
+  // 操作パネルの開閉（閉じると表が広く表示できる）
+  var panelToggleBtn = document.getElementById('panelToggleBtn');
+  var panelClosed = false;
+  try { panelClosed = localStorage.getItem('assignment-panel-closed') === '1'; } catch (e) {}
+  function applyPanel() {
+    document.body.classList.toggle('panel-closed', panelClosed);
+    panelToggleBtn.textContent = panelClosed ? '操作パネルを開く' : '操作パネルを閉じる';
+  }
+  panelToggleBtn.addEventListener('click', function () {
+    panelClosed = !panelClosed;
+    try { localStorage.setItem('assignment-panel-closed', panelClosed ? '1' : '0'); } catch (e) {}
+    applyPanel();
+  });
+  applyPanel();
+
   // 閉じる（ランチャー内ではpostMessage、単体ではランチャーへ戻る）
   document.getElementById('closeBtn').addEventListener('click', function () {
     if (window.self !== window.top) {
@@ -744,7 +761,7 @@
     if (canvas.toBlob) {
       canvas.toBlob(function (blob) {
         if (blob) {
-          try { shareFile = new File([blob], '業務担当作成_' + isoOf(currentMonday) + '週.png', { type: 'image/png' }); } catch (e) { shareFile = null; }
+          try { shareFile = new File([blob], '業務担当表作成_' + isoOf(currentMonday) + '週.png', { type: 'image/png' }); } catch (e) { shareFile = null; }
         }
       }, 'image/png');
     }
@@ -759,8 +776,8 @@
     shareOverlay.style.display = 'none';
   });
   document.getElementById('shareDoBtn').addEventListener('click', function () {
-    var payload = shareFile ? { files: [shareFile] } : { title: '業務担当作成' };
-    if (shareFile && navigator.canShare && !navigator.canShare(payload)) payload = { title: '業務担当作成' };
+    var payload = shareFile ? { files: [shareFile] } : { title: '業務担当表作成' };
+    if (shareFile && navigator.canShare && !navigator.canShare(payload)) payload = { title: '業務担当表作成' };
     navigator.share(payload).catch(function () {});
   });
 
