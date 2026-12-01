@@ -88,12 +88,18 @@
 <div id="staffPanel">
   <p>担当者を1行に1人ずつ入力してください。追加・削除もここで行います。</p>
   <textarea id="staffText"></textarea>
+  <div style="margin-top:8px;">
+    <button type="button" id="staffSaveBtn">保存する</button>
+  </div>
   <p style="margin-top:12px;">コースを1行に1つずつ入力してください。追加・削除もここで行います。</p>
   <textarea id="courseText" style="height:150px;"></textarea>
+  <div style="margin-top:8px;">
+    <button type="button" id="courseSaveBtn">保存する</button>
+  </div>
   <p style="margin-top:12px;">備考の項目を1行に1つずつ入力してください。追加・削除もここで行います。</p>
   <textarea id="noteText" style="height:150px;"></textarea>
   <div style="margin-top:8px;">
-    <button type="button" id="staffSaveBtn">保存する</button>
+    <button type="button" id="noteSaveBtn">保存する</button>
   </div>
   <p style="margin-top:14px;">収集カレンダーのファイル（Excel）を読み込むと、その予定に切り替わります。すでに開いた週は「戻す」で反映できます。</p>
   <div id="calendarStatus" style="font-size:13px;margin-bottom:6px;"></div>
@@ -447,16 +453,27 @@
     updateCalendarStatus();
     staffPanel.classList.toggle('open');
   });
+  // マスタの保存は枠ごと（担当者・コース・備考の項目）
+  function linesOf(text) {
+    return text.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+  }
   document.getElementById('staffSaveBtn').addEventListener('click', function () {
     if (!window.confirm('保存しますか？')) return;
-    var names = staffText.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
-    var courses = document.getElementById('courseText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
-    var notes = document.getElementById('noteText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
+    var names = linesOf(staffText.value);
     if (names.length) store.staff = names;
+    save(); render();
+  });
+  document.getElementById('courseSaveBtn').addEventListener('click', function () {
+    if (!window.confirm('保存しますか？')) return;
+    var courses = linesOf(document.getElementById('courseText').value);
     if (courses.length) { store.courses = courses; store.coursesVersion = 2; }
+    save(); render();
+  });
+  document.getElementById('noteSaveBtn').addEventListener('click', function () {
+    if (!window.confirm('保存しますか？')) return;
+    var notes = linesOf(document.getElementById('noteText').value);
     if (notes.length) { store.notes = notes; store.notesVersion = 2; }
     save(); render();
-    staffPanel.classList.remove('open');
   });
 
   // ===== カレンダー読み込み =====
