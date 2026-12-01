@@ -25,6 +25,7 @@
   .day-block table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 2px solid #000; background: #fff; }
   .day-block th, .day-block td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
   .day-title { text-align: center; font-size: 17px; font-weight: 700; padding: 5px 4px !important; }
+  .day-title.red { color: #d00; }
   .day-title .holiday { font-size: 13px; font-weight: 700; margin-left: 8px; }
   col.c-course { width: 19%; } col.c-staff { width: 13%; } col.c-note { width: 15%; } col.c-memo { width: auto; }
   .day-block input[type="text"] { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 2px; color: #000; }
@@ -48,6 +49,7 @@
     .p-day table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     .p-day th, .p-day td { border: 1px solid #000; padding: 2px 4px; font-size: 12.5px; height: 5.8mm; vertical-align: middle; }
     .p-title { text-align: center; font-weight: 400; font-size: 13.5px; height: 6.5mm !important; }
+  .p-title.red { color: #d00; }
     .p-course { text-align: center; font-weight: 400; }
     .p-staff { text-align: center; }
     .p-permit-label { text-align: center; font-weight: 400; }
@@ -202,6 +204,15 @@
     if (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) return COURSE_DATA[iso];
     return { courses: [], holiday: null };
   }
+  // 赤文字にする日: 祝日、または第1・第3・第5土曜日（休日。休日出勤あり）
+  function isRedDay(date, info) {
+    if (info && info.holiday) return true;
+    if (date.getDay() === 6) {
+      var nth = Math.ceil(date.getDate() / 7);
+      if (nth === 1 || nth === 3 || nth === 5) return true;
+    }
+    return false;
+  }
 
   var currentMonday = mondayOf(new Date());
 
@@ -311,7 +322,8 @@
     if (info.holiday) title += '<span class="holiday">' + escapeHtml(info.holiday) + '</span>';
 
     var html = '<table><colgroup><col class="c-course"><col class="c-staff"><col class="c-staff"><col class="c-note"><col class="c-note"><col class="c-memo"></colgroup>';
-    html += '<tr><th colspan="5" class="day-title">' + title + '</th><th class="day-title"></th></tr>';
+    var titleCls = isRedDay(date, info) ? 'day-title red' : 'day-title';
+    html += '<tr><th colspan="5" class="' + titleCls + '">' + title + '</th><th class="' + titleCls + '"></th></tr>';
     day.rows.forEach(function (row, idx) {
       html += '<tr data-row="' + idx + '">'
         + '<td class="course-name"><select data-field="course">' + courseOptions(row.course) + '</select></td>'
@@ -626,7 +638,8 @@
       if (info.holiday) title += '　' + escapeHtml(info.holiday);
       var rowCount = Math.max(day.rows.length, 5);
       html += '<div class="p-day"><table><colgroup><col style="width:19%"><col style="width:13.5%"><col style="width:13.5%"><col style="width:15%"><col style="width:15%"><col style="width:24%"></colgroup>';
-      html += '<tr><th colspan="5" class="p-title">' + title + '</th><th class="p-title"></th></tr>';
+      var pTitleCls = isRedDay(date, info) ? 'p-title red' : 'p-title';
+      html += '<tr><th colspan="5" class="' + pTitleCls + '">' + title + '</th><th class="' + pTitleCls + '"></th></tr>';
       for (var r = 0; r < rowCount; r++) {
         var row = day.rows[r] || { course: '', s1: '', s2: '', note1: '', note2: '' };
         html += '<tr><td class="p-course">' + escapeHtml(row.course) + '</td>'
@@ -702,7 +715,7 @@
     if (!text) return;
     var weight = opts.bold ? '700' : '400';
     fitFont(ctx, text, w - 14, opts.size, weight);
-    ctx.fillStyle = '#000';
+    ctx.fillStyle = opts.color || '#000';
     ctx.textBaseline = 'middle';
     ctx.textAlign = opts.align || 'left';
     var tx = opts.align === 'center' ? x + w / 2 : x + 8;
@@ -749,7 +762,7 @@
       ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(pad, y + titleH); ctx.lineTo(pad + tableW, y + titleH); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(colX[5], y); ctx.lineTo(colX[5], y + d.blockH); ctx.stroke();
-      drawCellText(ctx, title, pad, y, colX[5] - pad, titleH, { size: 30, align: 'center' });
+      drawCellText(ctx, title, pad, y, colX[5] - pad, titleH, { size: 30, align: 'center', color: isRedDay(d.date, info) ? '#d00' : '#000' });
       // コース行
       for (var r = 0; r < d.rowCount; r++) {
         var ry = y + titleH + r * rowH;
