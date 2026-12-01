@@ -145,6 +145,13 @@
 
   var store = load();
   // コース設定を保存済みの端末にも、追加した許可コースが入るようにする（1回だけ）
+  if (store.notes && (store.notesVersion || 1) < 2) {
+    ['許可金属', '許可ダンボール', '許可ビン', '許可ガラ'].forEach(function (c) {
+      if (store.notes.indexOf(c) < 0) store.notes.push(c);
+    });
+    store.notesVersion = 2;
+    save();
+  }
   if (store.courses && (store.coursesVersion || 1) < 2) {
     ['許可金属', '許可ダンボール', '許可ビン', '許可ガラ'].forEach(function (c) {
       if (store.courses.indexOf(c) < 0) store.courses.push(c);
@@ -252,7 +259,7 @@
   var weekView = document.getElementById('weekView');
   var weekDateInput = document.getElementById('weekDate');
 
-  var NOTE_OPTIONS = ['段ボール', '発泡', 'PET', 'オムツ', '段ボール・PET', '食品'];
+  var NOTE_OPTIONS = ['段ボール', '発泡', 'PET', 'オムツ', '段ボール・PET', '食品', '許可金属', '許可ダンボール', '許可ビン', '許可ガラ'];
   function noteOptions(selected) {
     var names = noteList().slice();
     if (selected && names.indexOf(selected) < 0) names.push(selected);
@@ -447,7 +454,7 @@
     var notes = document.getElementById('noteText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     if (names.length) store.staff = names;
     if (courses.length) { store.courses = courses; store.coursesVersion = 2; }
-    if (notes.length) store.notes = notes;
+    if (notes.length) { store.notes = notes; store.notesVersion = 2; }
     save(); render();
     staffPanel.classList.remove('open');
   });
