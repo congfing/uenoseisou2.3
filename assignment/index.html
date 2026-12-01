@@ -144,6 +144,14 @@
   }
 
   var store = load();
+  // コース設定を保存済みの端末にも、追加した許可コースが入るようにする（1回だけ）
+  if (store.courses && (store.coursesVersion || 1) < 2) {
+    ['許可金属', '許可ダンボール', '許可ビン', '許可ガラ'].forEach(function (c) {
+      if (store.courses.indexOf(c) < 0) store.courses.push(c);
+    });
+    store.coursesVersion = 2;
+    save();
+  }
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -438,7 +446,7 @@
     var courses = document.getElementById('courseText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     var notes = document.getElementById('noteText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s; });
     if (names.length) store.staff = names;
-    if (courses.length) store.courses = courses;
+    if (courses.length) { store.courses = courses; store.coursesVersion = 2; }
     if (notes.length) store.notes = notes;
     save(); render();
     staffPanel.classList.remove('open');
