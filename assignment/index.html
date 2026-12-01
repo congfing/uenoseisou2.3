@@ -636,7 +636,7 @@
       var info = courseInfo(iso);
       var title = date.getMonth() + 1 + '月' + date.getDate() + '日（' + WEEKDAYS[date.getDay()] + '）';
       if (info.holiday) title += '　' + escapeHtml(info.holiday);
-      var rowCount = Math.max(day.rows.length, 5);
+      var rowCount = day.rows.length;
       html += '<div class="p-day"><table><colgroup><col style="width:19%"><col style="width:13.5%"><col style="width:13.5%"><col style="width:15%"><col style="width:15%"><col style="width:24%"></colgroup>';
       var pTitleCls = isRedDay(date, info) ? 'p-title red' : 'p-title';
       html += '<tr><th colspan="5" class="' + pTitleCls + '">' + title + '</th><th class="' + pTitleCls + '"></th></tr>';
@@ -737,7 +737,7 @@
       var date = addDays(currentMonday, i);
       var iso = isoOf(date);
       var day = wk.days[iso];
-      var rowCount = Math.max(day.rows.length, 6);
+      var rowCount = day.rows.length;
       var blockH = titleH + (rowCount + (date.getDay() === 6 ? 0 : 1)) * rowH;
       days.push({ date: date, iso: iso, day: day, rowCount: rowCount, blockH: blockH });
       totalH += blockH + dayGap;
