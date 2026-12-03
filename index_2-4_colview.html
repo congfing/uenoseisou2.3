@@ -401,6 +401,35 @@
     display:block; flex:1; min-width:0; padding:9px; border:1px solid #222;
     background:#fff; font-weight:700; line-height:1.6;
   }
+
+  /* 物件の表示管理（非表示・再表示は新規登録から分離） */
+  #propertyVisibilityDialog {
+    display:none; position:fixed; inset:0; z-index:320; padding:14px;
+    background:rgba(0,0,0,.38); align-items:center; justify-content:center;
+  }
+  #propertyVisibilityDialog.active { display:flex; }
+  #propertyVisibilityPanel {
+    width:min(920px,100%); max-height:calc(100vh - 28px); overflow:auto;
+    background:#fff; border:1px solid #222; border-radius:6px; padding:16px;
+  }
+  #propertyVisibilityClose { padding:7px 11px; border:1px solid #222; background:#fff; color:#111; font:inherit; font-weight:700; cursor:pointer; }
+  .visibility-mode-row { display:flex; gap:8px; margin-bottom:12px; }
+  .visibility-mode-row button {
+    flex:1; padding:10px; border:1px solid #222; background:#fff; color:#111;
+    font:inherit; font-weight:700; cursor:pointer;
+  }
+  .visibility-mode-row button.selected { background:#d9d9d9; }
+  #visSearchInput, #visOrderSearchInput { width:100%; min-height:42px; padding:7px 9px; border:1px solid #777; font:inherit; }
+  #visSelectedInfo {
+    display:block; flex:1; min-width:0; padding:9px; border:1px solid #222;
+    background:#fff; font-weight:700; line-height:1.6;
+  }
+  #visSearchResults, #visRestoreResults { margin-top:8px; max-height:240px; overflow:auto; border:1px solid #999; }
+  #visRestoreInfo { padding:9px; border:1px solid #222; background:#fff; font-weight:700; line-height:1.6; }
+  @media (max-width:620px) {
+    #propertyVisibilityDialog { padding:0; align-items:stretch; }
+    #propertyVisibilityPanel { max-height:100vh; width:100%; border-radius:0; padding:12px; }
+  }
   @media (max-width:620px) {
     #newRecordDialog { padding:0; align-items:stretch; }
     #newRecordPanel { max-height:100vh; width:100%; border-radius:0; padding:12px; }
@@ -725,6 +754,7 @@
     <select id="sheetSelector" title="シートを選択" disabled><option value="">― シート ―</option></select>
     <button class="tb-btn" id="btnReload">🔄 GITの最新を取得</button>
     <button class="tb-btn" id="btnNewRecord">新規登録</button>
+    <button class="tb-btn" id="btnVisibility">表示管理</button>
     <button class="tb-btn" id="btnSaturdayAdd" hidden>土曜物件を追加</button>
     <button class="tb-btn" id="btnPropertyTableEditor">編集用物件表</button>
     <button class="tb-btn" id="btnAssignment" type="button" onclick="openAssignmentDialog()">担当者、曜日を選択 <span id="assignmentCount"></span></button>
@@ -805,8 +835,6 @@
       </div>
       <div class="property-selected-row">
         <div id="propertySelectedInfo">物件を選択してください</div>
-        <button type="button" id="propertyHide">非表示に設定する</button>
-        <button type="button" id="propertyRestore">非表示から戻す</button>
       </div>
       <div id="propertySearchResults"></div>
     </div>
@@ -816,6 +844,38 @@
       <button type="button" id="propertySearchOpen">物件検索</button>
       <button type="button" id="propertyClearFields">上のデータを消す</button>
       <button type="button" id="newRecordCancel">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="propertyVisibilityDialog" role="dialog" aria-modal="true" aria-labelledby="propertyVisibilityTitle">
+  <div id="propertyVisibilityPanel">
+    <div class="new-record-head">
+      <h2 id="propertyVisibilityTitle">物件の表示管理</h2>
+      <button type="button" id="propertyVisibilityClose">閉じる</button>
+    </div>
+    <div class="visibility-mode-row">
+      <button type="button" id="visModeHide" class="selected">非表示にする</button>
+      <button type="button" id="visModeRestore">非表示から戻す</button>
+    </div>
+    <div id="visHideSection">
+      <div class="property-search-inputs">
+        <input type="search" id="visSearchInput" placeholder="物件名を1文字以上で検索">
+        <input type="number" id="visOrderSearchInput" min="1" inputmode="numeric" placeholder="整理番号">
+      </div>
+      <div class="property-selected-row">
+        <div id="visSelectedInfo">物件を選択してください</div>
+        <button type="button" id="visHide">非表示に設定する</button>
+      </div>
+      <div id="visSearchResults"></div>
+    </div>
+    <div id="visRestoreSection" style="display:none;">
+      <div id="visRestoreInfo">非表示中の物件をタップすると、元の位置へ戻します。</div>
+      <div id="visRestoreResults"></div>
+    </div>
+    <div class="new-record-actions">
+      <button type="button" id="visMail">メール送信</button>
+      <button type="button" id="visCancel">閉じる</button>
     </div>
   </div>
 </div>
@@ -2599,27 +2659,134 @@ document.getElementById('btnNewRecord').addEventListener('click', openNewRecordD
 document.getElementById('propertySearchInput').addEventListener('input', renderPropertySearchResults);
 document.getElementById('propertyOrderSearchInput').addEventListener('input', renderPropertySearchResults);
 document.getElementById('propertySearchOpen').addEventListener('click', () => openPropertyManager('search'));
-document.getElementById('propertyHide').addEventListener('click', () => {
-  if (propertyManageMode !== 'search' || !selectedPropertyRow) { showToast('物件検索から非表示にする物件を選択してください'); return; }
-  const index = dataArray.indexOf(selectedPropertyRow);
+function hidePropertyRow(row) {
+  const index = dataArray.indexOf(row);
   if (index < 0) return;
-  const item = propertyRowInfo(selectedPropertyRow);
+  const item = propertyRowInfo(row);
   hiddenPropertyRecords.push({
-    row:[...selectedPropertyRow],
+    row:[...row],
     sourceSheet:currentSheetName,
     originalIndex:index,
     originalOrder:item.order
   });
-  recordPropertyChange('hide', selectedPropertyRow);
+  recordPropertyChange('hide', row);
   dataArray.splice(index, 1);
   shiftOrdersForRemoval(item.order);
   syncHiddenPropertySheetToWorkbook();
-  selectedPropertyRow = null;
-  renderTable(); renderPropertySearchResults();
+  renderTable();
   showToast(`${item.property}を非表示にしました`);
   saveState();
+}
+
+// ===== 物件の表示管理（非表示・再表示は新規登録から分離） =====
+let visMode = 'hide';
+let visSelectedRow = null;
+const propertyVisibilityDialog = document.getElementById('propertyVisibilityDialog');
+
+function setVisMode(mode) {
+  visMode = mode;
+  visSelectedRow = null;
+  document.getElementById('visModeHide').classList.toggle('selected', mode === 'hide');
+  document.getElementById('visModeRestore').classList.toggle('selected', mode === 'restore');
+  document.getElementById('visHideSection').style.display = mode === 'hide' ? '' : 'none';
+  document.getElementById('visRestoreSection').style.display = mode === 'restore' ? '' : 'none';
+  document.getElementById('visSelectedInfo').textContent = '物件を選択してください';
+  renderVisResults();
+}
+
+function openVisibilityDialog() {
+  if (!headers.length) { showToast('先に物件表を読み込んでください'); return; }
+  document.getElementById('visSearchInput').value = '';
+  document.getElementById('visOrderSearchInput').value = '';
+  setVisMode('hide');
+  propertyVisibilityDialog.classList.add('active');
+}
+
+function renderVisResults() {
+  if (visMode === 'restore') {
+    const host = document.getElementById('visRestoreResults');
+    host.innerHTML = '';
+    const records = hiddenPropertyRecords.filter(item => !item.sourceSheet || item.sourceSheet === currentSheetName);
+    records.forEach(record => {
+      const item = propertyRowInfo(record.row);
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'property-search-result';
+      button.textContent = `${item.order || '-'}｜${item.district}｜${item.property}｜登録番号 ${item.registration || '-'}`;
+      button.addEventListener('click', () => {
+        restoreHiddenProperty(record.row);
+        renderVisResults();
+      });
+      host.appendChild(button);
+    });
+    if (!records.length) host.textContent = '非表示の物件はありません。';
+    return;
+  }
+  const results = document.getElementById('visSearchResults');
+  const info = document.getElementById('visSelectedInfo');
+  results.innerHTML = '';
+  visSelectedRow = null;
+  info.textContent = '物件を選択してください';
+  const query = normalizePropertySearch(document.getElementById('visSearchInput').value);
+  const orderQuery = String(document.getElementById('visOrderSearchInput').value || '').trim();
+  if (!orderQuery && query.length < 1) {
+    results.textContent = '物件名を1文字以上、または整理番号を入力すると候補を表示します。';
+    return;
+  }
+  const matches = dataArray.filter(row => {
+    const item = propertyRowInfo(row);
+    if (!item.property) return false;
+    const nameMatches = !query || normalizePropertySearch(item.property).includes(query);
+    const orderMatches = !orderQuery || String(item.order) === orderQuery;
+    return nameMatches && orderMatches;
+  }).slice(0, 100);
+  matches.forEach(row => {
+    const item = propertyRowInfo(row);
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'property-search-result';
+    button.textContent = `${item.order || '-'}｜${item.district}｜${item.property}｜登録番号 ${item.registration || '-'}`;
+    button.addEventListener('click', () => {
+      results.querySelectorAll('.property-search-result').forEach(entry => entry.classList.toggle('selected', entry === button));
+      visSelectedRow = row;
+      info.textContent = `選択中：${item.property}　地区：${item.district || '-'}　整理番号：${item.order || '-'}　登録番号：${item.registration || '-'}`;
+    });
+    results.appendChild(button);
+  });
+  if (!matches.length) results.textContent = '該当する物件がありません。';
+}
+
+function sendVisibilityChangeMail() {
+  const historyForChanges = getPropertyChangeHistory();
+  const pending = historyForChanges.filter(item =>
+    !item.sentAt && ['hide', 'restore'].includes(item.type) &&
+    item.filename === currentFilename && item.sheetName === currentSheetName
+  );
+  if (!pending.length) { showToast('送信する非表示・再表示の履歴がありません'); return; }
+  if (!sendPropertyChangeMail(pending)) return;
+  const sentAt = Date.now();
+  pending.forEach(item => { item.sentAt = sentAt; });
+  setPropertyChangeHistory(historyForChanges);
+  pendingPropertyChanges = pendingPropertyChanges.filter(change =>
+    !pending.some(item => item.type === change.type &&
+      JSON.stringify(item.row) === JSON.stringify(change.row))
+  );
+  if (typeof window.renderPropertyChangeHistory === 'function') window.renderPropertyChangeHistory();
+  showToast(`${pending.length}件の変更履歴のメール画面を開きました`);
+}
+
+document.getElementById('btnVisibility').addEventListener('click', openVisibilityDialog);
+document.getElementById('visModeHide').addEventListener('click', () => setVisMode('hide'));
+document.getElementById('visModeRestore').addEventListener('click', () => setVisMode('restore'));
+document.getElementById('visSearchInput').addEventListener('input', renderVisResults);
+document.getElementById('visOrderSearchInput').addEventListener('input', renderVisResults);
+document.getElementById('visHide').addEventListener('click', () => {
+  if (!visSelectedRow) { showToast('非表示にする物件を選択してください'); return; }
+  hidePropertyRow(visSelectedRow);
+  visSelectedRow = null;
+  renderVisResults();
 });
-document.getElementById('propertyRestore').addEventListener('click', () => openPropertyManager('restore'));
+document.getElementById('visMail').addEventListener('click', sendVisibilityChangeMail);
+document.getElementById('visCancel').addEventListener('click', () => propertyVisibilityDialog.classList.remove('active'));
+document.getElementById('propertyVisibilityClose').addEventListener('click', () => propertyVisibilityDialog.classList.remove('active'));
 document.getElementById('propertyClearFields').addEventListener('click', clearPropertyRegistrationFields);
 function sendPropertyChangeMail(changes) {
   if (!changes.length) { showToast('送信する変更履歴を選択してください'); return false; }
@@ -2654,10 +2821,10 @@ function sendPropertyChangeMail(changes) {
 }
 
 function sendLatestNewRecordMail() {
-  // 非表示・再表示は新規登録を必要としない。未送信の変更履歴を優先する。
+  // 非表示・再表示は表示管理のメール送信で扱う。ここでは既存情報の変更を優先する。
   const historyForChanges = getPropertyChangeHistory();
   const pendingNonRegistration = historyForChanges.filter(item =>
-    !item.sentAt && ['hide', 'restore', 'update'].includes(item.type) &&
+    !item.sentAt && item.type === 'update' &&
     item.filename === currentFilename && item.sheetName === currentSheetName
   );
   if (pendingNonRegistration.length) {
