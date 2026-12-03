@@ -1559,9 +1559,13 @@ function sortPropertiesByReading(props){
   ));
 }
 
+function isClosedMeasurementProperty(prop){
+  return canonicalPropertyName(prop.name)==='7.11 伊賀緑ヶ丘本町店';
+}
+
 function getPropertyListABase(){
   const saved=getSavedOrder(state.selectedStaff,state.dayName);
-  const props=[...allProperties];
+  const props=allProperties.filter(prop=>!isClosedMeasurementProperty(prop));
   if(saved&&saved.length){
     const names=[...saved,...props.map(prop=>prop.name).filter(name=>!saved.includes(name))];
     return props.sort((a,b)=>names.indexOf(a.name)-names.indexOf(b.name));
@@ -1571,7 +1575,7 @@ function getPropertyListABase(){
 
 function getSortedProps(){
   const saved=getSavedOrder(state.selectedStaff,state.dayName);
-  let props=[...allProperties];
+  let props=allProperties.filter(prop=>!isClosedMeasurementProperty(prop));
   if(saved&&saved.length){
     const names=[...saved,...props.map(p=>p.name).filter(n=>!saved.includes(n))];
     props.sort((a,b)=>names.indexOf(a.name)-names.indexOf(b.name));
@@ -1625,8 +1629,8 @@ function renderPropertyList(){
 
   let displayList;
   if(state.customOrder){
-    displayList=state.customOrder.map(n=>allProperties.find(p=>p.name===n)).filter(Boolean);
-    const missing=allProperties.filter(p=>!state.customOrder.includes(p.name));
+    displayList=state.customOrder.map(n=>allProperties.find(p=>p.name===n)).filter(p=>p&&!isClosedMeasurementProperty(p));
+    const missing=allProperties.filter(p=>!isClosedMeasurementProperty(p)&&!state.customOrder.includes(p.name));
     displayList=[...displayList,...missing];
   } else {
     const baseProps=getSortedProps();
@@ -3315,8 +3319,8 @@ function movePropToPos(fromIdx, input){
   // 現在表示されている displayList を再構築
   let displayList;
   if(state.customOrder && state.customOrder.length){
-    displayList = state.customOrder.map(n => allProperties.find(p => p.name === n)).filter(Boolean);
-    const missing = allProperties.filter(p => !state.customOrder.includes(p.name));
+    displayList = state.customOrder.map(n => allProperties.find(p => p.name === n)).filter(p => p && !isClosedMeasurementProperty(p));
+    const missing = allProperties.filter(p => !isClosedMeasurementProperty(p) && !state.customOrder.includes(p.name));
     displayList = [...displayList, ...missing];
   } else {
     const baseProps = getSortedProps();
