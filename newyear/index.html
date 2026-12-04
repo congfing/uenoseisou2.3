@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>年末年始収集予定</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; color: #000;
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+  header { display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-bottom: 1px solid #000; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 700; }
+  header .spacer { flex: 1; }
+  button { background: #fff; color: #000; border: 1px solid #000; border-radius: 0;
+    padding: 6px 10px; font-size: 14px; cursor: pointer; }
+  #panel { padding: 8px 10px; border-bottom: 1px solid #000; }
+  #panel .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  #panel .label { font-size: 14px; font-weight: 700; }
+  input[type="date"] { font-size: 14px; padding: 4px; border: 1px solid #000; border-radius: 0;
+    background: #fff; color: #000; }
+  .tableWrap { overflow-x: auto; }
+  table { border-collapse: collapse; white-space: nowrap; }
+  th, td { border: 1px solid #999; padding: 4px 6px; font-size: 13px; min-width: 34px;
+    height: 26px; text-align: left; }
+  th { background: #f2f2f2; font-weight: 700; text-align: center; }
+  td.num, th.num { text-align: center; min-width: 44px; }
+  td.name, th.name { min-width: 160px; }
+  td.district, th.district { min-width: 72px; }
+  .gap { height: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>年末年始収集予定</h1>
+  <div class="spacer"></div>
+  <button type="button" id="panelToggle">操作画面を閉じる</button>
+  <button type="button" id="closeBtn">✕ 閉じる</button>
+  <button type="button" id="shotBtn">スクショ</button>
+</header>
+
+<div id="panel">
+  <div class="row">
+    <span class="label">期間設定</span>
+    <input type="date" id="startDate" value="2026-12-19">
+    <span>~</span>
+    <input type="date" id="endDate" value="2027-01-08">
+    <button type="button" id="saveBtn">保存</button>
+    <button type="button" id="shareBtn">共有</button>
+    <button type="button" id="mailBtn">メール送信</button>
+  </div>
+</div>
+
+<div class="tableWrap">
+  <table id="mainTable">
+    <thead><tr id="mainHead"></tr></thead>
+    <tbody id="mainBody"></tbody>
+  </table>
+</div>
+
+<div class="gap"></div>
+
+<div class="tableWrap">
+  <table id="subTable">
+    <thead>
+      <tr><th class="num">収集番号</th><th class="district">地区名</th><th class="num">収集番号</th><th class="name">物件名</th></tr>
+    </thead>
+    <tbody id="subBody"></tbody>
+  </table>
+</div>
+
+<script>
+(function () {
+  var WEEK = ['日', '月', '火', '水', '木', '金', '土'];
+
+  // ===== 操作画面の開閉（見た目だけの段階でも開閉は動かす） =====
+  var panel = document.getElementById('panel');
+  var toggle = document.getElementById('panelToggle');
+  var PANEL_KEY = 'newyear-panel-closed';
+  function applyPanel() {
+    var closed = localStorage.getItem(PANEL_KEY) === '1';
+    panel.style.display = closed ? 'none' : '';
+    toggle.textContent = closed ? '操作画面を開く' : '操作画面を閉じる';
+  }
+  toggle.addEventListener('click', function () {
+    var closed = localStorage.getItem(PANEL_KEY) === '1';
+    localStorage.setItem(PANEL_KEY, closed ? '0' : '1');
+    applyPanel();
+  });
+  applyPanel();
+
+  // ===== 閉じる（ランチャーへ戻る） =====
+  document.getElementById('closeBtn').addEventListener('click', function () {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'closeSoftware' }, '*');
+    }
+  });
+
+  // ===== 日付列の生成（期間設定の開始日〜終了日） =====
+  function parseDate(v) {
+    var p = String(v || '').split('-');
+    if (p.length !== 3) return null;
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function buildDates() {
+    var start = parseDate(document.getElementById('startDate').value) || new Date(2026, 11, 19);
+    var end = parseDate(document.getElementById('endDate').value) || new Date(2027, 0, 8);
+    var days = [];
+    var d = new Date(start.getTime());
+    while (d <= end && days.length < 62) {
+      days.push(new Date(d.getTime()));
+      d.setDate(d.getDate() + 1);
+    }
+    return days;
+  }
+  function dateLabel(d) {
+    return (d.getMonth() + 1) + '/' + d.getDate() + '（' + WEEK[d.getDay()] + '）';
+  }
+
+  // ===== 表の組み立て（外観用サンプル行） =====
+  function buildTables() {
+    var days = buildDates();
+    var head = document.getElementById('mainHead');
+    head.innerHTML = '';
+    ['収集番号', '地区名', '収集番号', '物件名'].forEach(function (t, i) {
+      var th = document.createElement('th');
+      th.textContent = t;
+      th.className = i === 1 ? 'district' : (i === 3 ? 'name' : 'num');
+      head.appendChild(th);
+    });
+    days.forEach(function (d) {
+      var th = document.createElement('th');
+      th.textContent = dateLabel(d);
+      head.appendChild(th);
+    });
+
+    var body = document.getElementById('mainBody');
+    body.innerHTML = '';
+    for (var r = 0; r < 16; r++) {
+      var tr = document.createElement('tr');
+      var cells = ['1', '', '1', ''];
+      cells.forEach(function (v, i) {
+        var td = document.createElement('td');
+        td.textContent = v;
+        td.className = i === 1 ? 'district' : (i === 3 ? 'name' : 'num');
+        tr.appendChild(td);
+      });
+      days.forEach(function () { tr.appendChild(document.createElement('td')); });
+      body.appendChild(tr);
+    }
+
+    var sub = document.getElementById('subBody');
+    sub.innerHTML = '';
+    for (var s = 0; s < 6; s++) {
+      var tr2 = document.createElement('tr');
+      ['1', '', '', ''].forEach(function (v, i) {
+        var td = document.createElement('td');
+        td.textContent = v;
+        td.className = i === 1 ? 'district' : (i === 3 ? 'name' : 'num');
+        tr2.appendChild(td);
+      });
+      sub.appendChild(tr2);
+    }
+  }
+  document.getElementById('startDate').addEventListener('change', buildTables);
+  document.getElementById('endDate').addEventListener('change', buildTables);
+  buildTables();
+})();
+</script>
+</body>
+</html>
