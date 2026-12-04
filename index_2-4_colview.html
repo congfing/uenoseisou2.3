@@ -533,6 +533,21 @@
     #dataTable tbody td { padding:3px 4px; font-size:12px; max-width:190px; }
     /* 担当者・曜日選択中は列を詰めず、横スクロールで見る */
     #dataTable.assignment-mode { width:max-content; min-width:100%; }
+    #dataTable th.newyear-date-cell, #dataTable td.newyear-date-cell { min-width:96px; text-align:center; }
+    #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
+    #newYearCalendar { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); }
+    #newYearCalendar[hidden] { display:none; }
+    #newYearCalendarBox { background:#fff; color:#111; border:1px solid #999; padding:14px; width:320px; max-width:92vw; }
+    #newYearCalendarBox h3 { margin:0 0 8px; font-size:15px; }
+    .ny-cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+    .ny-cal-head button { padding:4px 12px; cursor:pointer; }
+    .ny-cal-title { font-weight:700; }
+    .ny-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+    .ny-cal-grid .ny-dow { text-align:center; font-size:11px; color:#555; padding:2px 0; }
+    .ny-cal-grid button { padding:7px 0; font-size:13px; background:#fff; color:#111; border:1px solid #ccc; cursor:pointer; }
+    .ny-cal-grid button.selected { background:#1a6eb5; color:#fff; font-weight:700; }
+    .ny-cal-actions { display:flex; gap:8px; margin-top:10px; }
+    .ny-cal-actions button { flex:1; padding:8px 0; cursor:pointer; }
     #dataTable tbody td.property-name-cell {
       width:170px; min-width:140px; max-width:190px;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -954,7 +969,26 @@
   <button type="button" id="collectionOrderInitialize">初期設定に戻す</button>
   <button type="button" id="collectionOrderSave">保存して反映</button>
   <button type="button" id="collectionOrderCommit">メール送信</button>
+  <button type="button" id="newYearMail">年末年始予定メール送信</button>
+  <button type="button" id="newYearReset">年末年始を初期化</button>
   <button type="button" id="collectionOrderSaveExit">閉じる</button>
+  </div>
+</div>
+
+<!-- 年末年始の日付選択カレンダー -->
+<div id="newYearCalendar" hidden>
+  <div id="newYearCalendarBox">
+    <h3 id="newYearCalendarTitle">日付を選択</h3>
+    <div class="ny-cal-head">
+      <button type="button" id="nyPrevMonth">＜</button>
+      <span class="ny-cal-title" id="nyMonthTitle"></span>
+      <button type="button" id="nyNextMonth">＞</button>
+    </div>
+    <div class="ny-cal-grid" id="nyGrid"></div>
+    <div class="ny-cal-actions">
+      <button type="button" id="nyClear">クリア</button>
+      <button type="button" id="nyClose">閉じる</button>
+    </div>
   </div>
 </div>
 
@@ -1071,6 +1105,28 @@ let draftCollectionOrders = {};
 let collectionOrderUndoStack = [];
 let collectionOrderSessionOrders = {};
 let collectionOrderSaturdayPermitTouched = false;
+
+/* ===== 年末年始の日付（担当者・曜日選択の右端の2列） =====
+   最終日・開始日を、担当者・曜日選択の行キー（担当者||曜日||地区||物件名）ごとに持つ。
+   選んだ時点で自動保存する（saveState）。Excel側には書かない、端末保存のみ。 */
+let newYearDates = {};
+const NEWYEAR_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+function newYearDateText(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+  if (!m) return '未設定';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return `${Number(m[2])}/${Number(m[3])}（${NEWYEAR_WEEKDAYS[d.getDay()]}）`;
+}
+function getNewYearDate(key, field) {
+  const entry = newYearDates[key];
+  return entry && typeof entry[field] === 'string' ? entry[field] : '';
+}
+function setNewYearDate(key, field, iso) {
+  const entry = { ...(newYearDates[key] || {}) };
+  if (iso) entry[field] = iso; else delete entry[field];
+  if (entry.last || entry.start) newYearDates[key] = entry; else delete newYearDates[key];
+  saveState();
+}
 let collectionOrderInitialResetGroups = new Set();
 let collectionOrderRenderTimer = null;
 const HIDDEN_PROPERTY_SHEET = '非表示物件';
@@ -1177,6 +1233,7 @@ function buildStateSnapshot() {
       days: [...assignmentFilter.days]
     },
     collectionOrders: { ...committedCollectionOrders },
+    newYearDates: Object.fromEntries(Object.entries(newYearDates).map(([k, v]) => [k, { ...v }])),
     hiddenPropertyRecords: hiddenPropertyRecords.map(record => ({...record,row:[...record.row]})),
     editedPropertyTable: propertyEditorApplied ? {headers:[...headers],rows:dataArray.map(row=>[...row])} : null
   };
@@ -1446,6 +1503,9 @@ function applyRestoredState(saved) {
   committedCollectionOrders = saved.collectionOrders && typeof saved.collectionOrders === 'object'
     ? { ...saved.collectionOrders }
     : {};
+  newYearDates = saved.newYearDates && typeof saved.newYearDates === 'object'
+    ? Object.fromEntries(Object.entries(saved.newYearDates).map(([k, v]) => [k, { ...v }]))
+    : {};
   draftCollectionOrders = { ...committedCollectionOrders };
   if (assignmentFilter.active) {
     loadCollectionOrdersFromWeekdayCells(assignmentFilter.staff, assignmentFilter.days);
@@ -1617,6 +1677,7 @@ function loadSheet(sheetName) {
   filterState  = { colIdx: null, selectedValues: new Set(), filterType: 'exact' };
   assignmentFilter = { active:false, staff:new Set(), days:new Set() };
   committedCollectionOrders = {};
+  newYearDates = {};
   draftCollectionOrders = {};
   collectionOrderUndoStack = [];
   collectionOrderSessionOrders = {};
@@ -1675,6 +1736,7 @@ function loadWorkbookData(buf, filename, sourcePath) {
     filterState  = { colIdx: null, selectedValues: new Set(), filterType: 'exact' };
     assignmentFilter = { active:false, staff:new Set(), days:new Set() };
     committedCollectionOrders = {};
+    newYearDates = {};
     draftCollectionOrders = {};
     collectionOrderUndoStack = [];
     collectionOrderSessionOrders = {};
@@ -4151,7 +4213,7 @@ function renderTable() {
   thN.textContent='順番'; thN.style.cursor='default'; thN.style.minWidth='48px';
   htr.appendChild(thN);
   if (assignmentFilter.active) {
-    ['計量', 'map', '地区名', '物件名', '収集順', '収集時間', '担当者情報'].forEach(label => {
+    ['計量', 'map', '地区名', '物件名', '収集順', '収集時間', '担当者情報', '最終日', '開始日'].forEach(label => {
       const th = document.createElement('th');
       th.textContent = label;
       th.style.cursor = 'default';
@@ -4161,6 +4223,7 @@ function renderTable() {
       if (label === '収集順') th.className = 'collection-order-cell';
       if (label === '収集時間') th.className = 'collection-time-cell';
       if (label === '担当者情報') th.className = 'assignment-info-cell';
+      if (label === '最終日' || label === '開始日') th.className = 'newyear-date-cell';
       htr.appendChild(th);
     });
   } else {
@@ -4216,7 +4279,7 @@ function renderTable() {
         const groupRow = document.createElement('tr');
         groupRow.className = 'assignment-group-row';
         const groupCell = document.createElement('td');
-        groupCell.colSpan = 8;
+        groupCell.colSpan = 10;
         groupCell.textContent = `${item.staff} / ${item.day}`;
         groupRow.appendChild(groupCell);
         tableBody.appendChild(groupRow);
@@ -4325,7 +4388,17 @@ function renderTable() {
       const tdAssignment = document.createElement('td');
       tdAssignment.className = 'assignment-info-cell';
       tdAssignment.textContent = `${item.staffValue} / ${item.day}`;
-      tr.append(tdKeiryou, tdMap, tdDistrict, tdProperty, tdOrder, tdCollectionTime, tdAssignment);
+      const tdLast = document.createElement('td');
+      tdLast.className = 'newyear-date-cell';
+      tdLast.textContent = newYearDateText(getNewYearDate(item.key, 'last'));
+      tdLast.setAttribute('aria-label', `${tdProperty.textContent}の最終日`);
+      tdLast.addEventListener('click', () => openNewYearCalendar(item, 'last', tdLast));
+      const tdStart = document.createElement('td');
+      tdStart.className = 'newyear-date-cell';
+      tdStart.textContent = newYearDateText(getNewYearDate(item.key, 'start'));
+      tdStart.setAttribute('aria-label', `${tdProperty.textContent}の開始日`);
+      tdStart.addEventListener('click', () => openNewYearCalendar(item, 'start', tdStart));
+      tr.append(tdKeiryou, tdMap, tdDistrict, tdProperty, tdOrder, tdCollectionTime, tdAssignment, tdLast, tdStart);
     } else {
       visArr.forEach(ci => {
         const td = document.createElement('td');
@@ -4414,6 +4487,43 @@ function renderTable() {
   refreshStatusLine();
   adjustWrapperHeight();
   wireColumnResize();
+  fixAssignmentStickyColumns();
+}
+
+/* 担当者・曜日選択では左側（順番〜物件名）を固定し、右側だけを横スクロールさせる。
+   列幅は端末ごとに変わるので、描画のたびに見出しセルの実幅から固定位置を計算する。 */
+function fixAssignmentStickyColumns() {
+  if (!assignmentFilter.active) return;
+  const headRow = tableHead.querySelector('tr:last-child');
+  if (!headRow) return;
+  const headCells = [...headRow.children];
+  const stickyCount = Math.min(5, headCells.length);
+  const lefts = [];
+  let acc = 0;
+  for (let i = 0; i < stickyCount; i++) { lefts.push(acc); acc += headCells[i].offsetWidth; }
+  headCells.forEach((th, i) => {
+    if (i < stickyCount) {
+      th.style.position = 'sticky';
+      th.style.left = lefts[i] + 'px';
+      th.style.zIndex = '60';
+    }
+  });
+  tableBody.querySelectorAll('tr').forEach(tr => {
+    const cells = [...tr.children];
+    if (cells.length === 1 && cells[0].colSpan > 1) {
+      cells[0].style.position = 'sticky';
+      cells[0].style.left = '0px';
+      cells[0].style.zIndex = '55';
+      return;
+    }
+    cells.forEach((td, i) => {
+      if (i < stickyCount) {
+        td.style.position = 'sticky';
+        td.style.left = lefts[i] + 'px';
+        td.style.zIndex = '55';
+      }
+    });
+  });
 }
 
 /* ===== 列幅のドラッグ調整 =====
@@ -4688,6 +4798,146 @@ document.getElementById('collectionOrderCommit').addEventListener('click', () =>
       ? '端末に保存してメールを開き、履歴を送信済みにしました'
       : '端末に保存してメールを開きました');
   }
+});
+
+/* ===== 年末年始の日付選択カレンダー ===== */
+const newYearCalendar = document.getElementById('newYearCalendar');
+const nyGrid = document.getElementById('nyGrid');
+const nyMonthTitle = document.getElementById('nyMonthTitle');
+const newYearCalendarTitle = document.getElementById('newYearCalendarTitle');
+let nyTarget = null;
+let nyView = { year: 2026, month: 11 };
+
+function openNewYearCalendar(item, field, td) {
+  const current = getNewYearDate(item.key, field);
+  let base;
+  if (current) {
+    const p = current.split('-');
+    base = new Date(Number(p[0]), Number(p[1]) - 1, 1);
+  } else if (field === 'last') {
+    base = new Date(2026, 11, 1);
+  } else {
+    base = new Date(2027, 0, 1);
+  }
+  nyView = { year: base.getFullYear(), month: base.getMonth() };
+  nyTarget = { key: item.key, field, td };
+  newYearCalendarTitle.textContent = field === 'last' ? '最終日を選択' : '開始日を選択';
+  renderNewYearCalendar();
+  newYearCalendar.hidden = false;
+}
+function closeNewYearCalendar() {
+  newYearCalendar.hidden = true;
+  nyTarget = null;
+}
+function renderNewYearCalendar() {
+  if (!nyTarget) return;
+  const year = nyView.year, month = nyView.month;
+  nyMonthTitle.textContent = `${year}年${month + 1}月`;
+  nyGrid.innerHTML = '';
+  NEWYEAR_WEEKDAYS.forEach(w => {
+    const s = document.createElement('span');
+    s.className = 'ny-dow';
+    s.textContent = w;
+    nyGrid.appendChild(s);
+  });
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  for (let i = 0; i < firstDow; i++) nyGrid.appendChild(document.createElement('span'));
+  const selected = getNewYearDate(nyTarget.key, nyTarget.field);
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = String(d);
+    if (iso === selected) b.className = 'selected';
+    b.addEventListener('click', () => {
+      setNewYearDate(nyTarget.key, nyTarget.field, iso);
+      nyTarget.td.textContent = newYearDateText(iso);
+      closeNewYearCalendar();
+    });
+    nyGrid.appendChild(b);
+  }
+}
+document.getElementById('nyPrevMonth').addEventListener('click', () => {
+  nyView.month--;
+  if (nyView.month < 0) { nyView.month = 11; nyView.year--; }
+  renderNewYearCalendar();
+});
+document.getElementById('nyNextMonth').addEventListener('click', () => {
+  nyView.month++;
+  if (nyView.month > 11) { nyView.month = 0; nyView.year++; }
+  renderNewYearCalendar();
+});
+document.getElementById('nyClear').addEventListener('click', () => {
+  if (!nyTarget) return;
+  setNewYearDate(nyTarget.key, nyTarget.field, '');
+  nyTarget.td.textContent = newYearDateText('');
+  closeNewYearCalendar();
+});
+document.getElementById('nyClose').addEventListener('click', closeNewYearCalendar);
+newYearCalendar.addEventListener('click', e => {
+  if (e.target === newYearCalendar) closeNewYearCalendar();
+});
+
+/* ===== 年末年始予定メール（共通の宛先・書式で送る） ===== */
+function sendNewYearMail() {
+  const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
+  const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
+  const entered = displayedAssignmentRows.filter(item =>
+    getNewYearDate(item.key, 'last') || getNewYearDate(item.key, 'start'));
+  if (!entered.length) {
+    showToast('年末年始の日付を入力してください');
+    return;
+  }
+  const lines = [
+    '【物件表・年末年始収集予定】',
+    `ファイル：${currentFilename}`,
+    `シート：${currentSheetName}`,
+    `担当者：${[...assignmentFilter.staff].join('、')}`,
+    `曜日：${[...assignmentFilter.days].join('、')}`,
+    `入力済み：${entered.length}件`,
+    '─────────────────'
+  ];
+  let lastStaff = '';
+  entered.forEach(item => {
+    if (item.staff !== lastStaff) {
+      lastStaff = item.staff;
+      lines.push(`【${item.staff} 担当】`);
+    }
+    const district = districtCol >= 0 ? String(item.row[districtCol] || '').trim() : '';
+    const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
+    const last = getNewYearDate(item.key, 'last');
+    const start = getNewYearDate(item.key, 'start');
+    lines.push(`${district}｜${property}｜${item.day}｜最終日：${last ? newYearDateText(last) : '未設定'}｜開始日：${start ? newYearDateText(start) : '未設定'}`);
+  });
+  lines.push('─────────────────', `決定日時：${new Date().toLocaleString('ja-JP')}`);
+  const subject = encodeURIComponent(`物件表 年末年始収集予定 ${currentSheetName}`);
+  const body = encodeURIComponent(lines.join('\r\n'));
+  const link = document.createElement('a');
+  link.href = `mailto:${getCollectionOrderMailTo()}?subject=${subject}&body=${body}`;
+  link.target = '_top';
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => link.remove(), 1000);
+  showToast('年末年始予定メールを開きました');
+}
+document.getElementById('newYearMail').addEventListener('click', sendNewYearMail);
+
+/* ===== 年末年始の日付の初期化（表示中の行だけ） ===== */
+document.getElementById('newYearReset').addEventListener('click', () => {
+  const targets = displayedAssignmentRows.filter(item =>
+    getNewYearDate(item.key, 'last') || getNewYearDate(item.key, 'start'));
+  if (!targets.length) {
+    showToast('初期化する年末年始の日付がありません');
+    return;
+  }
+  if (!confirm(`表示中の${targets.length}件の年末年始の日付（最終日・開始日）を消して初期化しますか？`)) return;
+  targets.forEach(item => { delete newYearDates[item.key]; });
+  saveState();
+  renderTable();
+  showToast('年末年始の日付を初期化しました');
 });
 
 // ===== 保存機能 =====
