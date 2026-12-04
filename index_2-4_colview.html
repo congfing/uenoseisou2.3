@@ -1070,6 +1070,7 @@ let committedCollectionOrders = {};
 let draftCollectionOrders = {};
 let collectionOrderUndoStack = [];
 let collectionOrderSessionOrders = {};
+let collectionOrderSaturdayPermitTouched = false;
 let collectionOrderInitialResetGroups = new Set();
 let collectionOrderRenderTimer = null;
 const HIDDEN_PROPERTY_SHEET = '非表示物件';
@@ -1370,6 +1371,22 @@ window.refreshCollectionOrdersAfterTableEdit = function(beforeRows, afterRows) {
     }
   });
 };
+
+/* ===== 土曜日の変更の指摘 =====
+   土曜日許可シート（休出用）と連動しているのは、物件表の土曜日セルの内-・外-だけ。
+   物件表側でそこを変更しても土曜シートへは反映されないので、変更のたびに知らせる。
+   それ以外の土曜日セル（N-・K-等）は土曜シートと無関係なので指摘しない。 */
+const SATURDAY_PERMIT_SYNC_NOTE = '土曜日許可シート（休出用）には自動で反映されません';
+function saturdayPermitValueTouched(beforeValue, afterValue) {
+  const pattern = /^(内|外)-/;
+  return pattern.test(String(beforeValue || '').trim()) || pattern.test(String(afterValue || '').trim());
+}
+window.saturdayPermitValueTouched = saturdayPermitValueTouched;
+function saturdayPermitRowNote(row) {
+  const saturdayCol = findHeaderIndex(['土曜日']);
+  if (saturdayCol < 0 || !row) return '';
+  return saturdayPermitValueTouched('', row[saturdayCol]) ? SATURDAY_PERMIT_SYNC_NOTE : '';
+}
 
 // 保存済み状態をデータ読込後に適用
 function applyRestoredState(saved) {
@@ -2202,7 +2219,10 @@ function restoreHiddenProperty(row) {
   recordPropertyChange('restore', record.row);
   selectedPropertyRow = null;
   renderTable(); renderPropertySearchResults();
-  showToast(`${item.property}を元の位置へ戻しました`);
+  const restoreSaturdayNote = saturdayPermitRowNote(record.row);
+  showToast(restoreSaturdayNote
+    ? `${item.property}を元の位置へ戻しました。${restoreSaturdayNote}`
+    : `${item.property}を元の位置へ戻しました`);
   saveState();
 }
 
@@ -2310,7 +2330,9 @@ function applyExistingPropertyField(columnIndex) {
   document.getElementById('propertySelectedInfo').textContent = `選択中：${item.property}　地区：${item.district || '-'}　整理番号：${item.order || '-'}　登録番号：${item.registration || '-'}`;
   saveState();
   const label = String(headers[columnIndex] || `列${columnIndex + 1}`).trim();
-  showToast(`${label}を変更しました`);
+  const saturdayNote = (label === '土曜日' && saturdayPermitValueTouched(beforeValue, afterValue))
+    ? `。${SATURDAY_PERMIT_SYNC_NOTE}` : '';
+  showToast(`${label}を変更しました${saturdayNote}`);
 }
 
 function appendExistingFieldChangeButton(body, columnIndex) {
@@ -2784,7 +2806,10 @@ function hidePropertyRow(row) {
   shiftOrdersForRemoval(item.order);
   syncHiddenPropertySheetToWorkbook();
   renderTable();
-  showToast(`${item.property}を非表示にしました`);
+  const hideSaturdayNote = saturdayPermitRowNote(row);
+  showToast(hideSaturdayNote
+    ? `${item.property}を非表示にしました。${hideSaturdayNote}`
+    : `${item.property}を非表示にしました`);
   saveState();
 }
 
@@ -3033,7 +3058,10 @@ document.getElementById('newRecordSubmit').addEventListener('click', () => {
     setTimeout(() => displayedRow.classList.remove('newly-registered-row'), 3500);
   }
   saveState();
-  showToast('新しい物件を表に登録しました');
+  const newRecordSaturdayNote = saturdayPermitRowNote(newRow);
+  showToast(newRecordSaturdayNote
+    ? `新しい物件を表に登録しました。${newRecordSaturdayNote}`
+    : '新しい物件を表に登録しました');
 });
 
 function syncCheckboxes() {
@@ -4592,6 +4620,8 @@ function saveCollectionOrderProgress(applyToWeekdayCells = false) {
   clearTimeout(collectionOrderRenderTimer);
   committedCollectionOrders = { ...draftCollectionOrders };
   const changes = applyToWeekdayCells ? applyCollectionOrdersToWeekdayCells() : [];
+  collectionOrderSaturdayPermitTouched = changes.some(change =>
+    change.day === '土曜日' && saturdayPermitValueTouched(change.before, change.after));
   if (applyToWeekdayCells) {
     recordCollectionOrderChanges(changes);
     collectionOrderInitialResetGroups = new Set();
@@ -4623,9 +4653,10 @@ function captureVisibleCollectionOrderInputs() {
 document.getElementById('collectionOrderSave').addEventListener('click', () => {
   captureVisibleCollectionOrderInputs();
   const changed = saveCollectionOrderProgress(true);
-  showToast(changed > 0
+  const saturdayNote = collectionOrderSaturdayPermitTouched ? `。${SATURDAY_PERMIT_SYNC_NOTE}` : '';
+  showToast((changed > 0
     ? `${changed}件を曜日欄に記入しました`
-    : '入力済みの収集順を保存しました');
+    : '入力済みの収集順を保存しました') + saturdayNote);
 });
 
 document.getElementById('collectionOrderSaveExit').addEventListener('click', () => {
@@ -4926,7 +4957,7 @@ window._colviewCtx = {
     if(c===propertyCol&&typeof window.migrateGeoStoreName==='function')window.migrateGeoStoreName(field.after,field.before);
     const correction={id:`pc-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:Date.now(),type:'update',row:[...row],summary:propertyRowInfo(row),changes:[{index:c,header:String(headers[c]),before,after:row[c]}],filename:currentFilename,sheetName:currentSheetName,sentAt:null};
     field.revertedAt=Date.now();history.unshift(correction);setPropertyChangeHistory(history);
-    propertyEditorApplied=true;syncCurrentSheetToWorkbook();saveState();renderTable();window.renderPropertyChangeHistory();showToast('変更を戻して保存しました');
+    propertyEditorApplied=true;syncCurrentSheetToWorkbook();saveState();renderTable();window.renderPropertyChangeHistory();showToast((String(headers[c]).trim()==='土曜日'&&typeof window.saturdayPermitValueTouched==='function'&&window.saturdayPermitValueTouched(field.before,field.after))?'変更を戻して保存しました。土曜日許可シート（休出用）には自動で反映されません':'変更を戻して保存しました');
   }
 
   window.renderPropertyChangeHistory = function() {

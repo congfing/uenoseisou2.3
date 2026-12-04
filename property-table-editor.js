@@ -218,10 +218,19 @@
     if(JSON.stringify(dataArray)!==JSON.stringify(original)){alert('編集中に元の表が更新されました。変更を破棄して開き直してください。');return false;}
     const count=changeCount();
     const orderCol=findHeaderIndex(['整理番号']);
+    const saturdayCol=headers.findIndex(h=>text(h)==='土曜日');
+    let saturdayTouched=0;
+    const saturdayCheck=(before,after)=>{
+      if(saturdayCol<0||before===after)return;
+      if(typeof window.saturdayPermitValueTouched==='function'&&window.saturdayPermitValueTouched(before,after))saturdayTouched++;
+    };
     rows.forEach((row,r)=>{
-      if(r>=original.length){recordPropertyChange('register',row);return;}
+      if(r>=original.length){recordPropertyChange('register',row);if(saturdayCol>=0)saturdayCheck('',valueAt(row,saturdayCol));return;}
       headers.forEach((h,c)=>{
-        if(valueAt(row,c)!==valueAt(original[r],c))rememberExistingPropertyChange(row,{index:c,header:text(h),before:valueAt(original[r],c),after:valueAt(row,c)});
+        if(valueAt(row,c)!==valueAt(original[r],c)){
+          rememberExistingPropertyChange(row,{index:c,header:text(h),before:valueAt(original[r],c),after:valueAt(row,c)});
+          if(c===saturdayCol)saturdayCheck(valueAt(original[r],c),valueAt(row,c));
+        }
       });
     });
     dataArray=rows.map(row=>[...row]);
@@ -238,7 +247,9 @@
     original=dataArray.map(row=>[...row]);rows=dataArray.map(row=>[...row]);
     undoStack=[];
     if(closeAfter){pausedForAssignment=false;editor.close();}else render();
-    showToast(`${count}セルを保存して適用しました`);
+    showToast(saturdayTouched>0
+      ? `${count}セルを保存して適用しました。土曜日の変更が${saturdayTouched}件あります。土曜日許可シート（休出用）には自動で反映されません`
+      : `${count}セルを保存して適用しました`);
     return true;
   }
   editor.querySelector('#pteSave').onclick=()=>applyEditor();
