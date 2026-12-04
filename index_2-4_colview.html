@@ -1274,6 +1274,97 @@ function collectionOrdersFromWeekdayCells(staffSet, daySet) {
   return orders;
 }
 
+/* ===== 物件表と担当者・曜日選択の共通化 =====
+   収集順の元は物件表の曜日セルとする。物件表側で変更したら、担当者・曜日選択が
+   使う収集順マップ（下書き・確定分）へ即座に反映し、両画面を常に一致させる。 */
+function collectionOrderKeysOfRow(row) {
+  // その行（地区・物件名）で作られている収集順キーを集める。
+  // セルから作れるキーと、マップに残っているキーの両方を対象にする。
+  const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
+  const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
+  const district = districtCol >= 0 ? String(row[districtCol] || '').trim() : '';
+  const property = propertyCol >= 0 ? String(row[propertyCol] || '').trim() : '';
+  const keys = new Set();
+  [draftCollectionOrders, committedCollectionOrders, collectionOrderSessionOrders].forEach(map => {
+    Object.keys(map || {}).forEach(key => {
+      const parts = String(key).split('||');
+      if (parts.length >= 4 && parts[2] === district && parts.slice(3).join('||') === property) keys.add(key);
+    });
+  });
+  ASSIGNMENT_DAYS.forEach(day => {
+    const dayCol = headers.findIndex(h => String(h || '').trim() === day);
+    if (dayCol < 0) return;
+    const value = String(row[dayCol] || '').trim().replace('－', '-');
+    if (!value) return;
+    const staff = ASSIGNMENT_STAFF.find(prefix => value.startsWith(prefix));
+    if (staff) keys.add(assignmentRowKey(row, staff, day));
+  });
+  return keys;
+}
+
+function importCollectionOrdersForRow(row) {
+  // 物件表の曜日セルから、その行の収集順を共通マップへ取り込む
+  if (!hasPropertyTableHeaders()) return;
+  ASSIGNMENT_DAYS.forEach(day => {
+    const dayCol = headers.findIndex(h => String(h || '').trim() === day);
+    if (dayCol < 0) return;
+    const value = String(row[dayCol] || '').trim().replace('－', '-');
+    if (!value) return;
+    const staff = ASSIGNMENT_STAFF.find(prefix => value.startsWith(prefix));
+    if (!staff) return;
+    const suffix = value.slice(staff.length).match(/^\s*(\d+)/);
+    const order = suffix ? normalizedCollectionOrder(suffix[1]) : null;
+    if (order === null) return;
+    const key = assignmentRowKey(row, staff, day);
+    draftCollectionOrders[key] = order;
+    committedCollectionOrders[key] = order;
+    if (assignmentFilter.active) collectionOrderSessionOrders[key] = order;
+  });
+}
+
+function refreshCollectionOrdersForRow(beforeRow, afterRow) {
+  // 物件表で1行を変更した後に呼ぶ。変更前のキーを消し、現在のセルから取り直す。
+  if (!hasPropertyTableHeaders()) return;
+  if (beforeRow) {
+    collectionOrderKeysOfRow(beforeRow).forEach(key => {
+      delete draftCollectionOrders[key];
+      delete committedCollectionOrders[key];
+      if (assignmentFilter.active) delete collectionOrderSessionOrders[key];
+    });
+  }
+  if (afterRow) importCollectionOrdersForRow(afterRow);
+  collectionOrderUndoStack = [];
+}
+window.refreshCollectionOrdersForRowChange = refreshCollectionOrdersForRow;
+
+window.refreshCollectionOrdersAfterTableEdit = function(beforeRows, afterRows) {
+  // 編集用物件表で表全体を書き換えた後に呼ぶ。登録番号で前後の行を対応づけ、
+  // 変わった行・増えた行・消えた行の収集順を物件表に合わせて作り直す。
+  if (!hasPropertyTableHeaders()) return;
+  const registrationCol = findHeaderIndex(['登録番号']);
+  const districtCol = findHeaderIndex(['地区', '地区名']);
+  const propertyCol = findHeaderIndex(['契約物件', '物件名', '名前']);
+  const identity = row => {
+    const registration = registrationCol >= 0 ? String(row[registrationCol] ?? '').trim() : '';
+    if (registration) return `reg:${registration}`;
+    const district = districtCol >= 0 ? String(row[districtCol] ?? '').trim() : '';
+    const property = propertyCol >= 0 ? String(row[propertyCol] ?? '').trim() : '';
+    return `name:${district}||${property}`;
+  };
+  const beforeMap = new Map((beforeRows || []).map(row => [identity(row), row]));
+  const afterMap = new Map((afterRows || []).map(row => [identity(row), row]));
+  beforeMap.forEach((row, id) => {
+    if (!afterMap.has(id)) refreshCollectionOrdersForRow(row, null);
+  });
+  afterMap.forEach((row, id) => {
+    const before = beforeMap.get(id);
+    if (!before) { importCollectionOrdersForRow(row); return; }
+    if (JSON.stringify(before) !== JSON.stringify(row)) {
+      refreshCollectionOrdersForRow(before, row);
+    }
+  });
+};
+
 // 保存済み状態をデータ読込後に適用
 function applyRestoredState(saved) {
   if (!saved) return;
@@ -2174,6 +2265,7 @@ function applyExistingPropertyField(columnIndex) {
     showToast('物件検索で変更する物件を選択してください');
     return;
   }
+  const rowBeforeChange = [...selectedPropertyRow];
   const orderCol = findHeaderIndex(['整理番号']);
   const beforeValue = String(selectedPropertyRow[columnIndex] || '').trim();
   if (columnIndex === orderCol) {
@@ -2200,6 +2292,8 @@ function applyExistingPropertyField(columnIndex) {
     before:beforeValue,
     after:afterValue
   });
+  // 物件表の変更を担当者・曜日選択の収集順へも反映する（共通の元は物件表）
+  refreshCollectionOrdersForRow(rowBeforeChange, selectedPropertyRow);
   renderTable();
   renderExistingDistrictProperties();
   const item = propertyRowInfo(selectedPropertyRow);
@@ -2900,6 +2994,8 @@ document.getElementById('newRecordSubmit').addEventListener('click', () => {
     });
   }
   dataArray.splice(insertIndex, 0, newRow);
+  // 新規物件の収集順も、担当者・曜日選択と共通のマップへ取り込んでおく
+  importCollectionOrdersForRow(newRow);
   lastRegisteredRecord = [...newRow];
   pendingPropertyChanges.push({ type:'register', row:[...newRow] });
   recordPropertyChange('register', newRow);
@@ -4796,7 +4892,8 @@ window._colviewCtx = {
     if(String(row[c]??'')!==String(field.after??'')){alert('この項目はその後変更されています。上書きを防ぐため戻しません。');return;}
     if(String(headers[c]).trim()==='整理番号'){alert('整理番号は他の物件と連動しています。編集用物件表で番号を変更してください。');return;}
     if(!await propertyConfirm(`${field.header}\n${field.after||'未選択'} → ${field.before||'未選択'}\nこの変更を戻しますか？`))return;
-    const before=row[c];row[c]=field.before??'';
+    const before=row[c];const rowBeforeUndo=[...row];row[c]=field.before??'';
+    if(typeof window.refreshCollectionOrdersForRowChange==='function')window.refreshCollectionOrdersForRowChange(rowBeforeUndo,row);
     const correction={id:`pc-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:Date.now(),type:'update',row:[...row],summary:propertyRowInfo(row),changes:[{index:c,header:String(headers[c]),before,after:row[c]}],filename:currentFilename,sheetName:currentSheetName,sentAt:null};
     field.revertedAt=Date.now();history.unshift(correction);setPropertyChangeHistory(history);
     propertyEditorApplied=true;syncCurrentSheetToWorkbook();saveState();renderTable();window.renderPropertyChangeHistory();showToast('変更を戻して保存しました');

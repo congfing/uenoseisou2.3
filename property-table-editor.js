@@ -227,6 +227,8 @@
     dataArray=rows.map(row=>[...row]);
     if(orderCol>=0)dataArray.sort((a,b)=>(Number(a[orderCol])||Number.MAX_SAFE_INTEGER)-(Number(b[orderCol])||Number.MAX_SAFE_INTEGER));
     sortColumn=orderCol;sortDirection=1;
+    // 物件表の変更を担当者・曜日選択の収集順へも反映する（共通の元は物件表）
+    if(typeof window.refreshCollectionOrdersAfterTableEdit==='function')window.refreshCollectionOrdersAfterTableEdit(original,dataArray);
     propertyEditorApplied=true;syncCurrentSheetToWorkbook();saveState();renderTable();
     const saved=loadSavedState();
     if(!saved?.editedPropertyTable||JSON.stringify(saved.editedPropertyTable.rows)!==JSON.stringify(dataArray)){
