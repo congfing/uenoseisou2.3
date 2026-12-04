@@ -972,7 +972,7 @@
   <div id="collectionOrderActionItems">
   <button type="button" id="collectionOrderUndo">一つ戻る</button>
   <button type="button" id="collectionOrderReset">全て戻す</button>
-  <button type="button" id="collectionOrderInitialize">初期設定に戻す</button>
+  <button type="button" id="collectionOrderInitialize">収集順を初期設定に戻す</button>
   <button type="button" id="collectionOrderSave">保存して反映</button>
   <button type="button" id="collectionOrderCommit">メール送信</button>
   <button type="button" id="newYearMail">年末年始予定メール送信</button>
@@ -4605,7 +4605,7 @@ document.getElementById('collectionOrderInitialize').addEventListener('click', (
   });
   selectedPrefixes.forEach(prefix => collectionOrderInitialResetGroups.add(prefix));
   renderTable();
-  showToast('番号なしの初期設定に戻しました。保存して反映を押してください');
+  showToast('収集順を番号なしの初期設定に戻しました。保存して反映を押してください');
 });
 
 function getCollectionOrderMailTo() {
