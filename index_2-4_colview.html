@@ -487,6 +487,28 @@
   .ny-cal-grid button.selected { background:#1a6eb5; color:#fff; font-weight:700; }
   .ny-cal-actions { display:flex; gap:8px; margin-top:10px; }
   .ny-cal-actions button { flex:1; padding:8px 0; cursor:pointer; }
+  #newYearPanel { position:fixed; inset:0; z-index:3900; background:#fff; color:#111; display:flex; flex-direction:column; }
+  #newYearPanel[hidden] { display:none; }
+  #newYearPanelHead { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px; border-bottom:1px solid #999; }
+  #newYearPanelHead h2 { margin:0; font-size:17px; }
+  #newYearPanelHead .nyp-label { font-weight:700; font-size:14px; }
+  #newYearPanelHead input[type="date"] { font-size:14px; padding:4px; }
+  #newYearPanelHead button { padding:6px 12px; cursor:pointer; }
+  #nyPanelContext { font-size:13px; color:#333; }
+  #newYearPanelGrid { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; }
+  #newYearPanelTable { border-collapse:collapse; white-space:nowrap; }
+  #newYearPanelTable th, #newYearPanelTable td { border:1px solid #999; padding:4px 6px; font-size:13px; height:26px; }
+  #newYearPanelTable thead th { position:sticky; top:0; background:#1a6eb5; color:#fff; z-index:5; text-align:center; }
+  #newYearPanelTable td.nyp-num, #newYearPanelTable th.nyp-num { text-align:center; min-width:44px; }
+  #newYearPanelTable td.nyp-order, #newYearPanelTable th.nyp-order { text-align:center; min-width:52px; }
+  #newYearPanelTable td.nyp-district { min-width:72px; }
+  #newYearPanelTable td.nyp-name { position:sticky; left:0; min-width:190px; max-width:230px; z-index:2; }
+  #newYearPanelTable thead th.nyp-name { position:sticky; left:0; z-index:6; }
+  #newYearPanelTable td.nyp-day { min-width:36px; text-align:center; }
+  #newYearPanelTable td.nyp-off { background:#e0e0e0 !important; }
+  #newYearPanelTable td.nyp-last { background:#ffd966 !important; font-weight:700; text-align:center; }
+  #newYearPanelTable td.nyp-start { background:#b6d7a8 !important; font-weight:700; text-align:center; }
+  #newYearPanelTable tr.nyp-group td { background:#eee; font-weight:700; position:sticky; left:0; }
   #dataTable thead tr.saturday-group-row th {
     background:#fff; color:#111; text-align:center; font-weight:800;
     cursor:default; border:0 !important; height:34px; padding:0 !important;
@@ -975,10 +997,25 @@
   <button type="button" id="collectionOrderInitialize">収集順を初期設定に戻す</button>
   <button type="button" id="collectionOrderSave">保存して反映</button>
   <button type="button" id="collectionOrderCommit">メール送信</button>
+  <button type="button" id="newYearPanelOpen">年末年始収集予定</button>
   <button type="button" id="newYearMail">年末年始予定メール送信</button>
   <button type="button" id="newYearReset">年末年始を初期化</button>
   <button type="button" id="collectionOrderSaveExit">閉じる</button>
   </div>
+</div>
+
+<!-- 年末年始収集予定パネル（入力した最終日・開始日の反映先） -->
+<div id="newYearPanel" hidden>
+  <div id="newYearPanelHead">
+    <h2>年末年始収集予定</h2>
+    <span class="nyp-label">期間設定</span>
+    <input type="date" id="nyPeriodStart" value="2026-12-19">
+    <span>~</span>
+    <input type="date" id="nyPeriodEnd" value="2027-01-08">
+    <span id="nyPanelContext"></span>
+    <button type="button" id="newYearPanelClose">閉じる</button>
+  </div>
+  <div id="newYearPanelGrid"></div>
 </div>
 
 <!-- 年末年始の日付選択カレンダー -->
@@ -1116,6 +1153,7 @@ let collectionOrderSaturdayPermitTouched = false;
    最終日・開始日を、担当者・曜日選択の行キー（担当者||曜日||地区||物件名）ごとに持つ。
    選んだ時点で自動保存する（saveState）。Excel側には書かない、端末保存のみ。 */
 let newYearDates = {};
+let newYearPeriod = { start: '2026-12-19', end: '2027-01-08' };
 const NEWYEAR_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
 function newYearDateText(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
@@ -1240,6 +1278,7 @@ function buildStateSnapshot() {
     },
     collectionOrders: { ...committedCollectionOrders },
     newYearDates: Object.fromEntries(Object.entries(newYearDates).map(([k, v]) => [k, { ...v }])),
+    newYearPeriod: { ...newYearPeriod },
     hiddenPropertyRecords: hiddenPropertyRecords.map(record => ({...record,row:[...record.row]})),
     editedPropertyTable: propertyEditorApplied ? {headers:[...headers],rows:dataArray.map(row=>[...row])} : null
   };
@@ -1512,6 +1551,9 @@ function applyRestoredState(saved) {
   newYearDates = saved.newYearDates && typeof saved.newYearDates === 'object'
     ? Object.fromEntries(Object.entries(saved.newYearDates).map(([k, v]) => [k, { ...v }]))
     : {};
+  newYearPeriod = saved.newYearPeriod && typeof saved.newYearPeriod === 'object'
+    ? { start: String(saved.newYearPeriod.start || '2026-12-19'), end: String(saved.newYearPeriod.end || '2027-01-08') }
+    : { start: '2026-12-19', end: '2027-01-08' };
   draftCollectionOrders = { ...committedCollectionOrders };
   if (assignmentFilter.active) {
     loadCollectionOrdersFromWeekdayCells(assignmentFilter.staff, assignmentFilter.days);
@@ -1684,6 +1726,7 @@ function loadSheet(sheetName) {
   assignmentFilter = { active:false, staff:new Set(), days:new Set() };
   committedCollectionOrders = {};
   newYearDates = {};
+  newYearPeriod = { start: '2026-12-19', end: '2027-01-08' };
   draftCollectionOrders = {};
   collectionOrderUndoStack = [];
   collectionOrderSessionOrders = {};
@@ -1743,6 +1786,7 @@ function loadWorkbookData(buf, filename, sourcePath) {
     assignmentFilter = { active:false, staff:new Set(), days:new Set() };
     committedCollectionOrders = {};
     newYearDates = {};
+    newYearPeriod = { start: '2026-12-19', end: '2027-01-08' };
     draftCollectionOrders = {};
     collectionOrderUndoStack = [];
     collectionOrderSessionOrders = {};
@@ -4908,6 +4952,114 @@ document.getElementById('newYearReset').addEventListener('click', () => {
   renderTable();
   showToast('年末年始の日付を初期化しました');
 });
+
+/* ===== 年末年始収集予定パネル（入力した最終日・開始日を期間の表に反映） ===== */
+const newYearPanel = document.getElementById('newYearPanel');
+const nyPeriodStart = document.getElementById('nyPeriodStart');
+const nyPeriodEnd = document.getElementById('nyPeriodEnd');
+const nyPanelGrid = document.getElementById('newYearPanelGrid');
+const nyPanelContext = document.getElementById('nyPanelContext');
+
+function parseIsoDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+function isoOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function newYearDayKind(iso, last, start) {
+  if (last && iso === last) return 'last';
+  if (start && iso === start) return 'start';
+  if (last && start && iso > last && iso < start) return 'off';
+  if (last && !start && iso > last) return 'off';
+  if (start && !last && iso < start) return 'off';
+  return '';
+}
+function buildNewYearPanel() {
+  nyPeriodStart.value = newYearPeriod.start;
+  nyPeriodEnd.value = newYearPeriod.end;
+  nyPanelContext.textContent = `${[...assignmentFilter.staff].join('、')} / ${[...assignmentFilter.days].join('、')}（${displayedAssignmentRows.length}件）`;
+  const startD = parseIsoDate(newYearPeriod.start) || new Date(2026, 11, 19);
+  const endD = parseIsoDate(newYearPeriod.end) || new Date(2027, 0, 8);
+  const days = [];
+  const cur = new Date(startD.getTime());
+  while (cur <= endD && days.length < 62) { days.push(new Date(cur.getTime())); cur.setDate(cur.getDate() + 1); }
+  const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
+  const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
+  const table = document.createElement('table');
+  table.id = 'newYearPanelTable';
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  [['順番', 'nyp-num'], ['地区名', 'nyp-district'], ['収集順', 'nyp-order'], ['物件名', 'nyp-name']].forEach(([label, cls]) => {
+    const th = document.createElement('th');
+    th.textContent = label;
+    th.className = cls;
+    htr.appendChild(th);
+  });
+  days.forEach(d => {
+    const th = document.createElement('th');
+    th.textContent = `${d.getMonth() + 1}/${d.getDate()}（${NEWYEAR_WEEKDAYS[d.getDay()]}）`;
+    htr.appendChild(th);
+  });
+  thead.appendChild(htr);
+  table.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  let group = '';
+  displayedAssignmentRows.forEach((item, ri) => {
+    const g = `${item.staff}||${item.day}`;
+    if (g !== group) {
+      group = g;
+      const gr = document.createElement('tr');
+      gr.className = 'nyp-group';
+      const gc = document.createElement('td');
+      gc.colSpan = 4 + days.length;
+      gc.textContent = `${item.staff} / ${item.day}`;
+      gr.appendChild(gc);
+      tbody.appendChild(gr);
+    }
+    const district = districtCol >= 0 ? String(item.row[districtCol] || '').trim() : '';
+    const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
+    const bg = districtBackground(district);
+    const last = getNewYearDate(item.key, 'last');
+    const start = getNewYearDate(item.key, 'start');
+    const tr = document.createElement('tr');
+    [[String(ri + 1), 'nyp-num'],
+     [district, 'nyp-district'],
+     [item.collectionOrder != null ? String(item.collectionOrder) : '', 'nyp-order'],
+     [property, 'nyp-name']].forEach(([text, cls]) => {
+      const td = document.createElement('td');
+      td.textContent = text;
+      td.className = cls;
+      td.style.setProperty('background-color', bg, 'important');
+      tr.appendChild(td);
+    });
+    days.forEach(d => {
+      const kind = newYearDayKind(isoOf(d), last, start);
+      const td = document.createElement('td');
+      td.className = 'nyp-day' + (kind ? ' nyp-' + kind : '');
+      if (kind === 'last') td.textContent = '最終';
+      else if (kind === 'start') td.textContent = '開始';
+      if (!kind) td.style.setProperty('background-color', bg, 'important');
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  nyPanelGrid.innerHTML = '';
+  nyPanelGrid.appendChild(table);
+}
+document.getElementById('newYearPanelOpen').addEventListener('click', () => {
+  buildNewYearPanel();
+  newYearPanel.hidden = false;
+});
+document.getElementById('newYearPanelClose').addEventListener('click', () => {
+  newYearPanel.hidden = true;
+});
+[nyPeriodStart, nyPeriodEnd].forEach(input => input.addEventListener('change', () => {
+  newYearPeriod = { start: nyPeriodStart.value || '2026-12-19', end: nyPeriodEnd.value || '2027-01-08' };
+  saveState();
+  buildNewYearPanel();
+}));
 
 // ===== 保存機能 =====
 function getTimestamp() {
