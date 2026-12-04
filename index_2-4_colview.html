@@ -1361,6 +1361,12 @@ window.refreshCollectionOrdersAfterTableEdit = function(beforeRows, afterRows) {
     if (!before) { importCollectionOrdersForRow(row); return; }
     if (JSON.stringify(before) !== JSON.stringify(row)) {
       refreshCollectionOrdersForRow(before, row);
+      // 物件名が変わっていたら、地点登録の保存名も追随させる
+      const beforeName = propertyCol >= 0 ? String(before[propertyCol] ?? '').trim() : '';
+      const afterName = propertyCol >= 0 ? String(row[propertyCol] ?? '').trim() : '';
+      if (beforeName !== afterName && typeof window.migrateGeoStoreName === 'function') {
+        window.migrateGeoStoreName(beforeName, afterName);
+      }
     }
   });
 };
@@ -2294,6 +2300,10 @@ function applyExistingPropertyField(columnIndex) {
   });
   // 物件表の変更を担当者・曜日選択の収集順へも反映する（共通の元は物件表）
   refreshCollectionOrdersForRow(rowBeforeChange, selectedPropertyRow);
+  // 物件名を変えたら、地点登録の保存名も追随させる
+  if (columnIndex === findHeaderIndex(['契約物件', '物件名', '名前'])) {
+    migrateGeoStoreName(beforeValue, afterValue);
+  }
   renderTable();
   renderExistingDistrictProperties();
   const item = propertyRowInfo(selectedPropertyRow);
@@ -2725,6 +2735,12 @@ function renderNewRecordFields() {
       if (NEW_RECORD_ASSIGNMENT_CHOICES[header]) {
         list.classList.add('weekday-choice-list');
         values = [...NEW_RECORD_ASSIGNMENT_CHOICES[header]];
+        // 担当者・曜日選択で追加した担当者記号も、物件表側の曜日選択肢に連動させる
+        if (['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'].includes(header)) {
+          ASSIGNMENT_STAFF
+            .filter(symbol => !DEFAULT_ASSIGNMENT_STAFF.includes(symbol) && !values.includes(symbol))
+            .forEach(symbol => values.push(symbol));
+        }
       }
       values.forEach(value => {
         const button = document.createElement('button'); button.type = 'button'; button.className = 'new-record-choice'; button.textContent = value;
@@ -3401,6 +3417,19 @@ function loadGeoStore() {
 function saveGeoStore(store) {
   try { localStorage.setItem(GEO_STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
 }
+function migrateGeoStoreName(oldName, newName) {
+  // 地点登録は物件名で持っているため、物件名の変更に保存先の名前も追随させる。
+  // この保存は計量データ入力とも共通なので、そちらの表示も一緒に保たれる。
+  const from = String(oldName || '').trim();
+  const to = String(newName || '').trim();
+  if (!from || !to || from === to) return;
+  const store = loadGeoStore();
+  if (!store[from]) return;
+  store[to] = store[from];
+  delete store[from];
+  saveGeoStore(store);
+}
+window.migrateGeoStoreName = migrateGeoStoreName;
 function getGeo(name) { return loadGeoStore()[name] || null; }
 function getGeoHistoryEntries(){
   const store=loadGeoStore(),propertyCol=findHeaderIndex(['契約物件','物件名','名前']);
@@ -4894,6 +4923,7 @@ window._colviewCtx = {
     if(!await propertyConfirm(`${field.header}\n${field.after||'未選択'} → ${field.before||'未選択'}\nこの変更を戻しますか？`))return;
     const before=row[c];const rowBeforeUndo=[...row];row[c]=field.before??'';
     if(typeof window.refreshCollectionOrdersForRowChange==='function')window.refreshCollectionOrdersForRowChange(rowBeforeUndo,row);
+    if(c===propertyCol&&typeof window.migrateGeoStoreName==='function')window.migrateGeoStoreName(field.after,field.before);
     const correction={id:`pc-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:Date.now(),type:'update',row:[...row],summary:propertyRowInfo(row),changes:[{index:c,header:String(headers[c]),before,after:row[c]}],filename:currentFilename,sheetName:currentSheetName,sentAt:null};
     field.revertedAt=Date.now();history.unshift(correction);setPropertyChangeHistory(history);
     propertyEditorApplied=true;syncCurrentSheetToWorkbook();saveState();renderTable();window.renderPropertyChangeHistory();showToast('変更を戻して保存しました');
