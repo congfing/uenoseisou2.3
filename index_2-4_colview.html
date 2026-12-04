@@ -466,6 +466,27 @@
   #dataTable thead th:hover { background:#1558a0; }
   #dataTable thead th.sorted-asc::after  { content:' ▲'; font-size:9px; }
   #dataTable thead th.sorted-desc::after { content:' ▼'; font-size:9px; }
+  #dataTable th.newyear-date-cell, #dataTable td.newyear-date-cell { min-width:84px; text-align:center; }
+  /* 物件名の固定は編集用物件表と同じ仕様：物件名だけを左端に固定し、他は下を滑らせる */
+  #dataTable.assignment-mode th.property-name-cell,
+  #dataTable.assignment-mode td.property-name-cell { position:sticky; left:0; }
+  #dataTable.assignment-mode td.property-name-cell { min-width:190px; max-width:230px; z-index:55; }
+  #dataTable.assignment-mode th.property-name-cell { z-index:60; }
+  #dataTable.assignment-mode tr.assignment-group-row td { position:sticky; left:0; z-index:54; }
+  #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
+  #newYearCalendar { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); }
+  #newYearCalendar[hidden] { display:none; }
+  #newYearCalendarBox { background:#fff; color:#111; border:1px solid #999; padding:14px; width:320px; max-width:92vw; }
+  #newYearCalendarBox h3 { margin:0 0 8px; font-size:15px; }
+  .ny-cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+  .ny-cal-head button { padding:4px 12px; cursor:pointer; }
+  .ny-cal-title { font-weight:700; }
+  .ny-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+  .ny-cal-grid .ny-dow { text-align:center; font-size:11px; color:#555; padding:2px 0; }
+  .ny-cal-grid button { padding:7px 0; font-size:13px; background:#fff; color:#111; border:1px solid #ccc; cursor:pointer; }
+  .ny-cal-grid button.selected { background:#1a6eb5; color:#fff; font-weight:700; }
+  .ny-cal-actions { display:flex; gap:8px; margin-top:10px; }
+  .ny-cal-actions button { flex:1; padding:8px 0; cursor:pointer; }
   #dataTable thead tr.saturday-group-row th {
     background:#fff; color:#111; text-align:center; font-weight:800;
     cursor:default; border:0 !important; height:34px; padding:0 !important;
@@ -533,21 +554,6 @@
     #dataTable tbody td { padding:3px 4px; font-size:12px; max-width:190px; }
     /* 担当者・曜日選択中は列を詰めず、横スクロールで見る */
     #dataTable.assignment-mode { width:max-content; min-width:100%; }
-    #dataTable th.newyear-date-cell, #dataTable td.newyear-date-cell { min-width:96px; text-align:center; }
-    #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
-    #newYearCalendar { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); }
-    #newYearCalendar[hidden] { display:none; }
-    #newYearCalendarBox { background:#fff; color:#111; border:1px solid #999; padding:14px; width:320px; max-width:92vw; }
-    #newYearCalendarBox h3 { margin:0 0 8px; font-size:15px; }
-    .ny-cal-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
-    .ny-cal-head button { padding:4px 12px; cursor:pointer; }
-    .ny-cal-title { font-weight:700; }
-    .ny-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
-    .ny-cal-grid .ny-dow { text-align:center; font-size:11px; color:#555; padding:2px 0; }
-    .ny-cal-grid button { padding:7px 0; font-size:13px; background:#fff; color:#111; border:1px solid #ccc; cursor:pointer; }
-    .ny-cal-grid button.selected { background:#1a6eb5; color:#fff; font-weight:700; }
-    .ny-cal-actions { display:flex; gap:8px; margin-top:10px; }
-    .ny-cal-actions button { flex:1; padding:8px 0; cursor:pointer; }
     #dataTable tbody td.property-name-cell {
       width:170px; min-width:140px; max-width:190px;
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -4487,43 +4493,6 @@ function renderTable() {
   refreshStatusLine();
   adjustWrapperHeight();
   wireColumnResize();
-  fixAssignmentStickyColumns();
-}
-
-/* 担当者・曜日選択では左側（順番〜物件名）を固定し、右側だけを横スクロールさせる。
-   列幅は端末ごとに変わるので、描画のたびに見出しセルの実幅から固定位置を計算する。 */
-function fixAssignmentStickyColumns() {
-  if (!assignmentFilter.active) return;
-  const headRow = tableHead.querySelector('tr:last-child');
-  if (!headRow) return;
-  const headCells = [...headRow.children];
-  const stickyCount = Math.min(5, headCells.length);
-  const lefts = [];
-  let acc = 0;
-  for (let i = 0; i < stickyCount; i++) { lefts.push(acc); acc += headCells[i].offsetWidth; }
-  headCells.forEach((th, i) => {
-    if (i < stickyCount) {
-      th.style.position = 'sticky';
-      th.style.left = lefts[i] + 'px';
-      th.style.zIndex = '60';
-    }
-  });
-  tableBody.querySelectorAll('tr').forEach(tr => {
-    const cells = [...tr.children];
-    if (cells.length === 1 && cells[0].colSpan > 1) {
-      cells[0].style.position = 'sticky';
-      cells[0].style.left = '0px';
-      cells[0].style.zIndex = '55';
-      return;
-    }
-    cells.forEach((td, i) => {
-      if (i < stickyCount) {
-        td.style.position = 'sticky';
-        td.style.left = lefts[i] + 'px';
-        td.style.zIndex = '55';
-      }
-    });
-  });
 }
 
 /* ===== 列幅のドラッグ調整 =====
