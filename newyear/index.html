@@ -21,7 +21,6 @@
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
   #status { font-size:13px; color:#333; }
   #gridWrap { overflow:auto; -webkit-overflow-scrolling:touch; height:calc(100vh - 120px); }
-  #gridWrap.pin-locked { overflow-x:hidden; }
   button { border:1px solid #555; background:#fff; border-radius:0; color:#111; }
   table { border-collapse:separate; border-spacing:0; white-space:nowrap; margin-bottom:18px; background:#fff; }
   th, td { border-right:1px solid #999; border-bottom:1px solid #999; padding:4px 6px; font-size:13px; height:26px; background:#fff; }
@@ -671,9 +670,7 @@ function render() {
   }
   wrap.scrollLeft = prevScrollLeft;
   wrap.scrollTop = prevScrollTop;
-  wrap.classList.toggle('pin-locked', !!pinnedDateIso);
   updatePinHold();
-  if (pinnedDateIso) slideToPinned(pinnedDateIso);
 }
 
 /* 物件表で日付が変わったら、戻ってきたときに反映する */
