@@ -1441,7 +1441,7 @@
   }
 
   function closeSoftwareApp(app) {
-    if (app.file === COLVIEW_FILE) {
+    if (app.file === COLVIEW_FILE || app.file === keiryoShrinkFile) {
       keiryoShrinkPending = false;
       unshrinkColview();
     }
@@ -1660,6 +1660,7 @@
   // （移すと iPhone で読み直しになるため）小さくして上に残し、タップで全画面に戻る。
   // 枠のドラッグで移動、右下の角（◢）のドラッグで大きさ変更。位置と大きさは端末に保存。
   const COLVIEW_FILE = "index_2-4_colview.html";
+  let keiryoShrinkFile = COLVIEW_FILE;
   let keiryoShrinkPending = false;
   let keiryoShrinkActive = false;
   let keiryoShrinkFrameEl = null;
@@ -1676,8 +1677,12 @@
     return software.find((item) => item.file === COLVIEW_FILE) || null;
   }
 
+  function shrinkApp() {
+    return software.find((item) => item.file === keiryoShrinkFile) || null;
+  }
+
   function applyKeiryoShrinkPos() {
-    const app = colviewApp();
+    const app = shrinkApp();
     if (!app || !keiryoShrinkPos) return;
     const frame = frames.get(app.file);
     const ws = document.querySelector(".workspace").getBoundingClientRect();
@@ -1788,7 +1793,7 @@
     if (!keiryoShrinkActive) return;
     keiryoShrinkActive = false;
     if (keiryoShrinkFrameEl) keiryoShrinkFrameEl.hidden = true;
-    const app = colviewApp();
+    const app = shrinkApp();
     const frame = app && frames.get(app.file);
     if (frame && frame.classList.contains("keiryo-shrunk")) {
       frame.classList.remove("keiryo-shrunk");
@@ -1802,7 +1807,7 @@
   }
 
   function returnFromKeiryoShrink() {
-    const app = colviewApp();
+    const app = shrinkApp();
     if (!app) return;
     unshrinkColview();
     openSoftware(app);
@@ -1820,8 +1825,11 @@
       ? software.find((item) => item.name === "計量データ入力")
       : software.find((item) => item.file === data.file);
     if (isKeiryoRequest && app) {
-      const colviewFrame = frames.get(COLVIEW_FILE);
-      if (colviewFrame && event.source === colviewFrame.contentWindow) keiryoShrinkPending = true;
+      for (const item of software) {
+        if (item.file === app.file) continue;
+        const f = frames.get(item.file);
+        if (f && event.source === f.contentWindow) { keiryoShrinkPending = true; keiryoShrinkFile = item.file; break; }
+      }
     }
     if (app) openSoftware(app, { slide: data.dir === "back" ? "back" : "forward" });
   });
@@ -2071,7 +2079,7 @@
 
   // 前のソフトの片付け。記録中の地点登録だけは隠さず浮動画面で残す。
   function parkPrevious(app) {
-    if (app.file === COLVIEW_FILE && keiryoShrinkPending) {
+    if (app.file === keiryoShrinkFile && keiryoShrinkPending) {
       keiryoShrinkPending = false;
       shrinkParkColview(app);
       return;
@@ -2108,7 +2116,7 @@
     }
     // 計量から物件表へ戻るときは、縮小表示をやめてスライドなしで全画面へ戻す（地図と同じ）
     if (keiryoShrinkActive) {
-      const shrinkReturn = app.file === COLVIEW_FILE;
+      const shrinkReturn = app.file === keiryoShrinkFile;
       unshrinkColview();
       if (shrinkReturn && options) options = Object.assign({}, options, { slide: undefined });
     }

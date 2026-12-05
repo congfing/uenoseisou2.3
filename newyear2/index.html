@@ -41,6 +41,13 @@
   .order-change { padding:1px 5px; font-size:12px; height:22px; cursor:pointer; }
   .order-change.registered { color:#c62828; }
   td.name .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  td.keiryo { text-align:center; }
+  .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; }
+  table.fit th, table.fit td { padding:4px 3px; }
+  table.fit .order-input { width:32px; }
+  table.fit .order-change { padding:1px 3px; font-size:11px; }
+  table.fit .keiryo-btn { padding:2px 3px; font-size:11px; }
+  table.fit td.name .name-text { font-size:12px; }
   td.day { text-align:center; }
   td.day.staff { color:#888; font-size:11px; }
   td.day.off.staff { color:#555; }
@@ -727,20 +734,45 @@ document.getElementById('dayPickerNone').addEventListener('click', () => {
 document.getElementById('dayPickerClose').addEventListener('click', () => { dayPicker.hidden = true; });
 dayPicker.addEventListener('click', e => { if (e.target === dayPicker) dayPicker.hidden = true; });
 
+/* ===== 計量データ入力（3-20）を開く（物件表と同じ方式） =====
+   ランチャーの中では、この表を縮小して上に残してもらい、タップで戻る。
+   単独で開いているときは別タブで開く */
+function openKeiryoEntry() {
+  if (window.parent !== window) {
+    try {
+      sessionStorage.setItem('ueno_keiryo_return_app', 'newyear2/index.html');
+      window.parent.postMessage({ type: 'ueno-open-app', file: 'index_3-20.html', dir: 'forward' }, location.origin);
+      return;
+    } catch (e) {}
+  }
+  window.open('../index_3-20.html', '_blank');
+}
+
 /* ===== 表（1枚） ===== */
-function buildTable(entries, days, districtCount, allEntries) {
+function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   const table = document.createElement('table');
   const cg = document.createElement('colgroup');
-  [56, 76, 124, 220].concat(days.map(() => 72)).forEach(w => {
+  let widths;
+  if (fitWidth) {
+    table.classList.add('fit');
+    const fixed = [38, 56, 88, 44];
+    const dateW = 62;
+    const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - dateW * days.length);
+    widths = fixed.concat([nameW], days.map(() => dateW));
+    table.style.width = fitWidth + 'px';
+  } else {
+    widths = [56, 76, 124, 48, 220].concat(days.map(() => 72));
+    table.style.width = (524 + days.length * 72) + 'px';
+  }
+  widths.forEach(w => {
     const c = document.createElement('col');
     c.style.width = w + 'px';
     cg.appendChild(c);
   });
   table.appendChild(cg);
-  table.style.width = (476 + days.length * 72) + 'px';
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
-  [['収集順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['物件名', 'name']].forEach(([label, cls]) => {
+  [['収集順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
@@ -821,6 +853,17 @@ function buildTable(entries, days, districtCount, allEntries) {
     tdOrder.appendChild(editor);
     tr.appendChild(tdOrder);
 
+    const tdKeiryo = document.createElement('td');
+    tdKeiryo.className = 'keiryo';
+    const kBtn = document.createElement('button');
+    kBtn.type = 'button';
+    kBtn.className = 'keiryo-btn';
+    kBtn.textContent = '計量';
+    kBtn.title = '計量データ入力を開きます（この表は縮小して残ります）';
+    kBtn.addEventListener('click', () => openKeiryoEntry());
+    tdKeiryo.appendChild(kBtn);
+    tr.appendChild(tdKeiryo);
+
     const tdName = document.createElement('td');
     tdName.className = 'name';
     tdName.title = e.property;
@@ -900,7 +943,8 @@ function render() {
   const prevTop = wrap.scrollTop;
   wrap.innerHTML = '';
   if (!totalCount) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
-  wrap.appendChild(buildTable(entries, days, districts.length, allEntries));
+  const fitWidth = days.length === 1 ? wrap.clientWidth : 0;
+  wrap.appendChild(buildTable(entries, days, districts.length, allEntries, fitWidth));
   wrap.scrollLeft = prevLeft;
   wrap.scrollTop = prevTop;
 }
