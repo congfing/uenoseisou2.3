@@ -43,8 +43,6 @@
   thead th.name { position:sticky; left:0; z-index:8; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
   thead th.day-head { cursor:pointer; }
   thead th.pinned { position:sticky; z-index:7; background:#fff3cd; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
-  .pin-wrap { display:flex; align-items:center; justify-content:center; gap:4px; }
-  .pin-step { padding:2px 7px; font-size:12px; line-height:1.2; cursor:pointer; }
   td.pinned { position:sticky; z-index:1; background:#fff8e1; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
   td.day { min-width:52px; text-align:center; }
   td.day.staff { color:#888; font-size:11px; }
@@ -164,17 +162,6 @@ function togglePin(iso, label) {
   try { localStorage.setItem(PIN_KEY, pinnedDateIso); } catch (e) {}
   render();
   toast(pinnedDateIso ? `${label}を固定しました` : '固定を解除しました');
-}
-/* 固定した日付を前日・翌日へ移動する */
-function stepPin(delta) {
-  const cur = parseIsoDate(pinnedDateIso);
-  if (!cur) return;
-  cur.setDate(cur.getDate() + delta);
-  const iso = isoOf(cur);
-  if (!periodDays().map(isoOf).includes(iso)) return;
-  pinnedDateIso = iso;
-  try { localStorage.setItem(PIN_KEY, pinnedDateIso); } catch (e) {}
-  render();
 }
 function propKey(district, property) { return district + '||' + property; }
 function registeredOrder(district, property) {
@@ -471,6 +458,10 @@ document.getElementById('districtPickerClose').addEventListener('click', () => {
 districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
 
 function buildTable(entries, days, withDates, editable, districtCount) {
+  /* 選択した日付の列は、物件名のすぐ右へくっつける（残りの日付はその後ろに時系列で並ぶ） */
+  if (pinnedDateIso && days.some(d => isoOf(d) === pinnedDateIso)) {
+    days = [...days.filter(d => isoOf(d) === pinnedDateIso), ...days.filter(d => isoOf(d) !== pinnedDateIso)];
+  }
   const table = document.createElement('table');
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
@@ -485,30 +476,9 @@ function buildTable(entries, days, withDates, editable, districtCount) {
     if (withDates) {
       const iso = isoOf(d);
       const label = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
+      th.textContent = label;
       th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '');
       th.title = 'タップで固定／解除';
-      if (iso === pinnedDateIso) {
-        const wrap = document.createElement('span');
-        wrap.className = 'pin-wrap';
-        const prevBtn = document.createElement('button');
-        prevBtn.type = 'button';
-        prevBtn.className = 'pin-step';
-        prevBtn.textContent = '＜';
-        prevBtn.setAttribute('aria-label', '固定を前日へ移動');
-        prevBtn.addEventListener('click', ev => { ev.stopPropagation(); stepPin(-1); });
-        const mid = document.createElement('span');
-        mid.textContent = label;
-        const nextBtn = document.createElement('button');
-        nextBtn.type = 'button';
-        nextBtn.className = 'pin-step';
-        nextBtn.textContent = '＞';
-        nextBtn.setAttribute('aria-label', '固定を翌日へ移動');
-        nextBtn.addEventListener('click', ev => { ev.stopPropagation(); stepPin(1); });
-        wrap.append(prevBtn, mid, nextBtn);
-        th.appendChild(wrap);
-      } else {
-        th.textContent = label;
-      }
       th.addEventListener('click', () => togglePin(iso, label));
     }
     htr.appendChild(th);
