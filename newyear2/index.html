@@ -50,20 +50,21 @@
   tr.district-first td { border-top:1px solid #888; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3 { margin:0 0 10px; font-size:15px; }
   #districtPicker .nums { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-bottom:10px; }
   #districtPicker .nums button { padding:9px 0; font-size:15px; cursor:pointer; }
   #districtPicker .nums button.current { background:#1a6eb5; color:#fff; }
   .picker-row { display:flex; gap:8px; margin-top:10px; }
   .picker-row button { flex:1; padding:8px 0; cursor:pointer; }
-  #dayPickerList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
-  #dayPickerList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
-  #dayPickerList label:last-child { border-bottom:none; }
-  #dayPickerList input[type="checkbox"] { width:20px; height:20px; flex:none; }
-  #dayPickerList .pick-meta { color:#666; font-size:11px; }
+  #dayPickerList, #districtFilterList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
+  #dayPickerList label, #districtFilterList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
+  #dayPickerList label:last-child, #districtFilterList label:last-child { border-bottom:none; }
+  #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"] { width:20px; height:20px; flex:none; }
+  #dayPickerList .pick-meta, #districtFilterList .pick-meta { color:#666; font-size:11px; }
+  td.district { cursor:pointer; }
   #dayPickerCount { font-size:13px; color:#333; margin-top:8px; }
   #shotPreview { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.6); display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; }
   #shotPreview[hidden] { display:none; }
@@ -127,6 +128,18 @@
   </div>
 </div>
 
+<div id="districtFilter" hidden>
+  <div class="box">
+    <h3>地区の選択</h3>
+    <div id="districtFilterList"></div>
+    <div class="picker-row">
+      <button type="button" id="districtFilterAll">全て選択</button>
+      <button type="button" id="districtFilterNone">全て解除</button>
+      <button type="button" id="districtFilterClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <div id="shotPreview" hidden>
   <div class="row">
     <button type="button" id="shotShareBtn">共有する</button>
@@ -145,6 +158,7 @@ const PANEL_KEY = 'newyear2_panel_closed';
 const ORDERS_KEY = 'newyear_orders_v1';
 const ITEMS_KEY = 'newyear2_items_v1';
 const FILTER_KEY = 'newyear2_filter_date_v1';
+const DISTRICTS_KEY = 'newyear2_districts_hidden_v1';
 const SELDATE_KEY = 'newyear2_selected_date_v1';
 const MAIL_TO = 'annsyuu38@gmail.com,yuno.uejma@gmail.com,kankyoubu.itaku@gmail.com';
 
@@ -287,6 +301,63 @@ function setFilterDate(iso, entries) {
 
 /* ===== 地区名ソート（見出しタップで 通常→昇順→降順→通常。表示だけの並べ替え） ===== */
 let districtSortMode = 0;
+
+/* ===== 地区の絞り込み（地区名セルをタップして地区を選択） =====
+   選択されていない地区の行は非表示になる。保存は「非表示の地区名」の一覧 */
+let districtHidden = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(DISTRICTS_KEY) || '[]');
+  if (Array.isArray(saved)) districtHidden = new Set(saved);
+} catch (e) {}
+function saveDistrictHidden() {
+  try { localStorage.setItem(DISTRICTS_KEY, JSON.stringify([...districtHidden])); } catch (e) {}
+}
+const districtFilterEl = document.getElementById('districtFilter');
+const districtFilterList = document.getElementById('districtFilterList');
+let districtFilterEntries = [];
+function openDistrictFilter(entries) {
+  districtFilterEntries = entries;
+  districtFilterList.innerHTML = '';
+  const order = [];
+  const counts = new Map();
+  entries.forEach(e => {
+    if (!counts.has(e.district)) { counts.set(e.district, 0); order.push(e.district); }
+    counts.set(e.district, counts.get(e.district) + 1);
+  });
+  order.forEach(district => {
+    const labelEl = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !districtHidden.has(district);
+    cb.addEventListener('change', () => {
+      if (cb.checked) districtHidden.delete(district); else districtHidden.add(district);
+      saveDistrictHidden();
+      render();
+    });
+    const name = document.createElement('span');
+    name.textContent = district;
+    const meta = document.createElement('span');
+    meta.className = 'pick-meta';
+    meta.textContent = `${counts.get(district)}件`;
+    labelEl.append(cb, name, meta);
+    districtFilterList.appendChild(labelEl);
+  });
+  districtFilterEl.hidden = false;
+}
+document.getElementById('districtFilterAll').addEventListener('click', () => {
+  districtHidden.clear();
+  saveDistrictHidden();
+  openDistrictFilter(districtFilterEntries);
+  render();
+});
+document.getElementById('districtFilterNone').addEventListener('click', () => {
+  districtFilterEntries.forEach(e => districtHidden.add(e.district));
+  saveDistrictHidden();
+  openDistrictFilter(districtFilterEntries);
+  render();
+});
+document.getElementById('districtFilterClose').addEventListener('click', () => { districtFilterEl.hidden = true; });
+districtFilterEl.addEventListener('click', e => { if (e.target === districtFilterEl) districtFilterEl.hidden = true; });
 
 /* ===== 表示する日付の選択（1日だけ表示） ===== */
 let selectedDateIso = '';
@@ -696,6 +767,8 @@ function buildTable(entries, days, districtCount, allEntries) {
     const tdDistrict = document.createElement('td');
     tdDistrict.className = 'district';
     tdDistrict.textContent = e.district;
+    tdDistrict.title = 'タップで地区を選択して絞り込み';
+    tdDistrict.addEventListener('click', () => openDistrictFilter(allEntries));
     tr.appendChild(tdDistrict);
 
     const tdOrder = document.createElement('td');
@@ -797,11 +870,15 @@ function render() {
   refreshDateSelect(allDays);
   const days = selectedDateIso ? allDays.filter(d => isoOf(d) === selectedDateIso) : allDays;
   let filterNote = '';
+  if (districtHidden.size) {
+    entries = entries.filter(e => !districtHidden.has(e.district));
+    filterNote += `／ 地区で絞り込み中（${entries.length}件表示）`;
+  }
   if (filterDateIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
   if (filterDateIso) {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
-    filterNote = `／ ${fmtDate(filterDateIso)}の項目で絞り込み中（${entries.length}件表示）`;
+    filterNote += `／ ${fmtDate(filterDateIso)}の項目で絞り込み中（${entries.length}件表示）`;
   }
   status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (selectedDateIso ? `／ ${fmtDate(selectedDateIso)}だけ表示中` : '') + filterNote;
   const prevLeft = wrap.scrollLeft;
