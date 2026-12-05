@@ -20,7 +20,8 @@
   .ctl-row input[type="date"] { font-size:14px; padding:4px; }
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
   #status { font-size:13px; color:#333; }
-  #splitWrap { border:1px solid #888; background:#fff; display:flex; flex-direction:column; height:calc(100vh - 120px); }
+  #splitWrap { border:1px solid #888; background:#fff; display:flex; flex-direction:column; height:calc(100vh - 120px); position:relative; }
+  #seamLine { position:absolute; top:0; bottom:0; width:1px; background:#888; z-index:40; pointer-events:none; }
   #headRow { display:flex; flex:none; }
   #bodyScroll { display:flex; flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; align-items:flex-start; }
   #leftHeadClip, #leftScroll { width:min(476px, 58vw); flex:none; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
@@ -124,6 +125,7 @@
     <div id="leftScroll"></div>
     <div id="dateScroll"></div>
   </div>
+  <div id="seamLine"></div>
 </div>
 
 <div id="districtPicker" hidden>
@@ -718,6 +720,8 @@ function render() {
   dateScroll.appendChild(dateBodyTable);
   const headRow = document.getElementById('headRow');
   headRow.style.paddingRight = (bodyScroll.offsetWidth - bodyScroll.clientWidth) + 'px';
+  const seam = document.getElementById('seamLine');
+  seam.style.left = (leftHeadClip.offsetLeft + leftHeadClip.offsetWidth - 1) + 'px';
   pinShiftPx = 0;
   pinNaturalX = 0;
   if (pinnedDateIso) {
