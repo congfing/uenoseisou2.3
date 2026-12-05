@@ -239,9 +239,20 @@ function globalOrderOf(e) {
   return Number.isNaN(v) || v < 1 ? null : v;
 }
 /* 未決定の行の入力欄には「次の番号」が入るので、そのまま「変更」を
-   押していくだけで順番が入る。数字を書き換えればその番号へ入る */
+   押していくだけで順番が入る。数字を書き換えればその番号へ入る。
+   「変更済み」を押すと登録が元に戻り、後ろの番号が詰まる */
 function decidedGlobalCount(entries) {
   return entries.filter(e => globalOrderOf(e) !== null).length;
+}
+function clearGlobalOrder(entry, entries) {
+  const cur = globalOrderOf(entry);
+  if (cur === null) return;
+  delete nyGlobalOrders[propKey(entry.district, entry.property)];
+  entries.forEach(x => {
+    const o = globalOrderOf(x);
+    if (o !== null && o > cur) nyGlobalOrders[propKey(x.district, x.property)] = o - 1;
+  });
+  saveGlobalOrders();
 }
 /* 手動で番号を指定する：決まっている行の並びの中で、指定位置へ入れる */
 function setGlobalOrderManual(entry, requested, entries) {
@@ -927,6 +938,13 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     changeBtn.textContent = e.order !== null ? '変更済み' : '変更';
     changeBtn.setAttribute('aria-label', `${e.property}の収集順を変更`);
     changeBtn.addEventListener('click', () => {
+      if (e.order !== null) {
+        const was = e.order;
+        clearGlobalOrder(e, allEntries);
+        render();
+        toast(`収集順${was}を取り消しました`);
+        return;
+      }
       const value = parseInt(input.value, 10);
       if (Number.isNaN(value) || value < 1) {
         toast('1以上の番号を入力してください');
