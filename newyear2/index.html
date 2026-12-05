@@ -222,40 +222,35 @@ function saveOrders() {
   try { localStorage.setItem(ORDERS_KEY, JSON.stringify(nyOrders)); } catch (e) {}
 }
 function propKey(district, property) { return district + '||' + property; }
-function registeredOrder(district, property) {
-  const v = parseInt(nyOrders.property[propKey(district, property)], 10);
+
+/* ===== 全体の収集順（地区の範囲内ではなく、全物件を通した順番） =====
+   予定表-2専用の保存。左の収集順＝地区の並び、こちら＝全物件の並び（1〜N） */
+const GLOBAL_ORDER_KEY = 'newyear2_global_order_v1';
+let nyGlobalOrders = {};
+try {
+  const savedG = JSON.parse(localStorage.getItem(GLOBAL_ORDER_KEY) || '{}');
+  if (savedG && typeof savedG === 'object') nyGlobalOrders = savedG;
+} catch (e) {}
+function saveGlobalOrders() {
+  try { localStorage.setItem(GLOBAL_ORDER_KEY, JSON.stringify(nyGlobalOrders)); } catch (e) {}
+}
+function globalOrderOf(e) {
+  const v = parseInt(nyGlobalOrders[propKey(e.district, e.property)], 10);
   return Number.isNaN(v) || v < 1 ? null : v;
 }
-function nextOrderInDistrict(district, entries) {
-  let max = 0;
-  entries.forEach(e => {
-    if (e.district !== district) return;
-    const o = registeredOrder(e.district, e.property);
-    if (o !== null) max = Math.max(max, o);
-  });
-  return max + 1;
-}
-/* 担当者・曜日選択と同じ「挿入」方式：旧番号を詰めてから、指定位置へ入れる */
-function insertPropertyOrder(district, property, requested, entries) {
-  const key = propKey(district, property);
-  const old = registeredOrder(district, property);
-  delete nyOrders.property[key];
-  if (old !== null) {
-    entries.forEach(e => {
-      if (e.district !== district) return;
-      const k = propKey(e.district, e.property);
-      const o = registeredOrder(e.district, e.property);
-      if (o !== null && o > old) nyOrders.property[k] = o - 1;
-    });
-  }
-  entries.forEach(e => {
-    if (e.district !== district) return;
-    const k = propKey(e.district, e.property);
-    const o = registeredOrder(e.district, e.property);
-    if (o !== null && o >= requested) nyOrders.property[k] = o + 1;
-  });
-  nyOrders.property[key] = requested;
-  saveOrders();
+/* 全体順が付いているときはその順序を土台に、まだのときは表示順を取り込んで、
+   指定位置へ入れて全体を1から付け直す（挿入方式） */
+function insertGlobalOrder(entry, requested, entries) {
+  const allRegistered = entries.every(e => globalOrderOf(e) !== null);
+  const seq = allRegistered
+    ? entries.slice().sort((a, b) => globalOrderOf(a) - globalOrderOf(b))
+    : entries.slice();
+  const from = seq.indexOf(entry);
+  if (from >= 0) seq.splice(from, 1);
+  const pos = Math.max(1, Math.min(requested, seq.length + 1));
+  seq.splice(pos - 1, 0, entry);
+  seq.forEach((x, i) => { nyGlobalOrders[propKey(x.district, x.property)] = i + 1; });
+  saveGlobalOrders();
 }
 
 /* ===== その日の収集物件（日付列の「項目」で選択する） =====
@@ -704,7 +699,7 @@ function buildEntries() {
     const stored = parseInt(nyOrders.district[e.district], 10);
     e.districtNo = Number.isNaN(stored) || stored < 1 ? decidedCount + 1 : stored;
     e.appearanceIdx = appearance.indexOf(e.district);
-    e.order = registeredOrder(e.district, e.property);
+    e.order = globalOrderOf(e);
   });
   entries.sort((a, b) =>
     (a.districtNo - b.districtNo) ||
@@ -921,7 +916,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     input.className = 'order-input';
     input.setAttribute('aria-label', `${e.property}の収集順`);
     input.dataset.registered = e.order === null ? 'false' : 'true';
-    input.value = e.order !== null ? e.order : nextOrderInDistrict(e.district, allEntries);
+    input.value = e.order !== null ? e.order : (allEntries.indexOf(e) + 1);
     const changeBtn = document.createElement('button');
     changeBtn.type = 'button';
     changeBtn.className = 'order-change' + (e.order !== null ? ' registered' : '');
@@ -934,12 +929,9 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
         input.focus();
         return;
       }
-      insertPropertyOrder(e.district, e.property, value, allEntries);
+      insertGlobalOrder(e, value, allEntries);
       render();
-      const after = buildEntries().entries;
-      const inDistrict = after.filter(x => x.district === e.district);
-      const pos = inDistrict.findIndex(x => x.property === e.property) + 1;
-      toast(`収集順${value}に登録しました（地区内${pos}番）`);
+      toast(`全体の収集順${value}に登録しました`);
     });
     input.addEventListener('keydown', ev => { if (ev.key === 'Enter') changeBtn.click(); });
     editor.append(input, changeBtn);
@@ -1121,13 +1113,13 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     });
     lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
     chosen.forEach(e => {
-      lines.push(`${e.districtNo}. ${e.district} ${e.property} 地区内:${e.order !== null ? e.order : '-'}`);
+      lines.push(`${e.districtNo}. ${e.district} ${e.property} 全体:${e.order !== null ? e.order : '-'}`);
     });
     lines.push('');
   }
   const dated = entries.filter(e => e.last || e.start);
   dated.forEach(e => {
-    lines.push(`${e.districtNo}. ${e.district} ${e.property} 地区内:${e.order !== null ? e.order : '-'} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
+    lines.push(`${e.districtNo}. ${e.district} ${e.property} 全体:${e.order !== null ? e.order : '-'} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
   });
   if (!dated.length && !selectedDateIso) { toast('日付が入力された物件がありません'); return; }
   const subject = encodeURIComponent('年末年始予定表-2');
