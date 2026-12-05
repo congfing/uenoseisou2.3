@@ -30,6 +30,7 @@
   thead th { position:sticky; top:0; z-index:5; text-align:center; border-top:1px solid #999; border-bottom:1px solid #888; height:32px; }
   thead th.sun { color:#d00; }
   thead th.day-head { cursor:pointer; font-size:12px; }
+  th.filtered-date { background:#cfe6fb; }
   td { height:40px; }
   td.num, th.num { text-align:center; }
   td.num { font-weight:700; cursor:pointer; }
@@ -758,7 +759,7 @@ function buildTable(entries, days, districtCount, allEntries) {
     const th = document.createElement('th');
     th.textContent = label;
     th.dataset.iso = iso;
-    th.className = 'day-head' + (isRedDay(d) ? ' sun' : '');
+    th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (filterDateIso === iso ? ' filtered-date' : '');
     th.title = 'タップでその日の収集物件を選択';
     th.addEventListener('click', () => openDayPicker(iso, label, allEntries));
     htr.appendChild(th);
