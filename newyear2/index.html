@@ -701,7 +701,12 @@ function buildTable(entries, days, districtCount) {
       td.className = 'day';
       if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
-      else if (picked) { td.classList.add('picked'); td.textContent = '✓'; }
+      else if (picked) {
+        td.classList.add('picked');
+        const wd = d.getDay();
+        const staff = wd >= 1 && wd <= 6 ? (e.staffByWeekday[wd] || '') : '';
+        if (staff) td.textContent = staff;
+      }
       else if (kind === 'off') { td.classList.add('off'); td.textContent = '-'; }
       else {
         const wd = d.getDay();
