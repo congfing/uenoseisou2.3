@@ -38,7 +38,10 @@
   td.district { min-width:72px; }
   td.name { position:sticky; left:0; min-width:190px; max-width:230px; z-index:2; border-right:2px solid #111; }
   .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  thead th.name { position:sticky; left:0; z-index:6; border-right:2px solid #111; }
+  thead th.name { position:sticky; left:0; z-index:8; border-right:2px solid #111; }
+  thead th.day-head { cursor:pointer; }
+  thead th.pinned { position:sticky; z-index:7; background:#fff3cd; border-right:2px solid #111; }
+  td.pinned { position:sticky; z-index:1; background:#fff8e1; border-right:2px solid #111; }
   td.day { min-width:52px; text-align:center; }
   td.day.staff { color:#888; font-size:11px; }
   td.day.off.staff { color:#555; }
@@ -118,6 +121,7 @@ const WD = ['日', '月', '火', '水', '木', '金', '土'];
 const PERIOD_KEY = 'newyear_period_v1';
 const PANEL_KEY = 'newyear_panel_closed';
 const ORDERS_KEY = 'newyear_orders_v1';
+const PIN_KEY = 'newyear_pinned_date_v1';
 const MAIL_TO = 'annsyuu38@gmail.com,yuno.uejma@gmail.com,kankyoubu.itaku@gmail.com';
 
 function normParen(s) { return String(s || '').replace(/（/g, '(').replace(/）/g, ')'); }
@@ -147,6 +151,15 @@ try {
 } catch (e) {}
 function saveOrders() {
   try { localStorage.setItem(ORDERS_KEY, JSON.stringify(nyOrders)); } catch (e) {}
+}
+/* 日付列の固定（物件名の右に固定。再タップで解除） */
+let pinnedDateIso = '';
+try { pinnedDateIso = localStorage.getItem(PIN_KEY) || ''; } catch (e) {}
+function togglePin(iso, label) {
+  pinnedDateIso = pinnedDateIso === iso ? '' : iso;
+  try { localStorage.setItem(PIN_KEY, pinnedDateIso); } catch (e) {}
+  render();
+  toast(pinnedDateIso ? `${label}を固定しました` : '固定を解除しました');
 }
 function propKey(district, property) { return district + '||' + property; }
 function registeredOrder(district, property) {
@@ -455,8 +468,12 @@ function buildTable(entries, days, withDates, editable, districtCount) {
   days.forEach(d => {
     const th = document.createElement('th');
     if (withDates) {
-      th.textContent = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
-      if (isRedDay(d)) th.className = 'sun';
+      const iso = isoOf(d);
+      const label = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
+      th.textContent = label;
+      th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '');
+      th.title = 'タップで固定／解除';
+      th.addEventListener('click', () => togglePin(iso, label));
     }
     htr.appendChild(th);
   });
@@ -538,7 +555,7 @@ function buildTable(entries, days, withDates, editable, districtCount) {
       const td = document.createElement('td');
       if (withDates) {
         const kind = dayKind(isoOf(d), e.last, e.start);
-        td.className = 'day' + (kind ? ' ' + kind : '');
+        td.className = 'day' + (kind ? ' ' + kind : '') + (isoOf(d) === pinnedDateIso ? ' pinned' : '');
         if (kind === 'last') td.textContent = '最終';
         else if (kind === 'start') td.textContent = '開始';
         else if (kind === 'off') td.textContent = '-';
@@ -566,10 +583,22 @@ function render() {
   const { entries, districts } = buildEntries();
   const withDates = entries.filter(e => e.last || e.start).length;
   status.textContent = `全${entries.length}件（日付入力済み ${withDates}件）`;
+  const prevScrollLeft = wrap.scrollLeft;
+  const prevScrollTop = wrap.scrollTop;
   wrap.innerHTML = '';
   if (!entries.length) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
   const days = periodDays();
-  wrap.appendChild(buildTable(entries, days, true, true, districts.length));
+  const table = buildTable(entries, days, true, true, districts.length);
+  wrap.appendChild(table);
+  if (pinnedDateIso) {
+    const nameTh = table.querySelector('thead th.name');
+    if (nameTh) {
+      const w = nameTh.offsetWidth;
+      table.querySelectorAll('.pinned').forEach(el => { el.style.left = w + 'px'; });
+    }
+  }
+  wrap.scrollLeft = prevScrollLeft;
+  wrap.scrollTop = prevScrollTop;
 }
 
 /* 物件表で日付が変わったら、戻ってきたときに反映する */
