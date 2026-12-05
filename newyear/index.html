@@ -564,7 +564,7 @@ function buildTables(entries, days, withDates, editable, districtCount) {
   addCols(dateHeadTable, days.map(() => 72));
   addCols(dateBodyTable, days.map(() => 72));
   const leftHeadTr = document.createElement('tr');
-  [['収集番号', 'num fixed'], ['地区名', 'district fixed'], ['収集番号', 'order fixed'], ['物件名', 'name fixed']].forEach(([label, cls]) => {
+  [['収集順', 'num fixed'], ['地区名', 'district fixed'], ['収集順', 'order fixed'], ['物件名', 'name fixed']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
