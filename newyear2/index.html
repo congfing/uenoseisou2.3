@@ -277,13 +277,11 @@ function columnItems(iso, entries) {
   if (counts.has(ITEM_BLANK)) order.push(ITEM_BLANK);
   return order.map(it => ({ item: it, count: counts.get(it) }));
 }
-/* チェック済みの項目。未設定の日は「-」と空白以外を全てチェック済みにする */
+/* チェック済みの項目。未設定の日は全ての項目がチェック済み（Excelと同じ） */
 function checkedItems(iso, entries) {
   if (Array.isArray(nyItems[iso])) return new Set(nyItems[iso]);
   const set = new Set();
-  columnItems(iso, entries).forEach(({ item }) => {
-    if (item !== '-' && item !== ITEM_BLANK) set.add(item);
-  });
+  columnItems(iso, entries).forEach(({ item }) => set.add(item));
   return set;
 }
 function setCheckedItems(iso, set) {
@@ -835,7 +833,8 @@ function buildTable(entries, days, districtCount, allEntries) {
       const iso = isoOf(d);
       const td = document.createElement('td');
       const kind = dayKind(iso, e.last, e.start);
-      const picked = checkedByDay[di].has(itemOf(e, iso));
+      const cellItem = itemOf(e, iso);
+      const picked = cellItem !== ITEM_BLANK && checkedByDay[di].has(cellItem);
       td.className = 'day';
       if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
@@ -975,7 +974,10 @@ document.getElementById('mailBtn').addEventListener('click', () => {
   const { entries } = buildEntries();
   const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
   if (selectedDateIso) {
-    const chosen = entries.filter(e => isPicked(e, selectedDateIso, entries));
+    const chosen = entries.filter(e => {
+      const it = itemOf(e, selectedDateIso);
+      return it !== ITEM_BLANK && it !== '-' && isPicked(e, selectedDateIso, entries);
+    });
     lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
     chosen.forEach(e => {
       lines.push(`${e.districtNo}. ${e.district} ${e.property} 地区内:${e.order !== null ? e.order : '-'}`);
