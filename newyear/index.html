@@ -42,8 +42,8 @@
   .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   thead th.name { position:sticky; left:0; z-index:8; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
   thead th.day-head { cursor:pointer; }
-  thead th.pinned { position:sticky; z-index:7; background:#fff3cd; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
-  td.pinned { position:sticky; z-index:1; background:#fff8e1; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
+  thead th.pinned { position:sticky; left:var(--pin-left, 0px); z-index:7; background:#fff3cd; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
+  td.pinned { position:sticky; left:var(--pin-left, 0px); z-index:1; background:#fff8e1; border-right:1px solid #111; box-shadow:inset -1px 0 0 #111; }
   td.day { min-width:52px; text-align:center; }
   td.day.staff { color:#888; font-size:11px; }
   td.day.off.staff { color:#555; }
@@ -171,14 +171,15 @@ function slideToPinned(iso) {
   const wrap = document.getElementById('gridWrap');
   if (!wrap) return;
   const th = wrap.querySelector(`thead th[data-iso="${iso}"]`);
-  const nameTh = wrap.querySelector('thead th.name-head');
+  const nameTh = wrap.querySelector('thead th.name');
   if (!th || !nameTh || !th.parentElement) return;
   let x = 0;
   for (const cell of th.parentElement.children) {
     if (cell === th) break;
     x += cell.offsetWidth;
   }
-  wrap.scrollLeft = Math.max(0, x - nameTh.offsetWidth);
+  const target = Math.max(0, x - nameTh.offsetWidth);
+  requestAnimationFrame(() => { wrap.scrollLeft = target; });
 }
 function propKey(district, property) { return district + '||' + property; }
 function registeredOrder(district, property) {
@@ -614,6 +615,7 @@ function render() {
     const nameTh = table.querySelector('thead th.name');
     if (nameTh) {
       const w = nameTh.offsetWidth;
+      table.style.setProperty('--pin-left', w + 'px');
       table.querySelectorAll('.pinned').forEach(el => { el.style.left = w + 'px'; });
     }
   }
