@@ -35,13 +35,17 @@
   td.num, th.num { text-align:center; }
   td.num { font-weight:700; cursor:pointer; }
   td.order { text-align:center; }
+  .order-cell { display:flex; gap:4px; align-items:center; justify-content:center; }
   .order-btn { min-width:40px; padding:3px 8px; font-size:15px; cursor:pointer; }
   .order-btn.decided { background:#cfe6fb; font-weight:700; }
+  .manual-btn { padding:2px 5px; font-size:11px; cursor:pointer; }
+  #manualInput { width:90px; font-size:16px; padding:4px 6px; }
   td.name .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   td.keiryo { text-align:center; }
   .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; }
   table.fit th, table.fit td { padding:4px 3px; }
-  table.fit .order-btn { min-width:34px; padding:2px 5px; font-size:14px; }
+  table.fit .order-btn { min-width:32px; padding:2px 4px; font-size:14px; }
+  table.fit .manual-btn { padding:1px 3px; font-size:10px; }
   table.fit .keiryo-btn { padding:2px 3px; font-size:11px; }
   table.fit td.name .name-text { font-size:12px; }
   td.day { text-align:center; }
@@ -54,10 +58,10 @@
   tr.district-first td { border-top:1px solid #888; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #orderDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #orderDialog[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #orderDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #orderDialog h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #orderDialog, #manualDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #orderDialog[hidden], #manualDialog[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #orderDialog .box, #manualDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #orderDialog h3, #manualDialog h3 { margin:0 0 10px; font-size:15px; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
   td.name { cursor:pointer; }
@@ -152,6 +156,20 @@
       <button type="button" id="districtFilterAll">全て選択</button>
       <button type="button" id="districtFilterNone">全て解除</button>
       <button type="button" id="districtFilterClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="manualDialog" hidden>
+  <div class="box">
+    <h3>収集順を入力</h3>
+    <div id="manualText"></div>
+    <div class="picker-row">
+      <input type="number" id="manualInput" min="1" inputmode="numeric" aria-label="収集順の番号">
+    </div>
+    <div class="picker-row">
+      <button type="button" id="manualOkBtn">この番号にする</button>
+      <button type="button" id="manualCancelBtn">キャンセル</button>
     </div>
   </div>
 </div>
@@ -263,6 +281,18 @@ function clearGlobalOrder(entry, entries) {
     if (o !== null && o > cur) nyGlobalOrders[propKey(x.district, x.property)] = o - 1;
   });
   saveGlobalOrders();
+}
+/* 手動で番号を指定する：決まっている行の並びの中で、指定位置へ入れる */
+function setGlobalOrderManual(entry, requested, entries) {
+  const decided = entries.filter(e => globalOrderOf(e) !== null)
+    .sort((a, b) => globalOrderOf(a) - globalOrderOf(b));
+  const from = decided.indexOf(entry);
+  if (from >= 0) decided.splice(from, 1);
+  const pos = Math.max(1, Math.min(requested, decided.length + 1));
+  decided.splice(pos - 1, 0, entry);
+  decided.forEach((x, i) => { nyGlobalOrders[propKey(x.district, x.property)] = i + 1; });
+  saveGlobalOrders();
+  return pos;
 }
 
 /* ===== その日の収集物件（日付列の「項目」で選択する） =====
@@ -838,6 +868,37 @@ function openKeiryoEntry() {
   window.open('../index_3-20.html', '_blank');
 }
 
+/* ===== 収集順の手動入力ダイアログ ===== */
+const manualDialogEl = document.getElementById('manualDialog');
+let manualTarget = null;
+function openManualDialog(entry, entries) {
+  manualTarget = { entry, entries };
+  const cur = globalOrderOf(entry);
+  document.getElementById('manualText').textContent =
+    `「${entry.property}」の収集順を番号で指定します（今は${decidedGlobalCount(entries)}件決まっています）。`;
+  const input = document.getElementById('manualInput');
+  input.value = cur !== null ? cur : decidedGlobalCount(entries) + 1;
+  manualDialogEl.hidden = false;
+  setTimeout(() => { input.focus(); input.select(); }, 50);
+}
+document.getElementById('manualOkBtn').addEventListener('click', () => {
+  if (!manualTarget) { manualDialogEl.hidden = true; return; }
+  const value = parseInt(document.getElementById('manualInput').value, 10);
+  if (Number.isNaN(value) || value < 1) { toast('1以上の番号を入力してください'); return; }
+  const pos = setGlobalOrderManual(manualTarget.entry, value, manualTarget.entries);
+  manualTarget = null;
+  manualDialogEl.hidden = true;
+  render();
+  toast(`全体の収集順${pos}にしました`);
+});
+document.getElementById('manualCancelBtn').addEventListener('click', () => {
+  manualTarget = null;
+  manualDialogEl.hidden = true;
+});
+manualDialogEl.addEventListener('click', e => {
+  if (e.target === manualDialogEl) { manualTarget = null; manualDialogEl.hidden = true; }
+});
+
 /* ===== 収集順を外すダイアログ ===== */
 const orderDialogEl = document.getElementById('orderDialog');
 let orderClearTarget = null;
@@ -943,6 +1004,8 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
 
     const tdOrder = document.createElement('td');
     tdOrder.className = 'order';
+    const orderCell = document.createElement('div');
+    orderCell.className = 'order-cell';
     const orderBtn = document.createElement('button');
     orderBtn.type = 'button';
     const decided = e.order !== null;
@@ -954,7 +1017,14 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       if (decided) openOrderClearDialog(e, allEntries);
       else { assignNextGlobalOrder(e, allEntries); render(); }
     });
-    tdOrder.appendChild(orderBtn);
+    const manualBtn = document.createElement('button');
+    manualBtn.type = 'button';
+    manualBtn.className = 'manual-btn';
+    manualBtn.textContent = '入力';
+    manualBtn.title = '番号を手動で入力します';
+    manualBtn.addEventListener('click', () => openManualDialog(e, allEntries));
+    orderCell.append(orderBtn, manualBtn);
+    tdOrder.appendChild(orderCell);
     tr.appendChild(tdOrder);
 
     const tdKeiryo = document.createElement('td');
