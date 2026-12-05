@@ -21,7 +21,7 @@
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
   #status { font-size:13px; color:#333; }
   #gridWrap { overflow:auto; -webkit-overflow-scrolling:touch; height:calc(100vh - 120px); }
-  button { border:1px solid #555; background:#fff; border-radius:0; }
+  button { border:1px solid #555; background:#fff; border-radius:0; color:#111; }
   table { border-collapse:separate; border-spacing:0; white-space:nowrap; margin-bottom:18px; background:#fff; }
   th, td { border-right:1px solid #999; border-bottom:1px solid #999; padding:4px 6px; font-size:13px; height:26px; background:#fff; }
   th:first-child, td:first-child { border-left:1px solid #999; }
@@ -42,8 +42,8 @@
   .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   thead th.name { position:sticky; left:0; z-index:8; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   thead th.day-head { cursor:pointer; }
-  thead th.pinned { position:sticky; left:var(--pin-left, 0px); z-index:7; background:#cfe6fb; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
-  td.pinned { position:sticky; left:var(--pin-left, 0px); z-index:1; background:#e8f3fd; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
+  thead th.pinned { position:sticky; left:var(--pin-left, 0px); transform:translateX(var(--pin-shift, 0px)); z-index:7; background:#cfe6fb; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
+  td.pinned { position:sticky; left:var(--pin-left, 0px); transform:translateX(var(--pin-shift, 0px)); z-index:1; background:#e8f3fd; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   td.day { min-width:52px; text-align:center; }
   td.day.staff { color:#888; font-size:11px; }
   td.day.off.staff { color:#555; }
@@ -53,7 +53,7 @@
   tr.district-first td { border-top:1px solid #888; }
   tbody tr:first-child td { border-top:none; }
   .empty { padding:16px; font-size:14px; }
-  .for-shot th, .for-shot td { position:static !important; }
+  .for-shot th, .for-shot td { position:static !important; transform:none !important; }
   #districtPicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
   #districtPicker[hidden] { display:none; }
   #districtPicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 360px); }
@@ -179,7 +179,43 @@ function slideToPinned(iso) {
     x += cell.offsetWidth;
   }
   const target = Math.max(0, x - nameTh.offsetWidth);
-  requestAnimationFrame(() => { wrap.scrollLeft = target; });
+  wrap.scrollLeft = target;
+  requestAnimationFrame(() => {
+    const th2 = wrap.querySelector(`thead th[data-iso="${iso}"]`);
+    const nameTh2 = wrap.querySelector('thead th.name');
+    if (th2 && nameTh2) {
+      const want = wrap.getBoundingClientRect().left + nameTh2.offsetWidth;
+      const delta = Math.round(th2.getBoundingClientRect().left - pinShiftPx - want);
+      if (delta !== 0) wrap.scrollLeft = Math.max(0, wrap.scrollLeft + delta);
+    }
+    updatePinHold();
+  });
+}
+/* 固定列の保持：stickyが効かない環境（iPhone等）では、ずれを測ってtransformで補正する */
+let pinNaturalX = 0;
+let pinNameW = 0;
+let pinShiftPx = 0;
+function updatePinHold() {
+  const wrap = document.getElementById('gridWrap');
+  if (!wrap) return;
+  const table = wrap.querySelector('table');
+  if (!table) return;
+  let shift = 0;
+  if (pinnedDateIso && pinNaturalX) {
+    const need = wrap.scrollLeft + pinNameW - pinNaturalX;
+    if (need > 0) {
+      const th = table.querySelector('thead th.pinned');
+      if (th) {
+        const wrapLeft = wrap.getBoundingClientRect().left;
+        const unshifted = th.getBoundingClientRect().left - pinShiftPx;
+        if (unshifted > wrapLeft + pinNameW + 1) shift = Math.round(need);
+      } else {
+        shift = Math.round(need);
+      }
+    }
+  }
+  pinShiftPx = shift;
+  table.style.setProperty('--pin-shift', shift + 'px');
 }
 function propKey(district, property) { return district + '||' + property; }
 function registeredOrder(district, property) {
@@ -611,21 +647,43 @@ function render() {
   const days = periodDays();
   const table = buildTable(entries, days, true, true, districts.length);
   wrap.appendChild(table);
+  pinShiftPx = 0;
+  pinNaturalX = 0;
+  pinNameW = 0;
   if (pinnedDateIso) {
     const nameTh = table.querySelector('thead th.name');
     if (nameTh) {
       const w = nameTh.offsetWidth;
+      pinNameW = w;
       table.style.setProperty('--pin-left', w + 'px');
       table.querySelectorAll('.pinned').forEach(el => { el.style.left = w + 'px'; });
+    }
+    const pinTh = table.querySelector('thead th.pinned');
+    if (pinTh && pinTh.parentElement) {
+      let x = 0;
+      for (const cell of pinTh.parentElement.children) {
+        if (cell === pinTh) break;
+        x += cell.offsetWidth;
+      }
+      pinNaturalX = x;
     }
   }
   wrap.scrollLeft = prevScrollLeft;
   wrap.scrollTop = prevScrollTop;
+  updatePinHold();
 }
 
 /* 物件表で日付が変わったら、戻ってきたときに反映する */
 window.addEventListener('focus', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+/* スクロール中も固定列の保持を補正する */
+let pinScrollTick = false;
+document.getElementById('gridWrap').addEventListener('scroll', () => {
+  if (pinScrollTick) return;
+  pinScrollTick = true;
+  requestAnimationFrame(() => { pinScrollTick = false; updatePinHold(); });
+});
 
 /* ===== スクショ・共有 ===== */
 let shotBlob = null;
