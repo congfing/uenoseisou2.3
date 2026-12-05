@@ -158,16 +158,9 @@ function saveOrders() {
 let pinnedDateIso = '';
 try { pinnedDateIso = localStorage.getItem(PIN_KEY) || ''; } catch (e) {}
 function togglePin(iso, label) {
-  /* 固定・解除で列が抜け／戻る分だけスクロール位置を補正し、残りの表が動かないようにする */
-  const wrap = document.getElementById('gridWrap');
-  let adjust = 0;
-  if (wrap) {
-    const th = wrap.querySelector(`thead th[data-iso="${iso}"]`);
-    if (th) adjust = pinnedDateIso === iso ? th.offsetWidth : (pinnedDateIso ? 0 : -th.offsetWidth);
-  }
   pinnedDateIso = pinnedDateIso === iso ? '' : iso;
   try { localStorage.setItem(PIN_KEY, pinnedDateIso); } catch (e) {}
-  render(adjust);
+  render();
   toast(pinnedDateIso ? `${label}を固定しました` : '固定を解除しました');
 }
 function propKey(district, property) { return district + '||' + property; }
@@ -465,10 +458,6 @@ document.getElementById('districtPickerClose').addEventListener('click', () => {
 districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
 
 function buildTable(entries, days, withDates, editable, districtCount) {
-  /* 選択した日付の列は、物件名のすぐ右へくっつける（残りの日付はその後ろに時系列で並ぶ） */
-  if (pinnedDateIso && days.some(d => isoOf(d) === pinnedDateIso)) {
-    days = [...days.filter(d => isoOf(d) === pinnedDateIso), ...days.filter(d => isoOf(d) !== pinnedDateIso)];
-  }
   const table = document.createElement('table');
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
@@ -590,7 +579,7 @@ function buildTable(entries, days, withDates, editable, districtCount) {
   return table;
 }
 
-function render(scrollAdjust = 0) {
+function render() {
   const wrap = document.getElementById('gridWrap');
   const status = document.getElementById('status');
   if (!headers.length) { wrap.innerHTML = '<div class="empty">読み込み中…</div>'; return; }
@@ -611,7 +600,7 @@ function render(scrollAdjust = 0) {
       table.querySelectorAll('.pinned').forEach(el => { el.style.left = w + 'px'; });
     }
   }
-  wrap.scrollLeft = Math.max(0, prevScrollLeft + scrollAdjust);
+  wrap.scrollLeft = prevScrollLeft;
   wrap.scrollTop = prevScrollTop;
 }
 
