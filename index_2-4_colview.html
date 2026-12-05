@@ -775,6 +775,20 @@
     font-size:11px; font-weight:400;
   }
   #toolbar-inner #collectionOrderActions {flex:0 0 100%;width:100%;box-shadow:none;border-top:1px solid #999;border-bottom:0;margin-top:4px;padding-top:10px;}
+  /* 年末年始の保存履歴ダイアログ */
+  #newYearHistoryDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #newYearHistoryDialog[hidden] { display:none; }
+  #newYearHistoryDialog .nyh-box { background:#fff; border:1px solid #666; padding:14px; width:min(94vw, 560px); max-height:86vh; display:flex; flex-direction:column; }
+  #newYearHistoryDialog h3 { margin:0 0 10px; font-size:15px; }
+  .nyh-sent-toggle { font-size:13px; display:block; margin-bottom:8px; }
+  #nyhList { overflow:auto; border:1px solid #999; padding:6px; flex:1; min-height:60px; }
+  .nyh-row { display:flex; gap:8px; align-items:flex-start; padding:5px 2px; border-bottom:1px solid #ddd; font-size:13px; }
+  .nyh-row input[type="checkbox"] { width:17px; height:17px; margin-top:1px; flex:0 0 auto; }
+  .nyh-row .nyh-main { flex:1; }
+  .nyh-row .nyh-status { font-size:11px; color:#666; white-space:nowrap; }
+  .nyh-row.sent .nyh-main { color:#888; }
+  .nyh-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .nyh-actions button { padding:7px 10px; cursor:pointer; }
 </style>
 
 </head>
@@ -998,9 +1012,24 @@
   <button type="button" id="collectionOrderSave">保存して反映</button>
   <button type="button" id="collectionOrderCommit">メール送信</button>
   <button type="button" id="newYearPanelOpen">年末年始収集予定</button>
-  <button type="button" id="newYearMail">年末年始予定メール送信</button>
+  <button type="button" id="newYearSave">年末年始を保存</button>
+  <button type="button" id="newYearHistoryOpen">年末年始履歴</button>
   <button type="button" id="newYearReset">年末年始を初期化</button>
   <button type="button" id="collectionOrderSaveExit">閉じる</button>
+  </div>
+</div>
+
+<!-- 年末年始の保存履歴ダイアログ -->
+<div id="newYearHistoryDialog" hidden>
+  <div class="nyh-box">
+    <h3>年末年始の保存履歴</h3>
+    <label class="nyh-sent-toggle"><input type="checkbox" id="nyhShowSent"> 送信済みも表示</label>
+    <div id="nyhList"></div>
+    <div class="nyh-actions">
+      <button type="button" id="nyhSend">選択した履歴をメール送信</button>
+      <button type="button" id="nyhDelete">選択した履歴を削除</button>
+      <button type="button" id="nyhClose">閉じる</button>
+    </div>
   </div>
 </div>
 
@@ -4892,36 +4921,117 @@ newYearCalendar.addEventListener('click', e => {
   if (e.target === newYearCalendar) closeNewYearCalendar();
 });
 
-/* ===== 年末年始予定メール（共通の宛先・書式で送る） ===== */
-function sendNewYearMail() {
+/* ===== 年末年始の日付：保存ボタンで履歴へ入れ、履歴画面から選んで送る ===== */
+const NEWYEAR_HISTORY_KEY = 'colview_newyear_history_v1';
+function loadNewYearHistory() {
+  try {
+    const v = JSON.parse(localStorage.getItem(NEWYEAR_HISTORY_KEY) || '[]');
+    return Array.isArray(v) ? v : [];
+  } catch (e) { return []; }
+}
+function storeNewYearHistory(list) {
+  try { localStorage.setItem(NEWYEAR_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+}
+
+/* 「年末年始を保存」：表示中の行について、前回の保存から変わった日付を履歴へ追加する */
+document.getElementById('newYearSave').addEventListener('click', () => {
   const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
   const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
-  const entered = displayedAssignmentRows.filter(item =>
-    getNewYearDate(item.key, 'last') || getNewYearDate(item.key, 'start'));
-  if (!entered.length) {
-    showToast('年末年始の日付を入力してください');
+  const list = loadNewYearHistory();
+  const latest = {};
+  list.forEach(en => { latest[en.key] = en; });
+  let added = 0;
+  displayedAssignmentRows.forEach(item => {
+    const last = getNewYearDate(item.key, 'last');
+    const start = getNewYearDate(item.key, 'start');
+    const prev = latest[item.key];
+    const prevLast = prev ? prev.last : '';
+    const prevStart = prev ? prev.start : '';
+    if (last === prevLast && start === prevStart) return;
+    if (!last && !start && !prev) return;
+    const entry = {
+      id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
+      at: Date.now(),
+      key: item.key,
+      staff: item.staff,
+      day: item.day,
+      district: districtCol >= 0 ? String(item.row[districtCol] || '').trim() : '',
+      property: propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '',
+      last, start, sentAt: null
+    };
+    list.push(entry);
+    latest[item.key] = entry;
+    added++;
+  });
+  if (!added) { showToast('保存する変更がありません（表示中の行の日付が前回の保存から変わっていません）'); return; }
+  storeNewYearHistory(list);
+  showToast(`年末年始の日付を${added}件、履歴に保存しました`);
+});
+
+/* ===== 年末年始の保存履歴ダイアログ ===== */
+const newYearHistoryDialog = document.getElementById('newYearHistoryDialog');
+function newYearHistoryEntryText(en) {
+  const base = `${en.district}｜${en.property}｜${en.day}｜最終日：${en.last ? newYearDateText(en.last) : '未設定'}｜開始日：${en.start ? newYearDateText(en.start) : '未設定'}`;
+  return (!en.last && !en.start) ? base + '（取り消し）' : base;
+}
+function renderNewYearHistory() {
+  const showSent = document.getElementById('nyhShowSent').checked;
+  const list = loadNewYearHistory().slice().reverse();
+  const wrap = document.getElementById('nyhList');
+  wrap.innerHTML = '';
+  const visible = list.filter(en => showSent || !en.sentAt);
+  if (!visible.length) {
+    const empty = document.createElement('div');
+    empty.textContent = showSent ? '保存履歴はありません' : '未送信の保存履歴はありません';
+    wrap.appendChild(empty);
     return;
   }
+  visible.forEach(en => {
+    const row = document.createElement('label');
+    row.className = 'nyh-row' + (en.sentAt ? ' sent' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = en.id;
+    const main = document.createElement('span');
+    main.className = 'nyh-main';
+    const savedAt = new Date(en.at).toLocaleString('ja-JP');
+    main.textContent = `${savedAt} ${en.staff} ${newYearHistoryEntryText(en)}`;
+    const status = document.createElement('span');
+    status.className = 'nyh-status';
+    status.textContent = en.sentAt ? `送信済み ${new Date(en.sentAt).toLocaleString('ja-JP')}` : '未送信';
+    row.append(cb, main, status);
+    wrap.appendChild(row);
+  });
+}
+document.getElementById('newYearHistoryOpen').addEventListener('click', () => {
+  renderNewYearHistory();
+  newYearHistoryDialog.hidden = false;
+});
+document.getElementById('nyhClose').addEventListener('click', () => { newYearHistoryDialog.hidden = true; });
+newYearHistoryDialog.addEventListener('click', e => { if (e.target === newYearHistoryDialog) newYearHistoryDialog.hidden = true; });
+document.getElementById('nyhShowSent').addEventListener('change', renderNewYearHistory);
+function selectedNewYearHistory(list) {
+  const ids = new Set([...document.querySelectorAll('#nyhList input[type="checkbox"]:checked')].map(c => c.value));
+  return list.filter(en => ids.has(en.id));
+}
+document.getElementById('nyhSend').addEventListener('click', () => {
+  const list = loadNewYearHistory();
+  const targets = selectedNewYearHistory(list);
+  if (!targets.length) { showToast('送信する履歴を選択してください（送信済みも再送できます）'); return; }
   const lines = [
     '【物件表・年末年始収集予定】',
     `ファイル：${currentFilename}`,
     `シート：${currentSheetName}`,
-    `担当者：${[...assignmentFilter.staff].join('、')}`,
-    `曜日：${[...assignmentFilter.days].join('、')}`,
-    `入力済み：${entered.length}件`,
+    `入力済み：${targets.length}件`,
     '─────────────────'
   ];
   let lastStaff = '';
-  entered.forEach(item => {
-    if (item.staff !== lastStaff) {
-      lastStaff = item.staff;
-      lines.push(`【${item.staff} 担当】`);
+  targets.forEach(en => {
+    if (en.staff !== lastStaff) {
+      lastStaff = en.staff;
+      lines.push(`【${en.staff} 担当】`);
     }
-    const district = districtCol >= 0 ? String(item.row[districtCol] || '').trim() : '';
-    const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
-    const last = getNewYearDate(item.key, 'last');
-    const start = getNewYearDate(item.key, 'start');
-    lines.push(`${district}｜${property}｜${item.day}｜最終日：${last ? newYearDateText(last) : '未設定'}｜開始日：${start ? newYearDateText(start) : '未設定'}`);
+    lines.push(newYearHistoryEntryText(en));
   });
   lines.push('─────────────────', `決定日時：${new Date().toLocaleString('ja-JP')}`);
   const subject = encodeURIComponent(`物件表 年末年始収集予定 ${currentSheetName}`);
@@ -4934,9 +5044,22 @@ function sendNewYearMail() {
   document.body.appendChild(link);
   link.click();
   setTimeout(() => link.remove(), 1000);
-  showToast('年末年始予定メールを開きました');
-}
-document.getElementById('newYearMail').addEventListener('click', sendNewYearMail);
+  const sentAt = Date.now();
+  targets.forEach(en => { en.sentAt = sentAt; });
+  storeNewYearHistory(list);
+  renderNewYearHistory();
+  showToast('メール画面を開き、履歴を送信済みにしました');
+});
+document.getElementById('nyhDelete').addEventListener('click', () => {
+  const list = loadNewYearHistory();
+  const targets = selectedNewYearHistory(list);
+  if (!targets.length) { showToast('削除する履歴を選択してください'); return; }
+  if (!confirm(`選択した${targets.length}件の保存履歴を削除しますか？`)) return;
+  const ids = new Set(targets.map(en => en.id));
+  storeNewYearHistory(list.filter(en => !ids.has(en.id)));
+  renderNewYearHistory();
+  showToast('保存履歴を削除しました');
+});
 
 /* ===== 年末年始の日付の初期化（表示中の行だけ） ===== */
 document.getElementById('newYearReset').addEventListener('click', () => {
