@@ -20,7 +20,23 @@
   .ctl-row input[type="date"] { font-size:14px; padding:4px; }
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
   #status { font-size:13px; color:#333; }
-  #gridWrap { overflow:auto; -webkit-overflow-scrolling:touch; height:calc(100vh - 120px); }
+  #splitWrap { border:1px solid #888; background:#fff; display:flex; flex-direction:column; height:calc(100vh - 120px); }
+  #headRow { display:flex; flex:none; }
+  #bodyScroll { display:flex; flex:1; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; align-items:flex-start; }
+  #leftHeadClip, #leftScroll { width:min(476px, 58vw); flex:none; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  #dateHeadClip, #dateScroll { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  #leftHeadClip::-webkit-scrollbar, #leftScroll::-webkit-scrollbar, #dateHeadClip::-webkit-scrollbar, #dateScroll::-webkit-scrollbar { display:none; }
+  #splitWrap table { table-layout:fixed; margin-bottom:0; }
+  #splitWrap th.num, #splitWrap td.num { width:56px; }
+  #splitWrap th.district, #splitWrap td.district { width:76px; }
+  #splitWrap th.order, #splitWrap td.order { width:124px; }
+  #splitWrap th.name, #splitWrap td.name { width:220px; min-width:220px; max-width:220px; }
+  #splitWrap th.day-head, #splitWrap td.day { width:120px; }
+  #splitWrap .date-table th:first-child, #splitWrap .date-table td:first-child { border-left:none; }
+  #splitWrap td.district { overflow:hidden; }
+  #splitWrap .order-input { width:44px; padding:1px 4px; }
+  #splitWrap .order-change { padding:1px 5px; font-size:12px; }
+  #splitWrap td { overflow:hidden; }
   button { border:1px solid #555; background:#fff; border-radius:0; color:#111; }
   table { border-collapse:separate; border-spacing:0; white-space:nowrap; margin-bottom:18px; background:#fff; }
   th, td { border-right:1px solid #999; border-bottom:1px solid #999; padding:4px 6px; font-size:13px; height:26px; background:#fff; }
@@ -42,10 +58,8 @@
   .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   thead th.name { position:sticky; left:0; z-index:8; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   thead th.day-head { cursor:pointer; }
-  #gridWrap.pin-locked { overflow-x:hidden; }
-  .pin-hidden { display:none !important; }
-  thead th.pinned { position:sticky; left:var(--pin-left, 0px); transform:translateX(var(--pin-shift, 0px)); z-index:7; background:#cfe6fb; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
-  td.pinned { position:sticky; left:var(--pin-left, 0px); transform:translateX(var(--pin-shift, 0px)); z-index:1; background:#e8f3fd; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
+  thead th.pinned { position:sticky; left:0; transform:translateX(var(--pin-shift, 0px)); z-index:7; background:#cfe6fb; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
+  td.pinned { position:sticky; left:0; transform:translateX(var(--pin-shift, 0px)); z-index:1; background:#e8f3fd; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   td.day { min-width:52px; text-align:center; }
   td.day.staff { color:#888; font-size:11px; }
   td.day.off.staff { color:#555; }
@@ -96,7 +110,16 @@
   </div>
 </div>
 
-<div id="gridWrap"><div class="empty">読み込み中…</div></div>
+<div id="splitWrap">
+  <div id="headRow">
+    <div id="leftHeadClip"><div class="empty">読み込み中…</div></div>
+    <div id="dateHeadClip"></div>
+  </div>
+  <div id="bodyScroll">
+    <div id="leftScroll"></div>
+    <div id="dateScroll"></div>
+  </div>
+</div>
 
 <div id="districtPicker" hidden>
   <div class="box">
@@ -167,57 +190,58 @@ function togglePin(iso, label) {
   if (!wasPinned) slideToPinned(iso);
   toast(pinnedDateIso ? `${label}を固定しました` : '固定を解除しました');
 }
-/* 日付をタップしたら、その列が物件名の右（左端）に来るよう表自体をスライドさせる。
-   位置は見出しセルの幅の合計から計算し、スクロール位置を直接セットする */
+/* 日付をタップしたら、その列が日付表の左端（物件名の右）に来るよう、日付側だけをスライドさせる */
 function slideToPinned(iso) {
-  const wrap = document.getElementById('gridWrap');
-  if (!wrap) return;
-  const th = wrap.querySelector(`thead th[data-iso="${iso}"]`);
-  const nameTh = wrap.querySelector('thead th.name');
-  if (!th || !nameTh || !th.parentElement) return;
+  const ds = document.getElementById('dateScroll');
+  const dc = document.getElementById('dateHeadClip');
+  if (!ds || !dc) return;
+  const th = dc.querySelector(`thead th[data-iso="${iso}"]`);
+  if (!th || !th.parentElement) return;
   let x = 0;
   for (const cell of th.parentElement.children) {
     if (cell === th) break;
     x += cell.offsetWidth;
   }
-  const target = Math.max(0, x - nameTh.offsetWidth);
-  wrap.scrollLeft = target;
+  ds.scrollLeft = x;
+  dc.scrollLeft = x;
   requestAnimationFrame(() => {
-    const th2 = wrap.querySelector(`thead th[data-iso="${iso}"]`);
-    const nameTh2 = wrap.querySelector('thead th.name');
-    if (th2 && nameTh2) {
-      const want = wrap.getBoundingClientRect().left + nameTh2.offsetWidth;
+    const th2 = dc.querySelector(`thead th[data-iso="${iso}"]`);
+    if (th2) {
+      const want = dc.getBoundingClientRect().left;
       const delta = Math.round(th2.getBoundingClientRect().left - pinShiftPx - want);
-      if (delta !== 0) wrap.scrollLeft = Math.max(0, wrap.scrollLeft + delta);
+      if (delta !== 0) {
+        ds.scrollLeft = Math.max(0, ds.scrollLeft + delta);
+        dc.scrollLeft = ds.scrollLeft;
+      }
     }
     updatePinHold();
   });
 }
 /* 固定列の保持：stickyが効かない環境（iPhone等）では、ずれを測ってtransformで補正する */
 let pinNaturalX = 0;
-let pinNameW = 0;
 let pinShiftPx = 0;
 function updatePinHold() {
-  const wrap = document.getElementById('gridWrap');
-  if (!wrap) return;
-  const table = wrap.querySelector('table');
-  if (!table) return;
+  const ds = document.getElementById('dateScroll');
+  const dc = document.getElementById('dateHeadClip');
+  if (!ds || !dc) return;
+  const bodyTable = ds.querySelector('table');
+  const headTable = dc.querySelector('table');
   let shift = 0;
   if (pinnedDateIso && pinNaturalX) {
-    const need = wrap.scrollLeft + pinNameW - pinNaturalX;
+    const need = ds.scrollLeft - pinNaturalX;
     if (need > 0) {
-      const th = table.querySelector('thead th.pinned');
+      const th = dc.querySelector('thead th.pinned');
       if (th) {
-        const wrapLeft = wrap.getBoundingClientRect().left;
+        const paneLeft = dc.getBoundingClientRect().left;
         const unshifted = th.getBoundingClientRect().left - pinShiftPx;
-        if (unshifted > wrapLeft + pinNameW + 1) shift = Math.round(need);
+        if (unshifted > paneLeft + 1) shift = Math.round(need);
       } else {
         shift = Math.round(need);
       }
     }
   }
   pinShiftPx = shift;
-  table.style.setProperty('--pin-shift', shift + 'px');
+  [bodyTable, headTable].forEach(t => { if (t) t.style.setProperty('--pin-shift', shift + 'px'); });
 }
 function propKey(district, property) { return district + '||' + property; }
 function registeredOrder(district, property) {
@@ -513,16 +537,24 @@ document.getElementById('districtPickerClear').addEventListener('click', () => {
 document.getElementById('districtPickerClose').addEventListener('click', () => { districtPicker.hidden = true; });
 districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
 
-function buildTable(entries, days, withDates, editable, districtCount) {
-  const table = document.createElement('table');
-  const thead = document.createElement('thead');
-  const htr = document.createElement('tr');
+function buildTables(entries, days, withDates, editable, districtCount) {
+  const leftHeadTable = document.createElement('table');
+  const dateHeadTable = document.createElement('table');
+  dateHeadTable.className = 'date-table';
+  const leftBodyTable = document.createElement('table');
+  const dateBodyTable = document.createElement('table');
+  dateBodyTable.className = 'date-table';
+  const leftHeadTr = document.createElement('tr');
   [['収集番号', 'num fixed'], ['地区名', 'district fixed'], ['収集番号', 'order fixed'], ['物件名', 'name fixed']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
-    htr.appendChild(th);
+    leftHeadTr.appendChild(th);
   });
+  const leftThead = document.createElement('thead');
+  leftThead.appendChild(leftHeadTr);
+  leftHeadTable.appendChild(leftThead);
+  const dateHeadTr = document.createElement('tr');
   days.forEach(d => {
     const th = document.createElement('th');
     if (withDates) {
@@ -530,21 +562,24 @@ function buildTable(entries, days, withDates, editable, districtCount) {
       const label = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
       th.textContent = label;
       th.dataset.iso = iso;
-      th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '') + (pinnedDateIso && iso < pinnedDateIso ? ' pin-hidden' : '');
+      th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '');
       th.title = 'タップで固定／解除';
       th.addEventListener('click', () => togglePin(iso, label));
     }
-    htr.appendChild(th);
+    dateHeadTr.appendChild(th);
   });
-  thead.appendChild(htr);
-  table.appendChild(thead);
-  const tbody = document.createElement('tbody');
+  const dateThead = document.createElement('thead');
+  dateThead.appendChild(dateHeadTr);
+  dateHeadTable.appendChild(dateThead);
+  const leftTbody = document.createElement('tbody');
+  const dateTbody = document.createElement('tbody');
   entries.forEach((e, i) => {
     const tr = document.createElement('tr');
+    const dateTr = document.createElement('tr');
     const prev = entries[i - 1];
     const next = entries[i + 1];
-    if (!prev || prev.district !== e.district) tr.classList.add('district-first');
-    if (!next || next.district !== e.district) tr.classList.add('district-last');
+    if (!prev || prev.district !== e.district) { tr.classList.add('district-first'); dateTr.classList.add('district-first'); }
+    if (!next || next.district !== e.district) { tr.classList.add('district-last'); dateTr.classList.add('district-last'); }
 
     const tdNum = document.createElement('td');
     tdNum.className = 'num';
@@ -614,7 +649,7 @@ function buildTable(entries, days, withDates, editable, districtCount) {
       const td = document.createElement('td');
       if (withDates) {
         const kind = dayKind(isoOf(d), e.last, e.start);
-        td.className = 'day' + (kind ? ' ' + kind : '') + (isoOf(d) === pinnedDateIso ? ' pinned' : '') + (pinnedDateIso && isoOf(d) < pinnedDateIso ? ' pin-hidden' : '');
+        td.className = 'day' + (kind ? ' ' + kind : '') + (isoOf(d) === pinnedDateIso ? ' pinned' : '');
         if (kind === 'last') td.textContent = '最終';
         else if (kind === 'start') td.textContent = '開始';
         else if (kind === 'off') td.textContent = '-';
@@ -627,40 +662,45 @@ function buildTable(entries, days, withDates, editable, districtCount) {
           }
         }
       }
-      tr.appendChild(td);
+      dateTr.appendChild(td);
     });
-    tbody.appendChild(tr);
+    leftTbody.appendChild(tr);
+    dateTbody.appendChild(dateTr);
   });
-  table.appendChild(tbody);
-  return table;
+  leftBodyTable.appendChild(leftTbody);
+  dateBodyTable.appendChild(dateTbody);
+  return { leftHeadTable, dateHeadTable, leftBodyTable, dateBodyTable };
 }
 
 function render() {
-  const wrap = document.getElementById('gridWrap');
   const status = document.getElementById('status');
-  if (!headers.length) { wrap.innerHTML = '<div class="empty">読み込み中…</div>'; return; }
+  const leftHeadClip = document.getElementById('leftHeadClip');
+  const dateHeadClip = document.getElementById('dateHeadClip');
+  const leftScroll = document.getElementById('leftScroll');
+  const dateScroll = document.getElementById('dateScroll');
+  const bodyScroll = document.getElementById('bodyScroll');
+  if (!headers.length) { leftHeadClip.innerHTML = '<div class="empty">読み込み中…</div>'; return; }
   const { entries, districts } = buildEntries();
   const withDates = entries.filter(e => e.last || e.start).length;
   status.textContent = `全${entries.length}件（日付入力済み ${withDates}件）`;
-  const prevScrollLeft = wrap.scrollLeft;
-  const prevScrollTop = wrap.scrollTop;
-  wrap.innerHTML = '';
-  if (!entries.length) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
+  const prevDateLeft = dateScroll.scrollLeft;
+  const prevLeftLeft = leftScroll.scrollLeft;
+  const prevBodyTop = bodyScroll.scrollTop;
+  leftHeadClip.innerHTML = '';
+  dateHeadClip.innerHTML = '';
+  leftScroll.innerHTML = '';
+  dateScroll.innerHTML = '';
+  if (!entries.length) { leftScroll.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
   const days = periodDays();
-  const table = buildTable(entries, days, true, true, districts.length);
-  wrap.appendChild(table);
+  const { leftHeadTable, dateHeadTable, leftBodyTable, dateBodyTable } = buildTables(entries, days, true, true, districts.length);
+  leftHeadClip.appendChild(leftHeadTable);
+  dateHeadClip.appendChild(dateHeadTable);
+  leftScroll.appendChild(leftBodyTable);
+  dateScroll.appendChild(dateBodyTable);
   pinShiftPx = 0;
   pinNaturalX = 0;
-  pinNameW = 0;
   if (pinnedDateIso) {
-    const nameTh = table.querySelector('thead th.name');
-    if (nameTh) {
-      const w = nameTh.offsetWidth;
-      pinNameW = w;
-      table.style.setProperty('--pin-left', w + 'px');
-      table.querySelectorAll('.pinned').forEach(el => { el.style.left = w + 'px'; });
-    }
-    const pinTh = table.querySelector('thead th.pinned');
+    const pinTh = dateHeadTable.querySelector('thead th.pinned');
     if (pinTh && pinTh.parentElement) {
       let x = 0;
       for (const cell of pinTh.parentElement.children) {
@@ -670,9 +710,11 @@ function render() {
       pinNaturalX = x;
     }
   }
-  wrap.scrollLeft = prevScrollLeft;
-  wrap.scrollTop = prevScrollTop;
-  wrap.classList.toggle('pin-locked', !!pinnedDateIso);
+  dateScroll.scrollLeft = prevDateLeft;
+  dateHeadClip.scrollLeft = prevDateLeft;
+  leftScroll.scrollLeft = prevLeftLeft;
+  leftHeadClip.scrollLeft = prevLeftLeft;
+  bodyScroll.scrollTop = prevBodyTop;
   updatePinHold();
 }
 
@@ -680,9 +722,19 @@ function render() {
 window.addEventListener('focus', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
+/* 物件名から左と日付表でスクロールを分ける。見出しと本体の横スクロールだけを同期する */
+function linkScroll(a, b) {
+  if (!a || !b) return;
+  a.addEventListener('scroll', () => { if (b.scrollLeft !== a.scrollLeft) b.scrollLeft = a.scrollLeft; });
+}
+linkScroll(document.getElementById('leftScroll'), document.getElementById('leftHeadClip'));
+linkScroll(document.getElementById('leftHeadClip'), document.getElementById('leftScroll'));
+linkScroll(document.getElementById('dateScroll'), document.getElementById('dateHeadClip'));
+linkScroll(document.getElementById('dateHeadClip'), document.getElementById('dateScroll'));
+
 /* スクロール中も固定列の保持を補正する */
 let pinScrollTick = false;
-document.getElementById('gridWrap').addEventListener('scroll', () => {
+document.getElementById('dateScroll').addEventListener('scroll', () => {
   if (pinScrollTick) return;
   pinScrollTick = true;
   requestAnimationFrame(() => { pinScrollTick = false; updatePinHold(); });
@@ -691,13 +743,35 @@ document.getElementById('gridWrap').addEventListener('scroll', () => {
 /* ===== スクショ・共有 ===== */
 let shotBlob = null;
 async function makeShot() {
-  const wrap = document.getElementById('gridWrap');
-  if (!wrap.querySelector('table')) { toast('表がまだ表示されていません'); return null; }
+  const leftHead = document.querySelector('#leftHeadClip table');
+  const dateHead = document.querySelector('#dateHeadClip table');
+  const leftBody = document.querySelector('#leftScroll table');
+  const dateBody = document.querySelector('#dateScroll table');
+  if (!leftHead || !dateHead || !leftBody || !dateBody) { toast('表がまだ表示されていません'); return null; }
   if (typeof html2canvas !== 'function') { toast('スクショ機能を読み込めませんでした'); return null; }
+  const table = document.createElement('table');
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  leftHead.querySelectorAll('thead th').forEach(th => htr.appendChild(th.cloneNode(true)));
+  dateHead.querySelectorAll('thead th').forEach(th => htr.appendChild(th.cloneNode(true)));
+  thead.appendChild(htr);
+  table.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  const lrows = leftBody.querySelectorAll('tbody tr');
+  const drows = dateBody.querySelectorAll('tbody tr');
+  lrows.forEach((ltr, i) => {
+    const tr = document.createElement('tr');
+    tr.className = ltr.className;
+    ltr.querySelectorAll('td').forEach(td => tr.appendChild(td.cloneNode(true)));
+    const dtr = drows[i];
+    if (dtr) dtr.querySelectorAll('td').forEach(td => tr.appendChild(td.cloneNode(true)));
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
   const holder = document.createElement('div');
   holder.className = 'for-shot';
   holder.style.cssText = 'position:fixed; left:-99999px; top:0; background:#fff; padding:8px; width:max-content;';
-  wrap.querySelectorAll('table').forEach(t => holder.appendChild(t.cloneNode(true)));
+  holder.appendChild(table);
   document.body.appendChild(holder);
   try {
     const canvas = await html2canvas(holder, { scale: 2, backgroundColor: '#ffffff' });
