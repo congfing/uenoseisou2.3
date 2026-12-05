@@ -31,7 +31,8 @@
   #splitWrap th.district, #splitWrap td.district { width:76px; }
   #splitWrap th.order, #splitWrap td.order { width:124px; }
   #splitWrap th.name, #splitWrap td.name { width:220px; min-width:220px; max-width:220px; }
-  #splitWrap th.day-head, #splitWrap td.day { width:120px; }
+  #splitWrap th.day-head, #splitWrap td.day { width:72px; }
+  #splitWrap th.day-head { font-size:12px; }
   #splitWrap .date-table th:first-child, #splitWrap .date-table td:first-child { border-left:none; }
   #splitWrap td.district { overflow:hidden; }
   #splitWrap .order-input { width:44px; padding:1px 4px; height:22px; }
@@ -544,6 +545,20 @@ function buildTables(entries, days, withDates, editable, districtCount) {
   const leftBodyTable = document.createElement('table');
   const dateBodyTable = document.createElement('table');
   dateBodyTable.className = 'date-table';
+  function addCols(table, widths) {
+    const cg = document.createElement('colgroup');
+    widths.forEach(w => {
+      const c = document.createElement('col');
+      c.style.width = w + 'px';
+      cg.appendChild(c);
+    });
+    table.appendChild(cg);
+    table.style.width = widths.reduce((a, b) => a + b, 0) + 'px';
+  }
+  addCols(leftHeadTable, [56, 76, 124, 220]);
+  addCols(leftBodyTable, [56, 76, 124, 220]);
+  addCols(dateHeadTable, days.map(() => 72));
+  addCols(dateBodyTable, days.map(() => 72));
   const leftHeadTr = document.createElement('tr');
   [['収集番号', 'num fixed'], ['地区名', 'district fixed'], ['収集番号', 'order fixed'], ['物件名', 'name fixed']].forEach(([label, cls]) => {
     const th = document.createElement('th');
@@ -559,7 +574,7 @@ function buildTables(entries, days, withDates, editable, districtCount) {
     const th = document.createElement('th');
     if (withDates) {
       const iso = isoOf(d);
-      const label = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
+      const label = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
       th.textContent = label;
       th.dataset.iso = iso;
       th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '');
