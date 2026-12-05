@@ -158,10 +158,22 @@ function saveOrders() {
 let pinnedDateIso = '';
 try { pinnedDateIso = localStorage.getItem(PIN_KEY) || ''; } catch (e) {}
 function togglePin(iso, label) {
-  pinnedDateIso = pinnedDateIso === iso ? '' : iso;
+  const wasPinned = pinnedDateIso === iso;
+  pinnedDateIso = wasPinned ? '' : iso;
   try { localStorage.setItem(PIN_KEY, pinnedDateIso); } catch (e) {}
   render();
+  if (!wasPinned) slideToPinned(iso);
   toast(pinnedDateIso ? `${label}を固定しました` : '固定を解除しました');
+}
+/* 日付をタップしたら、その列が物件名の右（左端）に来るよう表自体をスライドさせる */
+function slideToPinned(iso) {
+  const wrap = document.getElementById('gridWrap');
+  if (!wrap) return;
+  const th = wrap.querySelector(`thead th[data-iso="${iso}"]`);
+  const nameTh = wrap.querySelector('thead th.name-head');
+  if (!th || !nameTh) return;
+  const target = wrap.scrollLeft + (th.getBoundingClientRect().left - wrap.getBoundingClientRect().left) - nameTh.offsetWidth;
+  wrap.scrollTo({ left: Math.max(0, target), behavior: 'smooth' });
 }
 function propKey(district, property) { return district + '||' + property; }
 function registeredOrder(district, property) {
