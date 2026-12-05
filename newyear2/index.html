@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年末年始予定表-2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin:0; padding:0; background:#fff; color:#111; font-family: sans-serif; }
+  header { display:flex; align-items:center; gap:8px; padding:10px; border-bottom:1px solid #999; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:18px; }
+  header button { padding:6px 12px; cursor:pointer; font-size:14px; }
+  header .spacer { flex:1; }
+  #opPanel { padding:8px 10px; border-bottom:1px solid #ccc; }
+  #opPanel[hidden] { display:none; }
+  .ctl-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .ctl-row:last-child { margin-bottom:0; }
+  .ctl-label { font-weight:700; font-size:14px; }
+  .ctl-row input[type="date"] { font-size:14px; padding:4px; }
+  .ctl-row select { font-size:14px; padding:5px; }
+  .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
+  #status { font-size:13px; color:#333; }
+  #tableWrap { border:1px solid #888; background:#fff; height:calc(100vh - 120px); overflow:auto; -webkit-overflow-scrolling:touch; }
+  button { border:1px solid #555; background:#fff; border-radius:0; color:#111; }
+  table { border-collapse:separate; border-spacing:0; white-space:nowrap; background:#fff; table-layout:fixed; }
+  th, td { border-right:1px solid #999; border-bottom:1px solid #999; padding:4px 6px; font-size:13px; background:#fff; overflow:hidden; }
+  th:first-child, td:first-child { border-left:1px solid #999; }
+  thead th { position:sticky; top:0; z-index:5; text-align:center; border-top:1px solid #999; border-bottom:1px solid #888; height:32px; }
+  thead th.sun { color:#d00; }
+  thead th.day-head { cursor:pointer; font-size:12px; }
+  td { height:40px; }
+  td.num, th.num { text-align:center; }
+  td.num { font-weight:700; cursor:pointer; }
+  td.order { }
+  .order-editor { display:flex; gap:4px; align-items:center; }
+  .order-input { width:44px; padding:1px 4px; height:22px; font-size:14px; }
+  .order-input[data-registered="true"] { background:#d9d9d9; }
+  .order-change { padding:1px 5px; font-size:12px; height:22px; cursor:pointer; }
+  .order-change.registered { color:#c62828; }
+  td.name .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  td.day { text-align:center; }
+  td.day.staff { color:#888; font-size:11px; }
+  td.day.off.staff { color:#555; }
+  td.off { background:#e0e0e0 !important; }
+  td.last { background:#ffd966 !important; font-weight:700; text-align:center; }
+  td.start { background:#b6d7a8 !important; font-weight:700; text-align:center; }
+  td.picked { background:#cfe6fb !important; font-weight:700; text-align:center; }
+  tr.district-first td { border-top:1px solid #888; }
+  .empty { padding:16px; font-size:14px; }
+  .for-shot th, .for-shot td { position:static !important; }
+  #districtPicker, #dayPicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker .nums { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-bottom:10px; }
+  #districtPicker .nums button { padding:9px 0; font-size:15px; cursor:pointer; }
+  #districtPicker .nums button.current { background:#1a6eb5; color:#fff; }
+  .picker-row { display:flex; gap:8px; margin-top:10px; }
+  .picker-row button { flex:1; padding:8px 0; cursor:pointer; }
+  #dayPickerList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
+  #dayPickerList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
+  #dayPickerList label:last-child { border-bottom:none; }
+  #dayPickerList input[type="checkbox"] { width:20px; height:20px; flex:none; }
+  #dayPickerList .pick-meta { color:#666; font-size:11px; }
+  #dayPickerCount { font-size:13px; color:#333; margin-top:8px; }
+  #shotPreview { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.6); display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; }
+  #shotPreview[hidden] { display:none; }
+  #shotPreview img { max-width:100%; max-height:calc(100vh - 90px); background:#fff; }
+  #shotPreview .row { display:flex; gap:8px; }
+  #shotPreview button { padding:8px 16px; cursor:pointer; font-size:14px; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 16px; border-radius:4px; font-size:14px; z-index:6000; }
+  #toast[hidden] { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>年末年始予定表-2</h1>
+  <span class="spacer"></span>
+  <button type="button" id="panelToggle">操作画面を閉じる</button>
+  <button type="button" id="closeBtn">閉じる</button>
+  <button type="button" id="shotBtn">スクショ</button>
+</header>
+
+<div id="opPanel">
+  <div class="ctl-row">
+    <span class="ctl-label">期間設定</span>
+    <input type="date" id="periodStart">
+    <span>~</span>
+    <input type="date" id="periodEnd">
+    <button type="button" class="act" id="saveBtn">保存</button>
+    <span class="ctl-label">日付選択</span>
+    <select id="dateSelect"></select>
+    <button type="button" class="act" id="dateClearBtn">選択解除</button>
+  </div>
+  <div class="ctl-row">
+    <button type="button" class="act" id="shareBtn">共有</button>
+    <button type="button" class="act" id="mailBtn">メール送信</button>
+    <span id="status"></span>
+  </div>
+</div>
+
+<div id="tableWrap"><div class="empty">読み込み中…</div></div>
+
+<div id="districtPicker" hidden>
+  <div class="box">
+    <h3 id="districtPickerTitle">地区の順番</h3>
+    <div class="nums" id="districtPickerNums"></div>
+    <div class="picker-row">
+      <button type="button" id="districtPickerClear">クリア</button>
+      <button type="button" id="districtPickerClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="dayPicker" hidden>
+  <div class="box">
+    <h3 id="dayPickerTitle">収集物件の選択</h3>
+    <div id="dayPickerList"></div>
+    <div id="dayPickerCount"></div>
+    <div class="picker-row">
+      <button type="button" id="dayPickerAll">全て選択</button>
+      <button type="button" id="dayPickerNone">全て解除</button>
+      <button type="button" id="dayPickerClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="shotPreview" hidden>
+  <div class="row">
+    <button type="button" id="shotShareBtn">共有する</button>
+    <button type="button" id="shotSaveBtn">画像を保存</button>
+    <button type="button" id="shotCloseBtn">閉じる</button>
+  </div>
+  <img id="shotImg" alt="年末年始予定表-2の画像">
+</div>
+<div id="toast" hidden></div>
+
+<script>
+const RAW_URL = 'https://raw.githubusercontent.com/congfing/uenoseisou2.3/main/' + encodeURIComponent('許可物件表_Git.xlsx');
+const WD = ['日', '月', '火', '水', '木', '金', '土'];
+const PERIOD_KEY = 'newyear_period_v1';
+const PANEL_KEY = 'newyear2_panel_closed';
+const ORDERS_KEY = 'newyear_orders_v1';
+const PICKS_KEY = 'newyear2_picks_v1';
+const SELDATE_KEY = 'newyear2_selected_date_v1';
+const MAIL_TO = 'annsyuu38@gmail.com,yuno.uejma@gmail.com,kankyoubu.itaku@gmail.com';
+
+function normParen(s) { return String(s || '').replace(/（/g, '(').replace(/）/g, ')'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  setTimeout(() => { t.hidden = true; }, 2200);
+}
+function colviewState() {
+  try {
+    const map = JSON.parse(localStorage.getItem('keiryou_colview_state_by_sheet') || '{}');
+    if (map['許可物件表_Git.xlsx::物件表']) return map['許可物件表_Git.xlsx::物件表'];
+    const legacy = JSON.parse(localStorage.getItem('keiryou_colview_state') || 'null');
+    if (legacy && legacy.filename === '許可物件表_Git.xlsx') return legacy;
+  } catch (e) {}
+  return null;
+}
+
+/* ===== 番号の設定（地区の順番・地区内の収集順。年始年始収集予定と共通） ===== */
+let nyOrders = { district: {}, property: {} };
+try {
+  const saved = JSON.parse(localStorage.getItem(ORDERS_KEY) || 'null');
+  if (saved && typeof saved === 'object') {
+    nyOrders = { district: saved.district || {}, property: saved.property || {} };
+  }
+} catch (e) {}
+function saveOrders() {
+  try { localStorage.setItem(ORDERS_KEY, JSON.stringify(nyOrders)); } catch (e) {}
+}
+function propKey(district, property) { return district + '||' + property; }
+function registeredOrder(district, property) {
+  const v = parseInt(nyOrders.property[propKey(district, property)], 10);
+  return Number.isNaN(v) || v < 1 ? null : v;
+}
+function nextOrderInDistrict(district, entries) {
+  let max = 0;
+  entries.forEach(e => {
+    if (e.district !== district) return;
+    const o = registeredOrder(e.district, e.property);
+    if (o !== null) max = Math.max(max, o);
+  });
+  return max + 1;
+}
+/* 担当者・曜日選択と同じ「挿入」方式：旧番号を詰めてから、指定位置へ入れる */
+function insertPropertyOrder(district, property, requested, entries) {
+  const key = propKey(district, property);
+  const old = registeredOrder(district, property);
+  delete nyOrders.property[key];
+  if (old !== null) {
+    entries.forEach(e => {
+      if (e.district !== district) return;
+      const k = propKey(e.district, e.property);
+      const o = registeredOrder(e.district, e.property);
+      if (o !== null && o > old) nyOrders.property[k] = o - 1;
+    });
+  }
+  entries.forEach(e => {
+    if (e.district !== district) return;
+    const k = propKey(e.district, e.property);
+    const o = registeredOrder(e.district, e.property);
+    if (o !== null && o >= requested) nyOrders.property[k] = o + 1;
+  });
+  nyOrders.property[key] = requested;
+  saveOrders();
+}
+
+/* ===== その日の収集物件（チェックボックスの選択） ===== */
+let nyPicks = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(PICKS_KEY) || 'null');
+  if (saved && typeof saved === 'object') nyPicks = saved;
+} catch (e) {}
+function savePicks() {
+  try { localStorage.setItem(PICKS_KEY, JSON.stringify(nyPicks)); } catch (e) {}
+}
+/* 未設定の日は、その曜日が通常の収集曜日の物件を初期値にする */
+function effectivePicks(iso, entries) {
+  if (Array.isArray(nyPicks[iso])) return new Set(nyPicks[iso]);
+  const d = parseIsoDate(iso);
+  const wd = d ? d.getDay() : 0;
+  const set = new Set();
+  if (wd >= 1 && wd <= 6) {
+    entries.forEach(e => {
+      if (e.staffByWeekday[wd]) set.add(propKey(e.district, e.property));
+    });
+  }
+  return set;
+}
+function setPicks(iso, set) {
+  nyPicks[iso] = [...set];
+  savePicks();
+}
+
+/* ===== 表示する日付の選択（1日だけ表示） ===== */
+let selectedDateIso = '';
+try { selectedDateIso = localStorage.getItem(SELDATE_KEY) || ''; } catch (e) {}
+function setSelectedDate(iso) {
+  selectedDateIso = iso || '';
+  try { localStorage.setItem(SELDATE_KEY, selectedDateIso); } catch (e) {}
+}
+
+/* ===== 期間設定 ===== */
+let period = { start: '2026-12-19', end: '2027-01-08' };
+try {
+  const saved = JSON.parse(localStorage.getItem(PERIOD_KEY) || 'null');
+  if (saved && saved.start && saved.end) period = { start: saved.start, end: saved.end };
+  else {
+    const st = colviewState();
+    if (st && st.newYearPeriod && st.newYearPeriod.start) period = { start: st.newYearPeriod.start, end: st.newYearPeriod.end };
+  }
+} catch (e) {}
+
+const periodStart = document.getElementById('periodStart');
+const periodEnd = document.getElementById('periodEnd');
+periodStart.value = period.start;
+periodEnd.value = period.end;
+function savePeriod(showMsg) {
+  period = { start: periodStart.value || '2026-12-19', end: periodEnd.value || '2027-01-08' };
+  try { localStorage.setItem(PERIOD_KEY, JSON.stringify(period)); } catch (e) {}
+  if (showMsg) toast('保存しました');
+}
+[periodStart, periodEnd].forEach(input => input.addEventListener('change', () => { savePeriod(false); render(); }));
+document.getElementById('saveBtn').addEventListener('click', () => { savePeriod(true); render(); });
+
+/* ===== 操作画面の開閉 ===== */
+const opPanel = document.getElementById('opPanel');
+const panelToggle = document.getElementById('panelToggle');
+function applyPanelState() {
+  const closed = localStorage.getItem(PANEL_KEY) === '1';
+  opPanel.hidden = closed;
+  panelToggle.textContent = closed ? '操作画面を開く' : '操作画面を閉じる';
+}
+panelToggle.addEventListener('click', () => {
+  const closed = localStorage.getItem(PANEL_KEY) === '1';
+  try { localStorage.setItem(PANEL_KEY, closed ? '0' : '1'); } catch (e) {}
+  applyPanelState();
+});
+applyPanelState();
+
+document.getElementById('closeBtn').addEventListener('click', () => {
+  try { window.parent.postMessage({ type: 'closeSoftware' }, '*'); } catch (e) {}
+});
+
+/* ===== 日付選択 ===== */
+const dateSelect = document.getElementById('dateSelect');
+dateSelect.addEventListener('change', () => {
+  setSelectedDate(dateSelect.value);
+  render();
+});
+document.getElementById('dateClearBtn').addEventListener('click', () => {
+  setSelectedDate('');
+  render();
+  toast('全ての日付を表示します');
+});
+function refreshDateSelect(days) {
+  const isos = days.map(d => isoOf(d));
+  if (selectedDateIso && !isos.includes(selectedDateIso)) setSelectedDate('');
+  dateSelect.innerHTML = '';
+  const all = document.createElement('option');
+  all.value = '';
+  all.textContent = '全ての日付';
+  dateSelect.appendChild(all);
+  days.forEach(d => {
+    const o = document.createElement('option');
+    o.value = isoOf(d);
+    o.textContent = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+    dateSelect.appendChild(o);
+  });
+  dateSelect.value = selectedDateIso;
+}
+
+/* ===== 物件表データ（全物件） ===== */
+let headers = [];
+let dataRows = [];
+async function loadData() {
+  const status = document.getElementById('status');
+  status.textContent = '物件表を読み込み中…';
+  try {
+    const res = await fetch(RAW_URL + '?ts=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const ws = wb.Sheets['物件表'] || wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    headers = rows[0] || [];
+    dataRows = rows.slice(1);
+    status.textContent = '';
+    render();
+  } catch (e) {
+    status.textContent = '物件表を読み込めませんでした（通信を確認して、開き直してください）';
+  }
+}
+
+function parseIsoDate(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || ''));
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+function isoOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function fmtDate(iso) {
+  const d = parseIsoDate(iso);
+  return d ? `${d.getMonth() + 1}/${d.getDate()}（${WD[d.getDay()]}）` : '';
+}
+function isRedDay(d) {
+  return d.getDay() === 0 || (d.getMonth() === 0 && d.getDate() <= 3);
+}
+function dayKind(iso, last, start) {
+  if (last && iso === last) return 'last';
+  if (start && iso === start) return 'start';
+  if (last && start && iso > last && iso < start) return 'off';
+  if (last && !start && iso > last) return 'off';
+  if (start && !last && iso < start) return 'off';
+  return '';
+}
+
+function colviewHistory() {
+  try { return JSON.parse(localStorage.getItem('colview_property_change_history_v1') || '[]'); } catch (e) { return []; }
+}
+
+/* 物件表（Colview）の変更に連動させる：編集用物件表の一括適用 → 変更履歴
+   （新規登録・変更・非表示・復元・収集順）の順に、物件表の元データへ重ねる */
+function computeEffectiveRows() {
+  let rows = dataRows.map(r => [...r]);
+  const st = colviewState();
+  if (st && st.editedPropertyTable && Array.isArray(st.editedPropertyTable.rows)
+      && JSON.stringify(st.editedPropertyTable.headers) === JSON.stringify(headers)) {
+    rows = st.editedPropertyTable.rows.map(r => [...r]);
+  }
+  const regCol = headers.findIndex(h => String(h || '').trim() === '登録番号');
+  const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
+  const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
+  const identityOf = (row, summary) => {
+    const reg = regCol >= 0 && row ? String(row[regCol] ?? '').trim() : '';
+    if (reg) return 'id:' + reg;
+    const d = summary && summary.district != null ? String(summary.district).trim()
+      : (districtCol >= 0 && row ? String(row[districtCol] ?? '').trim() : '');
+    const p = summary && summary.property != null ? String(summary.property).trim()
+      : (propertyCol >= 0 && row ? String(row[propertyCol] ?? '').trim() : '');
+    return 'name:' + normParen(d) + '||' + normParen(p);
+  };
+  const items = colviewHistory()
+    .filter(it => it && typeof it === 'object'
+      && (!it.filename || it.filename === '許可物件表_Git.xlsx')
+      && (!it.sheetName || it.sheetName === '物件表'))
+    .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+  items.forEach(it => {
+    if ((it.type === 'register' || it.type === 'update' || it.type === 'restore') && Array.isArray(it.row) && it.row.length) {
+      const key = identityOf(it.row, it.summary);
+      const idx = rows.findIndex(r => identityOf(r) === key);
+      if (idx >= 0) rows[idx] = [...it.row]; else rows.push([...it.row]);
+    } else if (it.type === 'hide' && Array.isArray(it.row)) {
+      const key = identityOf(it.row, it.summary);
+      rows = rows.filter(r => identityOf(r) !== key);
+    } else if (it.type === 'collection_order' && Array.isArray(it.changes)) {
+      it.changes.forEach(ch => {
+        if (!ch || typeof ch.index !== 'number' || ch.index < 0) return;
+        let idx = -1;
+        if (ch.registration && regCol >= 0) {
+          idx = rows.findIndex(r => String(r[regCol] ?? '').trim() === String(ch.registration).trim());
+        }
+        if (idx < 0 && ch.property && propertyCol >= 0) {
+          idx = rows.findIndex(r => normParen(String(r[propertyCol] ?? '').trim()) === normParen(String(ch.property).trim()));
+        }
+        if (idx >= 0) rows[idx][ch.index] = ch.after == null ? '' : String(ch.after);
+      });
+    }
+  });
+  return rows;
+}
+
+/* 全物件：地区の順番でブロックを作り、地区内は登録した収集順で並べる */
+function buildEntries() {
+  const st = colviewState() || {};
+  const datesByProp = {};
+  Object.entries(st.newYearDates || {}).forEach(([k, v]) => {
+    const parts = String(k).split('||');
+    if (parts.length < 4 || !v) return;
+    const key = normParen(parts[2]) + '||' + normParen(parts.slice(3).join('||'));
+    const cur = datesByProp[key] || { last: '', start: '' };
+    if (v.last) cur.last = v.last;
+    if (v.start) cur.start = v.start;
+    datesByProp[key] = cur;
+  });
+  const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
+  const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
+  const weekdayCols = {};
+  ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'].forEach((name, i) => {
+    const idx = headers.findIndex(h => String(h || '').trim() === name);
+    if (idx >= 0) weekdayCols[i + 1] = idx;
+  });
+  function staffPrefix(value) {
+    const token = String(value || '').trim().split(/\s+/)[0] || '';
+    if (!token) return '';
+    const dash = token.indexOf('-');
+    return dash >= 0 ? token.slice(0, dash + 1) : token;
+  }
+  const hiddenNames = new Set();
+  (st.hiddenPropertyRecords || []).forEach(rec => {
+    const row = (rec && rec.row) || [];
+    const d = districtCol >= 0 ? String(row[districtCol] || '').trim() : '';
+    const p = propertyCol >= 0 ? String(row[propertyCol] || '').trim() : '';
+    if (p) hiddenNames.add(normParen(d) + '||' + normParen(p));
+  });
+  const entries = [];
+  computeEffectiveRows().forEach((row, ri) => {
+    const district = districtCol >= 0 ? String(row[districtCol] || '').trim() : '';
+    const property = propertyCol >= 0 ? String(row[propertyCol] || '').trim() : '';
+    if (!property) return;
+    if (hiddenNames.has(normParen(district) + '||' + normParen(property))) return;
+    const d = datesByProp[normParen(district) + '||' + normParen(property)] || {};
+    const staffByWeekday = {};
+    Object.entries(weekdayCols).forEach(([wd, ci]) => {
+      const p = staffPrefix(row[ci]);
+      if (p) staffByWeekday[wd] = p;
+    });
+    entries.push({ district, property, ri, last: d.last || '', start: d.start || '', staffByWeekday });
+  });
+  const appearance = [];
+  entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
+  const decidedCount = appearance.filter(d => {
+    const v = parseInt(nyOrders.district[d], 10);
+    return !Number.isNaN(v) && v >= 1;
+  }).length;
+  entries.forEach(e => {
+    const stored = parseInt(nyOrders.district[e.district], 10);
+    e.districtNo = Number.isNaN(stored) || stored < 1 ? decidedCount + 1 : stored;
+    e.appearanceIdx = appearance.indexOf(e.district);
+    e.order = registeredOrder(e.district, e.property);
+  });
+  entries.sort((a, b) =>
+    (a.districtNo - b.districtNo) ||
+    (a.appearanceIdx - b.appearanceIdx) ||
+    ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
+    (a.ri - b.ri));
+  return { entries, districts: appearance };
+}
+
+function periodDays() {
+  const startD = parseIsoDate(period.start) || new Date(2026, 11, 19);
+  const endD = parseIsoDate(period.end) || new Date(2027, 0, 8);
+  const days = [];
+  const cur = new Date(startD.getTime());
+  while (cur <= endD && days.length < 62) { days.push(new Date(cur.getTime())); cur.setDate(cur.getDate() + 1); }
+  return days;
+}
+
+/* ===== 地区の順番ピッカー ===== */
+const districtPicker = document.getElementById('districtPicker');
+const districtPickerTitle = document.getElementById('districtPickerTitle');
+const districtPickerNums = document.getElementById('districtPickerNums');
+let pickerDistrict = '';
+function openDistrictPicker(district, currentNo, districtCount) {
+  pickerDistrict = district;
+  districtPickerTitle.textContent = `地区の順番（${district}）`;
+  districtPickerNums.innerHTML = '';
+  let maxStored = 0;
+  Object.values(nyOrders.district).forEach(v => { const n = parseInt(v, 10); if (!Number.isNaN(n)) maxStored = Math.max(maxStored, n); });
+  const maxBtn = Math.max(districtCount, maxStored, currentNo);
+  for (let n = 1; n <= maxBtn; n++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = String(n);
+    if (n === currentNo) b.className = 'current';
+    b.addEventListener('click', () => {
+      nyOrders.district[district] = n;
+      saveOrders();
+      districtPicker.hidden = true;
+      render();
+      toast(`${district}の順番を${n}にしました`);
+    });
+    districtPickerNums.appendChild(b);
+  }
+  districtPicker.hidden = false;
+}
+document.getElementById('districtPickerClear').addEventListener('click', () => {
+  delete nyOrders.district[pickerDistrict];
+  saveOrders();
+  districtPicker.hidden = true;
+  render();
+});
+document.getElementById('districtPickerClose').addEventListener('click', () => { districtPicker.hidden = true; });
+districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
+
+/* ===== その日の収集物件ピッカー（チェックボックス） ===== */
+const dayPicker = document.getElementById('dayPicker');
+const dayPickerTitle = document.getElementById('dayPickerTitle');
+const dayPickerList = document.getElementById('dayPickerList');
+const dayPickerCount = document.getElementById('dayPickerCount');
+let dayPickerIso = '';
+let dayPickerEntries = [];
+function openDayPicker(iso, label, entries) {
+  dayPickerIso = iso;
+  dayPickerEntries = entries;
+  dayPickerTitle.textContent = `${label}の収集物件`;
+  const picks = effectivePicks(iso, entries);
+  dayPickerList.innerHTML = '';
+  entries.forEach(e => {
+    const key = propKey(e.district, e.property);
+    const labelEl = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = picks.has(key);
+    cb.addEventListener('change', () => {
+      const cur = effectivePicks(dayPickerIso, dayPickerEntries);
+      if (cb.checked) cur.add(key); else cur.delete(key);
+      setPicks(dayPickerIso, cur);
+      updateDayPickerCount(cur);
+      render();
+    });
+    const meta = document.createElement('span');
+    meta.className = 'pick-meta';
+    meta.textContent = `${e.districtNo}. ${e.district}${e.order !== null ? ' 収集順' + e.order : ''}`;
+    const name = document.createElement('span');
+    name.textContent = e.property;
+    labelEl.append(cb, meta, name);
+    dayPickerList.appendChild(labelEl);
+  });
+  updateDayPickerCount(picks);
+  dayPicker.hidden = false;
+}
+function updateDayPickerCount(set) {
+  dayPickerCount.textContent = `${set.size}件を選択中`;
+}
+document.getElementById('dayPickerAll').addEventListener('click', () => {
+  const set = new Set(dayPickerEntries.map(e => propKey(e.district, e.property)));
+  setPicks(dayPickerIso, set);
+  openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
+  render();
+});
+document.getElementById('dayPickerNone').addEventListener('click', () => {
+  setPicks(dayPickerIso, new Set());
+  openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
+  render();
+});
+document.getElementById('dayPickerClose').addEventListener('click', () => { dayPicker.hidden = true; });
+dayPicker.addEventListener('click', e => { if (e.target === dayPicker) dayPicker.hidden = true; });
+
+/* ===== 表（1枚） ===== */
+function buildTable(entries, days, districtCount) {
+  const table = document.createElement('table');
+  const cg = document.createElement('colgroup');
+  [56, 76, 124, 220].concat(days.map(() => 72)).forEach(w => {
+    const c = document.createElement('col');
+    c.style.width = w + 'px';
+    cg.appendChild(c);
+  });
+  table.appendChild(cg);
+  table.style.width = (476 + days.length * 72) + 'px';
+  const thead = document.createElement('thead');
+  const htr = document.createElement('tr');
+  [['収集順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['物件名', 'name']].forEach(([label, cls]) => {
+    const th = document.createElement('th');
+    th.textContent = label;
+    th.className = cls;
+    htr.appendChild(th);
+  });
+  days.forEach(d => {
+    const iso = isoOf(d);
+    const label = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+    const th = document.createElement('th');
+    th.textContent = label;
+    th.dataset.iso = iso;
+    th.className = 'day-head' + (isRedDay(d) ? ' sun' : '');
+    th.title = 'タップでその日の収集物件を選択';
+    th.addEventListener('click', () => openDayPicker(iso, label, entries));
+    htr.appendChild(th);
+  });
+  thead.appendChild(htr);
+  table.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  entries.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    const prev = entries[i - 1];
+    if (!prev || prev.district !== e.district) tr.classList.add('district-first');
+
+    const tdNum = document.createElement('td');
+    tdNum.className = 'num';
+    tdNum.textContent = String(e.districtNo);
+    tdNum.title = 'タップして地区の順番を変更';
+    tdNum.addEventListener('click', () => openDistrictPicker(e.district, e.districtNo, districtCount));
+    tr.appendChild(tdNum);
+
+    const tdDistrict = document.createElement('td');
+    tdDistrict.className = 'district';
+    tdDistrict.textContent = e.district;
+    tr.appendChild(tdDistrict);
+
+    const tdOrder = document.createElement('td');
+    tdOrder.className = 'order';
+    const editor = document.createElement('div');
+    editor.className = 'order-editor';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.inputMode = 'numeric';
+    input.className = 'order-input';
+    input.setAttribute('aria-label', `${e.property}の収集順`);
+    input.dataset.registered = e.order === null ? 'false' : 'true';
+    input.value = e.order !== null ? e.order : nextOrderInDistrict(e.district, entries);
+    const changeBtn = document.createElement('button');
+    changeBtn.type = 'button';
+    changeBtn.className = 'order-change' + (e.order !== null ? ' registered' : '');
+    changeBtn.textContent = e.order !== null ? '変更済み' : '変更';
+    changeBtn.setAttribute('aria-label', `${e.property}の収集順を変更`);
+    changeBtn.addEventListener('click', () => {
+      const value = parseInt(input.value, 10);
+      if (Number.isNaN(value) || value < 1) {
+        toast('1以上の番号を入力してください');
+        input.focus();
+        return;
+      }
+      insertPropertyOrder(e.district, e.property, value, entries);
+      render();
+      const after = buildEntries().entries;
+      const inDistrict = after.filter(x => x.district === e.district);
+      const pos = inDistrict.findIndex(x => x.property === e.property) + 1;
+      toast(`収集順${value}に登録しました（地区内${pos}番）`);
+    });
+    input.addEventListener('keydown', ev => { if (ev.key === 'Enter') changeBtn.click(); });
+    editor.append(input, changeBtn);
+    tdOrder.appendChild(editor);
+    tr.appendChild(tdOrder);
+
+    const tdName = document.createElement('td');
+    tdName.className = 'name';
+    tdName.title = e.property;
+    const nameText = document.createElement('span');
+    nameText.className = 'name-text';
+    nameText.textContent = e.property;
+    tdName.appendChild(nameText);
+    tr.appendChild(tdName);
+
+    days.forEach(d => {
+      const iso = isoOf(d);
+      const td = document.createElement('td');
+      const kind = dayKind(iso, e.last, e.start);
+      const picked = effectivePicks(iso, entries).has(propKey(e.district, e.property));
+      td.className = 'day';
+      if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
+      else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
+      else if (picked) { td.classList.add('picked'); td.textContent = '✓'; }
+      else if (kind === 'off') { td.classList.add('off'); td.textContent = '-'; }
+      else {
+        const wd = d.getDay();
+        const staff = wd >= 1 && wd <= 6 ? (e.staffByWeekday[wd] || '') : '';
+        if (staff) {
+          td.textContent = staff;
+          td.classList.add('staff');
+        }
+      }
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  return table;
+}
+
+function render() {
+  const status = document.getElementById('status');
+  const wrap = document.getElementById('tableWrap');
+  if (!headers.length) { wrap.innerHTML = '<div class="empty">読み込み中…</div>'; return; }
+  const { entries, districts } = buildEntries();
+  const withDates = entries.filter(e => e.last || e.start).length;
+  const allDays = periodDays();
+  refreshDateSelect(allDays);
+  const days = selectedDateIso ? allDays.filter(d => isoOf(d) === selectedDateIso) : allDays;
+  status.textContent = `全${entries.length}件（日付入力済み ${withDates}件）` + (selectedDateIso ? `／ ${fmtDate(selectedDateIso)}だけ表示中` : '');
+  const prevLeft = wrap.scrollLeft;
+  const prevTop = wrap.scrollTop;
+  wrap.innerHTML = '';
+  if (!entries.length) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
+  wrap.appendChild(buildTable(entries, days, districts.length));
+  wrap.scrollLeft = prevLeft;
+  wrap.scrollTop = prevTop;
+}
+
+/* 物件表で日付が変わったら、戻ってきたときに反映する */
+window.addEventListener('focus', render);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+/* ===== スクショ・共有 ===== */
+let shotBlob = null;
+async function makeShot() {
+  const src = document.querySelector('#tableWrap table');
+  if (!src) { toast('表がまだ表示されていません'); return null; }
+  if (typeof html2canvas !== 'function') { toast('スクショ機能を読み込めませんでした'); return null; }
+  const holder = document.createElement('div');
+  holder.className = 'for-shot';
+  holder.style.cssText = 'position:fixed; left:-99999px; top:0; background:#fff; padding:8px; width:max-content;';
+  holder.appendChild(src.cloneNode(true));
+  document.body.appendChild(holder);
+  try {
+    const canvas = await html2canvas(holder, { scale: 2, backgroundColor: '#ffffff' });
+    return await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+  } catch (e) {
+    return null;
+  } finally {
+    holder.remove();
+  }
+}
+document.getElementById('shotBtn').addEventListener('click', async () => {
+  toast('画像を作成中…');
+  shotBlob = await makeShot();
+  if (!shotBlob) { toast('画像を作成できませんでした'); return; }
+  document.getElementById('shotImg').src = URL.createObjectURL(shotBlob);
+  document.getElementById('shotPreview').hidden = false;
+});
+document.getElementById('shareBtn').addEventListener('click', async () => {
+  shotBlob = shotBlob || await makeShot();
+  if (!shotBlob) { toast('画像を作成できませんでした'); return; }
+  const file = new File([shotBlob], '年末年始予定表-2.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) {}
+  } else if (navigator.share) {
+    try { await navigator.share({ title: '年末年始予定表-2', text: '年末年始予定表-2' }); } catch (e) {}
+  } else {
+    document.getElementById('shotImg').src = URL.createObjectURL(shotBlob);
+    document.getElementById('shotPreview').hidden = false;
+  }
+});
+document.getElementById('shotShareBtn').addEventListener('click', async () => {
+  if (!shotBlob) return;
+  const file = new File([shotBlob], '年末年始予定表-2.png', { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) {}
+  } else {
+    toast('この端末では共有に対応していません。「画像を保存」を使ってください');
+  }
+});
+document.getElementById('shotSaveBtn').addEventListener('click', () => {
+  if (!shotBlob) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(shotBlob);
+  a.download = '年末年始予定表-2.png';
+  a.click();
+});
+document.getElementById('shotCloseBtn').addEventListener('click', () => {
+  document.getElementById('shotPreview').hidden = true;
+});
+
+/* ===== メール送信（日付入力済みの物件＋選択中の日付の収集物件） ===== */
+document.getElementById('mailBtn').addEventListener('click', () => {
+  if (!headers.length) { toast('物件表の読み込み中です'); return; }
+  const { entries } = buildEntries();
+  const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
+  if (selectedDateIso) {
+    const picks = effectivePicks(selectedDateIso, entries);
+    const chosen = entries.filter(e => picks.has(propKey(e.district, e.property)));
+    lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
+    chosen.forEach(e => {
+      lines.push(`${e.districtNo}. ${e.district} ${e.property} 地区内:${e.order !== null ? e.order : '-'}`);
+    });
+    lines.push('');
+  }
+  const dated = entries.filter(e => e.last || e.start);
+  dated.forEach(e => {
+    lines.push(`${e.districtNo}. ${e.district} ${e.property} 地区内:${e.order !== null ? e.order : '-'} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
+  });
+  if (!dated.length && !selectedDateIso) { toast('日付が入力された物件がありません'); return; }
+  const subject = encodeURIComponent('年末年始予定表-2');
+  const body = encodeURIComponent(lines.join('\n'));
+  location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+});
+
+loadData();
+</script>
+</body>
+</html>
