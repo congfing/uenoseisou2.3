@@ -64,7 +64,10 @@
   #dayPickerList label:last-child, #districtFilterList label:last-child { border-bottom:none; }
   #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"] { width:20px; height:20px; flex:none; }
   #dayPickerList .pick-meta, #districtFilterList .pick-meta { color:#666; font-size:11px; }
-  td.district { cursor:pointer; }
+  .sort-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
+  .sort-row .ctl-label { font-size:13px; }
+  .sort-row button { flex:1; padding:7px 0; cursor:pointer; }
+  .sort-row button.current { background:#1a6eb5; color:#fff; }
   #dayPickerCount { font-size:13px; color:#333; margin-top:8px; }
   #shotPreview { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.6); display:flex; flex-direction:column; align-items:center; padding:12px; gap:10px; }
   #shotPreview[hidden] { display:none; }
@@ -131,6 +134,12 @@
 <div id="districtFilter" hidden>
   <div class="box">
     <h3>地区の選択</h3>
+    <div class="sort-row">
+      <span class="ctl-label">並び替え</span>
+      <button type="button" id="dfSortAsc">昇順</button>
+      <button type="button" id="dfSortDesc">降順</button>
+      <button type="button" id="dfSortNone">通常</button>
+    </div>
     <div id="districtFilterList"></div>
     <div class="picker-row">
       <button type="button" id="districtFilterAll">全て選択</button>
@@ -317,6 +326,9 @@ const districtFilterList = document.getElementById('districtFilterList');
 let districtFilterEntries = [];
 function openDistrictFilter(entries) {
   districtFilterEntries = entries;
+  document.getElementById('dfSortAsc').className = districtSortMode === 1 ? 'current' : '';
+  document.getElementById('dfSortDesc').className = districtSortMode === 2 ? 'current' : '';
+  document.getElementById('dfSortNone').className = districtSortMode === 0 ? 'current' : '';
   districtFilterList.innerHTML = '';
   const order = [];
   const counts = new Map();
@@ -357,6 +369,15 @@ document.getElementById('districtFilterNone').addEventListener('click', () => {
   render();
 });
 document.getElementById('districtFilterClose').addEventListener('click', () => { districtFilterEl.hidden = true; });
+function applyDistrictSort(mode) {
+  districtSortMode = mode;
+  districtFilterEl.hidden = true;
+  render();
+  toast(mode === 1 ? '地区名の昇順で表示します' : mode === 2 ? '地区名の降順で表示します' : '通常の順番に戻しました');
+}
+document.getElementById('dfSortAsc').addEventListener('click', () => applyDistrictSort(1));
+document.getElementById('dfSortDesc').addEventListener('click', () => applyDistrictSort(2));
+document.getElementById('dfSortNone').addEventListener('click', () => applyDistrictSort(0));
 districtFilterEl.addEventListener('click', e => { if (e.target === districtFilterEl) districtFilterEl.hidden = true; });
 
 /* ===== 表示する日付の選択（1日だけ表示） ===== */
@@ -727,13 +748,9 @@ function buildTable(entries, days, districtCount, allEntries) {
     if (cls === 'district') {
       if (districtSortMode === 1) th.textContent = '地区名 ▲';
       if (districtSortMode === 2) th.textContent = '地区名 ▼';
-      th.title = 'タップで地区名ソート（昇順→降順→通常）';
+      th.title = 'タップで地区の選択・並び替え';
       th.style.cursor = 'pointer';
-      th.addEventListener('click', () => {
-        districtSortMode = (districtSortMode + 1) % 3;
-        render();
-        toast(districtSortMode === 1 ? '地区名の昇順で表示します' : districtSortMode === 2 ? '地区名の降順で表示します' : '通常の順番に戻しました');
-      });
+      th.addEventListener('click', () => openDistrictFilter(allEntries));
     }
     htr.appendChild(th);
   });
@@ -767,8 +784,6 @@ function buildTable(entries, days, districtCount, allEntries) {
     const tdDistrict = document.createElement('td');
     tdDistrict.className = 'district';
     tdDistrict.textContent = e.district;
-    tdDistrict.title = 'タップで地区を選択して絞り込み';
-    tdDistrict.addEventListener('click', () => openDistrictFilter(allEntries));
     tr.appendChild(tdDistrict);
 
     const tdOrder = document.createElement('td');
