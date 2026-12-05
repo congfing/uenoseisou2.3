@@ -34,18 +34,14 @@
   td { height:40px; }
   td.num, th.num { text-align:center; }
   td.num { font-weight:700; cursor:pointer; }
-  td.order { }
-  .order-editor { display:flex; gap:4px; align-items:center; }
-  .order-input { width:44px; padding:1px 4px; height:22px; font-size:14px; }
-  .order-input[data-registered="true"] { background:#d9d9d9; }
-  .order-change { padding:1px 5px; font-size:12px; height:22px; cursor:pointer; }
-  .order-change.registered { color:#c62828; }
+  td.order { text-align:center; }
+  .order-btn { min-width:40px; padding:3px 8px; font-size:15px; cursor:pointer; }
+  .order-btn.decided { background:#cfe6fb; font-weight:700; }
   td.name .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   td.keiryo { text-align:center; }
   .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; }
   table.fit th, table.fit td { padding:4px 3px; }
-  table.fit .order-input { width:32px; }
-  table.fit .order-change { padding:1px 3px; font-size:11px; }
+  table.fit .order-btn { min-width:34px; padding:2px 5px; font-size:14px; }
   table.fit .keiryo-btn { padding:2px 3px; font-size:11px; }
   table.fit td.name .name-text { font-size:12px; }
   td.day { text-align:center; }
@@ -58,10 +54,10 @@
   tr.district-first td { border-top:1px solid #888; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #nameDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #orderDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #orderDialog[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #orderDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #orderDialog h3 { margin:0 0 10px; font-size:15px; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
   td.name { cursor:pointer; }
@@ -160,6 +156,17 @@
   </div>
 </div>
 
+<div id="orderDialog" hidden>
+  <div class="box">
+    <h3>収集順を外す</h3>
+    <div id="orderDialogText"></div>
+    <div class="picker-row">
+      <button type="button" id="orderClearBtn">外す</button>
+      <button type="button" id="orderCancelBtn">キャンセル</button>
+    </div>
+  </div>
+</div>
+
 <div id="nameDialog" hidden>
   <div class="box">
     <h3>物件名</h3>
@@ -238,18 +245,23 @@ function globalOrderOf(e) {
   const v = parseInt(nyGlobalOrders[propKey(e.district, e.property)], 10);
   return Number.isNaN(v) || v < 1 ? null : v;
 }
-/* 全体順が付いているときはその順序を土台に、まだのときは表示順を取り込んで、
-   指定位置へ入れて全体を1から付け直す（挿入方式） */
-function insertGlobalOrder(entry, requested, entries) {
-  const allRegistered = entries.every(e => globalOrderOf(e) !== null);
-  const seq = allRegistered
-    ? entries.slice().sort((a, b) => globalOrderOf(a) - globalOrderOf(b))
-    : entries.slice();
-  const from = seq.indexOf(entry);
-  if (from >= 0) seq.splice(from, 1);
-  const pos = Math.max(1, Math.min(requested, seq.length + 1));
-  seq.splice(pos - 1, 0, entry);
-  seq.forEach((x, i) => { nyGlobalOrders[propKey(x.district, x.property)] = i + 1; });
+/* 押していくだけで順番が入る方式：未決定の行は全て「次の番号」を表示し、
+   押すとその番号で決まる。決まった行を押すと外すことができ、後ろが詰まる */
+function decidedGlobalCount(entries) {
+  return entries.filter(e => globalOrderOf(e) !== null).length;
+}
+function assignNextGlobalOrder(entry, entries) {
+  nyGlobalOrders[propKey(entry.district, entry.property)] = decidedGlobalCount(entries) + 1;
+  saveGlobalOrders();
+}
+function clearGlobalOrder(entry, entries) {
+  const cur = globalOrderOf(entry);
+  if (cur === null) return;
+  delete nyGlobalOrders[propKey(entry.district, entry.property)];
+  entries.forEach(x => {
+    const o = globalOrderOf(x);
+    if (o !== null && o > cur) nyGlobalOrders[propKey(x.district, x.property)] = o - 1;
+  });
   saveGlobalOrders();
 }
 
@@ -826,6 +838,29 @@ function openKeiryoEntry() {
   window.open('../index_3-20.html', '_blank');
 }
 
+/* ===== 収集順を外すダイアログ ===== */
+const orderDialogEl = document.getElementById('orderDialog');
+let orderClearTarget = null;
+function openOrderClearDialog(entry, entries) {
+  orderClearTarget = { entry, entries };
+  document.getElementById('orderDialogText').textContent =
+    `「${entry.property}」の ${entry.order} 番を外しますか？外すと、後ろの番号が1つずつ詰まります。`;
+  orderDialogEl.hidden = false;
+}
+document.getElementById('orderClearBtn').addEventListener('click', () => {
+  if (orderClearTarget) clearGlobalOrder(orderClearTarget.entry, orderClearTarget.entries);
+  orderClearTarget = null;
+  orderDialogEl.hidden = true;
+  render();
+});
+document.getElementById('orderCancelBtn').addEventListener('click', () => {
+  orderClearTarget = null;
+  orderDialogEl.hidden = true;
+});
+orderDialogEl.addEventListener('click', e => {
+  if (e.target === orderDialogEl) { orderClearTarget = null; orderDialogEl.hidden = true; }
+});
+
 /* ===== 物件名ダイアログ（タップでフルネーム表示） ===== */
 const nameDialogEl = document.getElementById('nameDialog');
 function openNameDialog(e) {
@@ -838,6 +873,7 @@ nameDialogEl.addEventListener('click', e => { if (e.target === nameDialogEl) nam
 
 /* ===== 表（1枚） ===== */
 function buildTable(entries, days, districtCount, allEntries, fitWidth) {
+  const nextCandidate = decidedGlobalCount(allEntries) + 1;
   const table = document.createElement('table');
   const cg = document.createElement('colgroup');
   let widths;
@@ -907,35 +943,18 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
 
     const tdOrder = document.createElement('td');
     tdOrder.className = 'order';
-    const editor = document.createElement('div');
-    editor.className = 'order-editor';
-    const input = document.createElement('input');
-    input.type = 'number';
-    input.min = '1';
-    input.inputMode = 'numeric';
-    input.className = 'order-input';
-    input.setAttribute('aria-label', `${e.property}の収集順`);
-    input.dataset.registered = e.order === null ? 'false' : 'true';
-    input.value = e.order !== null ? e.order : (allEntries.indexOf(e) + 1);
-    const changeBtn = document.createElement('button');
-    changeBtn.type = 'button';
-    changeBtn.className = 'order-change' + (e.order !== null ? ' registered' : '');
-    changeBtn.textContent = e.order !== null ? '変更済み' : '変更';
-    changeBtn.setAttribute('aria-label', `${e.property}の収集順を変更`);
-    changeBtn.addEventListener('click', () => {
-      const value = parseInt(input.value, 10);
-      if (Number.isNaN(value) || value < 1) {
-        toast('1以上の番号を入力してください');
-        input.focus();
-        return;
-      }
-      insertGlobalOrder(e, value, allEntries);
-      render();
-      toast(`全体の収集順${value}に登録しました`);
+    const orderBtn = document.createElement('button');
+    orderBtn.type = 'button';
+    const decided = e.order !== null;
+    orderBtn.className = 'order-btn' + (decided ? ' decided' : '');
+    orderBtn.textContent = String(decided ? e.order : nextCandidate);
+    orderBtn.title = decided ? 'タップでこの番号を外します' : 'タップでこの番号に決めます';
+    orderBtn.setAttribute('aria-label', `${e.property}の収集順`);
+    orderBtn.addEventListener('click', () => {
+      if (decided) openOrderClearDialog(e, allEntries);
+      else { assignNextGlobalOrder(e, allEntries); render(); }
     });
-    input.addEventListener('keydown', ev => { if (ev.key === 'Enter') changeBtn.click(); });
-    editor.append(input, changeBtn);
-    tdOrder.appendChild(editor);
+    tdOrder.appendChild(orderBtn);
     tr.appendChild(tdOrder);
 
     const tdKeiryo = document.createElement('td');
