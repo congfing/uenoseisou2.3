@@ -143,7 +143,7 @@ const WD = ['日', '月', '火', '水', '木', '金', '土'];
 const PERIOD_KEY = 'newyear_period_v1';
 const PANEL_KEY = 'newyear2_panel_closed';
 const ORDERS_KEY = 'newyear_orders_v1';
-const PICKS_KEY = 'newyear2_picks_v1';
+const ITEMS_KEY = 'newyear2_items_v1';
 const SELDATE_KEY = 'newyear2_selected_date_v1';
 const MAIL_TO = 'annsyuu38@gmail.com,yuno.uejma@gmail.com,kankyoubu.itaku@gmail.com';
 
@@ -212,31 +212,62 @@ function insertPropertyOrder(district, property, requested, entries) {
   saveOrders();
 }
 
-/* ===== その日の収集物件（チェックボックスの選択） ===== */
-let nyPicks = {};
+/* ===== その日の収集物件（日付列の「項目」で選択する） =====
+   セルに出る項目（最終・開始・担当記号・-・空白）ごとにチェックし、
+   チェックした項目の物件がその日の収集物件になる */
+let nyItems = {};
 try {
-  const saved = JSON.parse(localStorage.getItem(PICKS_KEY) || 'null');
-  if (saved && typeof saved === 'object') nyPicks = saved;
+  const saved = JSON.parse(localStorage.getItem(ITEMS_KEY) || 'null');
+  if (saved && typeof saved === 'object') nyItems = saved;
 } catch (e) {}
-function savePicks() {
-  try { localStorage.setItem(PICKS_KEY, JSON.stringify(nyPicks)); } catch (e) {}
+function saveItems() {
+  try { localStorage.setItem(ITEMS_KEY, JSON.stringify(nyItems)); } catch (e) {}
 }
-/* 未設定の日は、その曜日が通常の収集曜日の物件を初期値にする */
-function effectivePicks(iso, entries) {
-  if (Array.isArray(nyPicks[iso])) return new Set(nyPicks[iso]);
+const ITEM_BLANK = '（空白）';
+/* その物件の、その日の列に出る項目 */
+function itemOf(e, iso) {
+  const kind = dayKind(iso, e.last, e.start);
+  if (kind === 'last') return '最終';
+  if (kind === 'start') return '開始';
+  if (kind === 'off') return '-';
   const d = parseIsoDate(iso);
   const wd = d ? d.getDay() : 0;
+  const staff = wd >= 1 && wd <= 6 ? (e.staffByWeekday[wd] || '') : '';
+  return staff || ITEM_BLANK;
+}
+/* その日の列にある項目の一覧（表示順つき・件数つき） */
+function columnItems(iso, entries) {
+  const counts = new Map();
+  entries.forEach(e => {
+    const it = itemOf(e, iso);
+    counts.set(it, (counts.get(it) || 0) + 1);
+  });
+  const order = [];
+  if (counts.has('最終')) order.push('最終');
+  if (counts.has('開始')) order.push('開始');
+  entries.forEach(e => {
+    const it = itemOf(e, iso);
+    if (it !== '最終' && it !== '開始' && it !== '-' && it !== ITEM_BLANK && !order.includes(it)) order.push(it);
+  });
+  if (counts.has('-')) order.push('-');
+  if (counts.has(ITEM_BLANK)) order.push(ITEM_BLANK);
+  return order.map(it => ({ item: it, count: counts.get(it) }));
+}
+/* チェック済みの項目。未設定の日は「-」と空白以外を全てチェック済みにする */
+function checkedItems(iso, entries) {
+  if (Array.isArray(nyItems[iso])) return new Set(nyItems[iso]);
   const set = new Set();
-  if (wd >= 1 && wd <= 6) {
-    entries.forEach(e => {
-      if (e.staffByWeekday[wd]) set.add(propKey(e.district, e.property));
-    });
-  }
+  columnItems(iso, entries).forEach(({ item }) => {
+    if (item !== '-' && item !== ITEM_BLANK) set.add(item);
+  });
   return set;
 }
-function setPicks(iso, set) {
-  nyPicks[iso] = [...set];
-  savePicks();
+function setCheckedItems(iso, set) {
+  nyItems[iso] = [...set];
+  saveItems();
+}
+function isPicked(e, iso, entries) {
+  return checkedItems(iso, entries).has(itemOf(e, iso));
 }
 
 /* ===== 地区名ソート（見出しタップで 通常→昇順→降順→通常。表示だけの並べ替え） ===== */
@@ -533,7 +564,7 @@ document.getElementById('districtPickerClear').addEventListener('click', () => {
 document.getElementById('districtPickerClose').addEventListener('click', () => { districtPicker.hidden = true; });
 districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
 
-/* ===== その日の収集物件ピッカー（チェックボックス） ===== */
+/* ===== その日の収集物件ピッカー（列の項目にチェックボックス） ===== */
 const dayPicker = document.getElementById('dayPicker');
 const dayPickerTitle = document.getElementById('dayPickerTitle');
 const dayPickerList = document.getElementById('dayPickerList');
@@ -544,43 +575,43 @@ function openDayPicker(iso, label, entries) {
   dayPickerIso = iso;
   dayPickerEntries = entries;
   dayPickerTitle.textContent = `${label}の収集物件`;
-  const picks = effectivePicks(iso, entries);
+  const checked = checkedItems(iso, entries);
   dayPickerList.innerHTML = '';
-  entries.forEach(e => {
-    const key = propKey(e.district, e.property);
+  columnItems(iso, entries).forEach(({ item, count }) => {
     const labelEl = document.createElement('label');
     const cb = document.createElement('input');
     cb.type = 'checkbox';
-    cb.checked = picks.has(key);
+    cb.checked = checked.has(item);
     cb.addEventListener('change', () => {
-      const cur = effectivePicks(dayPickerIso, dayPickerEntries);
-      if (cb.checked) cur.add(key); else cur.delete(key);
-      setPicks(dayPickerIso, cur);
-      updateDayPickerCount(cur);
+      const cur = checkedItems(dayPickerIso, dayPickerEntries);
+      if (cb.checked) cur.add(item); else cur.delete(item);
+      setCheckedItems(dayPickerIso, cur);
+      updateDayPickerCount();
       render();
     });
+    const name = document.createElement('span');
+    name.textContent = item;
     const meta = document.createElement('span');
     meta.className = 'pick-meta';
-    meta.textContent = `${e.districtNo}. ${e.district}${e.order !== null ? ' 収集順' + e.order : ''}`;
-    const name = document.createElement('span');
-    name.textContent = e.property;
-    labelEl.append(cb, meta, name);
+    meta.textContent = `${count}件`;
+    labelEl.append(cb, name, meta);
     dayPickerList.appendChild(labelEl);
   });
-  updateDayPickerCount(picks);
+  updateDayPickerCount();
   dayPicker.hidden = false;
 }
-function updateDayPickerCount(set) {
-  dayPickerCount.textContent = `${set.size}件を選択中`;
+function updateDayPickerCount() {
+  const n = dayPickerEntries.filter(e => isPicked(e, dayPickerIso, dayPickerEntries)).length;
+  dayPickerCount.textContent = `${n}件を選択中`;
 }
 document.getElementById('dayPickerAll').addEventListener('click', () => {
-  const set = new Set(dayPickerEntries.map(e => propKey(e.district, e.property)));
-  setPicks(dayPickerIso, set);
+  const set = new Set(columnItems(dayPickerIso, dayPickerEntries).map(({ item }) => item));
+  setCheckedItems(dayPickerIso, set);
   openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
   render();
 });
 document.getElementById('dayPickerNone').addEventListener('click', () => {
-  setPicks(dayPickerIso, new Set());
+  setCheckedItems(dayPickerIso, new Set());
   openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
   render();
 });
@@ -631,6 +662,7 @@ function buildTable(entries, days, districtCount) {
   thead.appendChild(htr);
   table.appendChild(thead);
   const tbody = document.createElement('tbody');
+  const checkedByDay = days.map(d => checkedItems(isoOf(d), entries));
   entries.forEach((e, i) => {
     const tr = document.createElement('tr');
     const prev = entries[i - 1];
@@ -693,11 +725,11 @@ function buildTable(entries, days, districtCount) {
     tdName.appendChild(nameText);
     tr.appendChild(tdName);
 
-    days.forEach(d => {
+    days.forEach((d, di) => {
       const iso = isoOf(d);
       const td = document.createElement('td');
       const kind = dayKind(iso, e.last, e.start);
-      const picked = effectivePicks(iso, entries).has(propKey(e.district, e.property));
+      const picked = checkedByDay[di].has(itemOf(e, iso));
       td.className = 'day';
       if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
@@ -824,8 +856,7 @@ document.getElementById('mailBtn').addEventListener('click', () => {
   const { entries } = buildEntries();
   const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
   if (selectedDateIso) {
-    const picks = effectivePicks(selectedDateIso, entries);
-    const chosen = entries.filter(e => picks.has(propKey(e.district, e.property)));
+    const chosen = entries.filter(e => isPicked(e, selectedDateIso, entries));
     lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
     chosen.forEach(e => {
       lines.push(`${e.districtNo}. ${e.district} ${e.property} 地区内:${e.order !== null ? e.order : '-'}`);
