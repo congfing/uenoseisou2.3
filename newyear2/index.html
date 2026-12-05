@@ -144,6 +144,7 @@ const PERIOD_KEY = 'newyear_period_v1';
 const PANEL_KEY = 'newyear2_panel_closed';
 const ORDERS_KEY = 'newyear_orders_v1';
 const ITEMS_KEY = 'newyear2_items_v1';
+const FILTER_KEY = 'newyear2_filter_date_v1';
 const SELDATE_KEY = 'newyear2_selected_date_v1';
 const MAIL_TO = 'annsyuu38@gmail.com,yuno.uejma@gmail.com,kankyoubu.itaku@gmail.com';
 
@@ -268,6 +269,20 @@ function setCheckedItems(iso, set) {
 }
 function isPicked(e, iso, entries) {
   return checkedItems(iso, entries).has(itemOf(e, iso));
+}
+/* 行の絞り込み：最後に項目を編集した日付のチェックで、その日の項目に
+   該当する物件の行だけを表示する（全項目チェック済みなら絞り込みなし） */
+let filterDateIso = '';
+try { filterDateIso = localStorage.getItem(FILTER_KEY) || ''; } catch (e) {}
+function setFilterDate(iso, entries) {
+  if (iso) {
+    const checked = checkedItems(iso, entries);
+    const all = columnItems(iso, entries).every(({ item }) => checked.has(item));
+    filterDateIso = all ? '' : iso;
+  } else {
+    filterDateIso = '';
+  }
+  try { localStorage.setItem(FILTER_KEY, filterDateIso); } catch (e) {}
 }
 
 /* ===== 地区名ソート（見出しタップで 通常→昇順→降順→通常。表示だけの並べ替え） ===== */
@@ -586,6 +601,7 @@ function openDayPicker(iso, label, entries) {
       const cur = checkedItems(dayPickerIso, dayPickerEntries);
       if (cb.checked) cur.add(item); else cur.delete(item);
       setCheckedItems(dayPickerIso, cur);
+      setFilterDate(dayPickerIso, dayPickerEntries);
       updateDayPickerCount();
       render();
     });
@@ -602,16 +618,18 @@ function openDayPicker(iso, label, entries) {
 }
 function updateDayPickerCount() {
   const n = dayPickerEntries.filter(e => isPicked(e, dayPickerIso, dayPickerEntries)).length;
-  dayPickerCount.textContent = `${n}件を選択中`;
+  dayPickerCount.textContent = `${n}件を表示します`;
 }
 document.getElementById('dayPickerAll').addEventListener('click', () => {
   const set = new Set(columnItems(dayPickerIso, dayPickerEntries).map(({ item }) => item));
   setCheckedItems(dayPickerIso, set);
+  setFilterDate(dayPickerIso, dayPickerEntries);
   openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
   render();
 });
 document.getElementById('dayPickerNone').addEventListener('click', () => {
   setCheckedItems(dayPickerIso, new Set());
+  setFilterDate(dayPickerIso, dayPickerEntries);
   openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
   render();
 });
@@ -619,7 +637,7 @@ document.getElementById('dayPickerClose').addEventListener('click', () => { dayP
 dayPicker.addEventListener('click', e => { if (e.target === dayPicker) dayPicker.hidden = true; });
 
 /* ===== 表（1枚） ===== */
-function buildTable(entries, days, districtCount) {
+function buildTable(entries, days, districtCount, allEntries) {
   const table = document.createElement('table');
   const cg = document.createElement('colgroup');
   [56, 76, 124, 220].concat(days.map(() => 72)).forEach(w => {
@@ -656,13 +674,13 @@ function buildTable(entries, days, districtCount) {
     th.dataset.iso = iso;
     th.className = 'day-head' + (isRedDay(d) ? ' sun' : '');
     th.title = 'タップでその日の収集物件を選択';
-    th.addEventListener('click', () => openDayPicker(iso, label, entries));
+    th.addEventListener('click', () => openDayPicker(iso, label, allEntries));
     htr.appendChild(th);
   });
   thead.appendChild(htr);
   table.appendChild(thead);
   const tbody = document.createElement('tbody');
-  const checkedByDay = days.map(d => checkedItems(isoOf(d), entries));
+  const checkedByDay = days.map(d => checkedItems(isoOf(d), allEntries));
   entries.forEach((e, i) => {
     const tr = document.createElement('tr');
     const prev = entries[i - 1];
@@ -691,7 +709,7 @@ function buildTable(entries, days, districtCount) {
     input.className = 'order-input';
     input.setAttribute('aria-label', `${e.property}の収集順`);
     input.dataset.registered = e.order === null ? 'false' : 'true';
-    input.value = e.order !== null ? e.order : nextOrderInDistrict(e.district, entries);
+    input.value = e.order !== null ? e.order : nextOrderInDistrict(e.district, allEntries);
     const changeBtn = document.createElement('button');
     changeBtn.type = 'button';
     changeBtn.className = 'order-change' + (e.order !== null ? ' registered' : '');
@@ -704,7 +722,7 @@ function buildTable(entries, days, districtCount) {
         input.focus();
         return;
       }
-      insertPropertyOrder(e.district, e.property, value, entries);
+      insertPropertyOrder(e.district, e.property, value, allEntries);
       render();
       const after = buildEntries().entries;
       const inDistrict = after.filter(x => x.district === e.district);
@@ -772,16 +790,25 @@ function render() {
       ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
       (a.ri - b.ri));
   }
+  const allEntries = entries;
+  const totalCount = entries.length;
   const withDates = entries.filter(e => e.last || e.start).length;
   const allDays = periodDays();
   refreshDateSelect(allDays);
   const days = selectedDateIso ? allDays.filter(d => isoOf(d) === selectedDateIso) : allDays;
-  status.textContent = `全${entries.length}件（日付入力済み ${withDates}件）` + (selectedDateIso ? `／ ${fmtDate(selectedDateIso)}だけ表示中` : '');
+  let filterNote = '';
+  if (filterDateIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
+  if (filterDateIso) {
+    const checked = checkedItems(filterDateIso, entries);
+    entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
+    filterNote = `／ ${fmtDate(filterDateIso)}の項目で絞り込み中（${entries.length}件表示）`;
+  }
+  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (selectedDateIso ? `／ ${fmtDate(selectedDateIso)}だけ表示中` : '') + filterNote;
   const prevLeft = wrap.scrollLeft;
   const prevTop = wrap.scrollTop;
   wrap.innerHTML = '';
-  if (!entries.length) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
-  wrap.appendChild(buildTable(entries, days, districts.length));
+  if (!totalCount) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
+  wrap.appendChild(buildTable(entries, days, districts.length, allEntries));
   wrap.scrollLeft = prevLeft;
   wrap.scrollTop = prevTop;
 }
