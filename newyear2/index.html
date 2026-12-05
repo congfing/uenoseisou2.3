@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>年末年始予定表-2</title>
+<title>年末年始予定表</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
@@ -91,7 +91,7 @@
 </head>
 <body>
 <header>
-  <h1>年末年始予定表-2</h1>
+  <h1>年末年始予定表</h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
@@ -177,7 +177,7 @@
     <button type="button" id="shotSaveBtn">画像を保存</button>
     <button type="button" id="shotCloseBtn">閉じる</button>
   </div>
-  <img id="shotImg" alt="年末年始予定表-2の画像">
+  <img id="shotImg" alt="年末年始予定表の画像">
 </div>
 <div id="toast" hidden></div>
 
@@ -224,7 +224,7 @@ function saveOrders() {
 function propKey(district, property) { return district + '||' + property; }
 
 /* ===== 全体の収集順（地区の範囲内ではなく、全物件を通した順番） =====
-   予定表-2専用の保存。左の収集順＝地区の並び、こちら＝全物件の並び（1〜N） */
+   予定表専用の保存。左の収集順＝地区の並び、こちら＝全物件の並び（1〜N） */
 const GLOBAL_ORDER_KEY = 'newyear2_global_order_v1';
 let nyGlobalOrders = {};
 try {
@@ -1093,11 +1093,11 @@ document.getElementById('shotBtn').addEventListener('click', async () => {
 document.getElementById('shareBtn').addEventListener('click', async () => {
   shotBlob = shotBlob || await makeShot();
   if (!shotBlob) { toast('画像を作成できませんでした'); return; }
-  const file = new File([shotBlob], '年末年始予定表-2.png', { type: 'image/png' });
+  const file = new File([shotBlob], '年末年始予定表.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch (e) {}
   } else if (navigator.share) {
-    try { await navigator.share({ title: '年末年始予定表-2', text: '年末年始予定表-2' }); } catch (e) {}
+    try { await navigator.share({ title: '年末年始予定表', text: '年末年始予定表' }); } catch (e) {}
   } else {
     document.getElementById('shotImg').src = URL.createObjectURL(shotBlob);
     document.getElementById('shotPreview').hidden = false;
@@ -1105,7 +1105,7 @@ document.getElementById('shareBtn').addEventListener('click', async () => {
 });
 document.getElementById('shotShareBtn').addEventListener('click', async () => {
   if (!shotBlob) return;
-  const file = new File([shotBlob], '年末年始予定表-2.png', { type: 'image/png' });
+  const file = new File([shotBlob], '年末年始予定表.png', { type: 'image/png' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); } catch (e) {}
   } else {
@@ -1116,7 +1116,7 @@ document.getElementById('shotSaveBtn').addEventListener('click', () => {
   if (!shotBlob) return;
   const a = document.createElement('a');
   a.href = URL.createObjectURL(shotBlob);
-  a.download = '年末年始予定表-2.png';
+  a.download = '年末年始予定表.png';
   a.click();
 });
 document.getElementById('shotCloseBtn').addEventListener('click', () => {
@@ -1144,7 +1144,7 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     lines.push(`${e.districtNo}. ${e.district} ${e.property} 全体:${e.order !== null ? e.order : '-'} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
   });
   if (!dated.length && !selectedDateIso) { toast('日付が入力された物件がありません'); return; }
-  const subject = encodeURIComponent('年末年始予定表-2');
+  const subject = encodeURIComponent('年末年始予定表');
   const body = encodeURIComponent(lines.join('\n'));
   location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
 });
