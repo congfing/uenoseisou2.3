@@ -26,6 +26,9 @@
   #leftHeadClip, #leftScroll { width:min(476px, 58vw); flex:none; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
   #dateHeadClip, #dateScroll { flex:1 1 auto; min-width:0; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
   #leftHeadClip::-webkit-scrollbar, #leftScroll::-webkit-scrollbar, #dateHeadClip::-webkit-scrollbar, #dateScroll::-webkit-scrollbar { display:none; }
+  @media (max-width: 820px) {
+    #leftHeadClip, #leftScroll { width:220px; }
+  }
   #splitWrap table { table-layout:fixed; margin-bottom:0; }
   #splitWrap th.num, #splitWrap td.num { width:56px; }
   #splitWrap th.district, #splitWrap td.district { width:76px; }
