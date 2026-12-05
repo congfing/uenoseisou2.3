@@ -42,6 +42,8 @@
   .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   thead th.name { position:sticky; left:0; z-index:8; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   thead th.day-head { cursor:pointer; }
+  #gridWrap.pin-locked { overflow-x:hidden; }
+  .pin-hidden { display:none !important; }
   thead th.pinned { position:sticky; left:var(--pin-left, 0px); transform:translateX(var(--pin-shift, 0px)); z-index:7; background:#cfe6fb; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   td.pinned { position:sticky; left:var(--pin-left, 0px); transform:translateX(var(--pin-shift, 0px)); z-index:1; background:#e8f3fd; border-right:1px solid #888; box-shadow:inset -1px 0 0 #888; }
   td.day { min-width:52px; text-align:center; }
@@ -528,7 +530,7 @@ function buildTable(entries, days, withDates, editable, districtCount) {
       const label = `${d.getMonth() + 1}月${d.getDate()}日（${WD[d.getDay()]}）`;
       th.textContent = label;
       th.dataset.iso = iso;
-      th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '');
+      th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (iso === pinnedDateIso ? ' pinned' : '') + (pinnedDateIso && iso < pinnedDateIso ? ' pin-hidden' : '');
       th.title = 'タップで固定／解除';
       th.addEventListener('click', () => togglePin(iso, label));
     }
@@ -612,7 +614,7 @@ function buildTable(entries, days, withDates, editable, districtCount) {
       const td = document.createElement('td');
       if (withDates) {
         const kind = dayKind(isoOf(d), e.last, e.start);
-        td.className = 'day' + (kind ? ' ' + kind : '') + (isoOf(d) === pinnedDateIso ? ' pinned' : '');
+        td.className = 'day' + (kind ? ' ' + kind : '') + (isoOf(d) === pinnedDateIso ? ' pinned' : '') + (pinnedDateIso && isoOf(d) < pinnedDateIso ? ' pin-hidden' : '');
         if (kind === 'last') td.textContent = '最終';
         else if (kind === 'start') td.textContent = '開始';
         else if (kind === 'off') td.textContent = '-';
@@ -670,6 +672,7 @@ function render() {
   }
   wrap.scrollLeft = prevScrollLeft;
   wrap.scrollTop = prevScrollTop;
+  wrap.classList.toggle('pin-locked', !!pinnedDateIso);
   updatePinHold();
 }
 
