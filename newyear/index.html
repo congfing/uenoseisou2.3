@@ -712,6 +712,8 @@ function render() {
   dateHeadClip.appendChild(dateHeadTable);
   leftScroll.appendChild(leftBodyTable);
   dateScroll.appendChild(dateBodyTable);
+  const headRow = document.getElementById('headRow');
+  headRow.style.paddingRight = (bodyScroll.offsetWidth - bodyScroll.clientWidth) + 'px';
   pinShiftPx = 0;
   pinNaturalX = 0;
   if (pinnedDateIso) {
