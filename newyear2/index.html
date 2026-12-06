@@ -1280,22 +1280,49 @@ document.getElementById('mailBtn').addEventListener('click', () => {
   if (!headers.length) { toast('物件表の読み込み中です'); return; }
   const { entries } = buildEntries();
   const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
+  let anyContent = false;
   if (selectedDateIso) {
     const chosen = entries.filter(e => {
       const it = itemOf(e, selectedDateIso);
       return it !== ITEM_BLANK && it !== '-' && isPicked(e, selectedDateIso, entries);
     });
-    lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
-    chosen.forEach(e => {
-      lines.push(`${e.districtNo}. ${e.district} ${e.property} 全体:${e.order !== null ? e.order : '-'}`);
+    if (chosen.length) {
+      anyContent = true;
+      lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
+      chosen.forEach(e => {
+        lines.push(`${e.district} ${e.property} ${itemOf(e, selectedDateIso)}`);
+      });
+      lines.push('');
+    }
+  }
+  const dated = entries.filter(e => e.last || e.start);
+  if (dated.length) {
+    anyContent = true;
+    dated.forEach(e => {
+      lines.push(`${e.district} ${e.property} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
     });
     lines.push('');
   }
-  const dated = entries.filter(e => e.last || e.start);
-  dated.forEach(e => {
-    lines.push(`${e.districtNo}. ${e.district} ${e.property} 全体:${e.order !== null ? e.order : '-'} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
+  const manual = [];
+  entries.forEach(e => {
+    const pk = propKey(e.district, e.property);
+    Object.keys(nyCellOverrides).forEach(k => {
+      if (!k.startsWith(pk + '||')) return;
+      const iso = k.slice(pk.length + 2);
+      if (iso < period.start || iso > period.end) return;
+      const ov = nyCellOverrides[k];
+      if (ov.t === 'collect') manual.push({ iso, text: `${e.district} ${e.property} ${fmtDate(iso)}:収集:${ov.s || ''}` });
+      if (ov.t === 'blank') manual.push({ iso, text: `${e.district} ${e.property} ${fmtDate(iso)}:空白` });
+    });
   });
-  if (!dated.length && !selectedDateIso) { toast('日付が入力された物件がありません'); return; }
+  manual.sort((a, b) => a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0);
+  if (manual.length) {
+    anyContent = true;
+    lines.push('手動入力');
+    manual.forEach(m => lines.push(m.text));
+    lines.push('');
+  }
+  if (!anyContent) { toast('送信する内容がありません'); return; }
   const subject = encodeURIComponent('年末年始予定表');
   const body = encodeURIComponent(lines.join('\n'));
   location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
