@@ -9,9 +9,9 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin:0; padding:0; background:#fff; color:#111; font-family: sans-serif; }
-  header { display:flex; align-items:center; gap:8px; padding:10px; border-bottom:1px solid #999; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:18px; }
-  header button { padding:6px 12px; cursor:pointer; font-size:14px; }
+  header { display:flex; align-items:center; gap:6px; padding:10px; border-bottom:1px solid #999; flex-wrap:nowrap; }
+  header h1 { margin:0; font-size:16px; white-space:nowrap; }
+  header button { padding:6px 8px; cursor:pointer; font-size:13px; white-space:nowrap; flex:none; }
   header .spacer { flex:1; }
   #opPanel { padding:8px 10px; border-bottom:1px solid #ccc; }
   #opPanel[hidden] { display:none; }
@@ -28,8 +28,8 @@
   th, td { border-right:1px solid #999; border-bottom:1px solid #999; padding:4px 6px; font-size:13px; background:#fff; overflow:hidden; }
   th:first-child, td:first-child { border-left:1px solid #999; }
   thead th { position:sticky; top:0; z-index:5; text-align:center; border-top:1px solid #999; border-bottom:1px solid #888; height:32px; }
-  thead th.sun { color:#d00; }
   thead th.sat-odd { color:#e67e00; }
+  thead th.sun { color:#d00; }
   thead th.day-head { cursor:pointer; font-size:12px; }
   th.filtered-date { background:#cfe6fb; }
   td { height:40px; }
