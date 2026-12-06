@@ -1017,7 +1017,7 @@
   <button type="button" id="newYearPanelOpen">祝日収集予定</button>
   <button type="button" id="newYearSave">祝日を保存</button>
   <button type="button" id="newYearHistoryOpen">祝日履歴</button>
-  <button type="button" id="newYearReset">祝日を初期化</button>
+  <button type="button" id="newYearReset">最終日 開始日を初期化</button>
   <button type="button" id="collectionOrderSaveExit">閉じる</button>
   </div>
 </div>
@@ -5118,14 +5118,14 @@ document.getElementById('newYearReset').addEventListener('click', () => {
   const targets = displayedAssignmentRows.filter(item =>
     getNewYearDate(item.key, 'last') || getNewYearDate(item.key, 'start'));
   if (!targets.length) {
-    showToast('初期化する祝日の日付がありません');
+    showToast('初期化する最終日・開始日がありません');
     return;
   }
-  if (!confirm(`表示中の${targets.length}件の祝日の日付（最終日・開始日）を消して初期化しますか？`)) return;
+  if (!confirm(`表示中の${targets.length}件の最終日・開始日を消して初期化しますか？`)) return;
   targets.forEach(item => { delete newYearDates[item.key]; });
   saveState();
   renderTable();
-  showToast('祝日の日付を初期化しました');
+  showToast('最終日・開始日を初期化しました');
 });
 
 /* ===== 祝日収集予定パネル（入力した最終日・開始日を期間の表に反映） ===== */
