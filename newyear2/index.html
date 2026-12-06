@@ -1050,7 +1050,6 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   const checkedByDay = days.map(d => checkedItems(isoOf(d), allEntries));
   entries.forEach((e, i) => {
     const tr = document.createElement('tr');
-    tr.style.backgroundColor = districtBackground(e.district);
     const prev = entries[i - 1];
     if (!prev || prev.district !== e.district) tr.classList.add('district-first');
 
@@ -1162,6 +1161,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       }
       tr.appendChild(td);
     });
+    tr.querySelectorAll('td').forEach(td => { td.style.backgroundColor = districtBackground(e.district); });
     tbody.appendChild(tr);
   });
   table.appendChild(tbody);
