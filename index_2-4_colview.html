@@ -778,7 +778,7 @@
     font-size:11px; font-weight:400;
   }
   #toolbar-inner #collectionOrderActions {flex:0 0 100%;width:100%;box-shadow:none;border-top:1px solid #999;border-bottom:0;margin-top:4px;padding-top:10px;}
-  /* 年末年始の保存履歴ダイアログ */
+  /* 祝日の保存履歴ダイアログ */
   #newYearHistoryDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
   #newYearHistoryDialog[hidden] { display:none; }
   #newYearHistoryDialog .nyh-box { background:#fff; border:1px solid #666; padding:14px; width:min(94vw, 560px); max-height:86vh; display:flex; flex-direction:column; }
@@ -1014,18 +1014,18 @@
   <button type="button" id="collectionOrderInitialize">収集順を初期設定に戻す</button>
   <button type="button" id="collectionOrderSave">保存して反映</button>
   <button type="button" id="collectionOrderCommit">メール送信</button>
-  <button type="button" id="newYearPanelOpen">年末年始収集予定</button>
-  <button type="button" id="newYearSave">年末年始を保存</button>
-  <button type="button" id="newYearHistoryOpen">年末年始履歴</button>
-  <button type="button" id="newYearReset">年末年始を初期化</button>
+  <button type="button" id="newYearPanelOpen">祝日収集予定</button>
+  <button type="button" id="newYearSave">祝日を保存</button>
+  <button type="button" id="newYearHistoryOpen">祝日履歴</button>
+  <button type="button" id="newYearReset">祝日を初期化</button>
   <button type="button" id="collectionOrderSaveExit">閉じる</button>
   </div>
 </div>
 
-<!-- 年末年始の保存履歴ダイアログ -->
+<!-- 祝日の保存履歴ダイアログ -->
 <div id="newYearHistoryDialog" hidden>
   <div class="nyh-box">
-    <h3>年末年始の保存履歴</h3>
+    <h3>祝日の保存履歴</h3>
     <label class="nyh-sent-toggle"><input type="checkbox" id="nyhShowSent"> 送信済みも表示</label>
     <div id="nyhList"></div>
     <div class="nyh-actions">
@@ -1036,10 +1036,10 @@
   </div>
 </div>
 
-<!-- 年末年始収集予定パネル（入力した最終日・開始日の反映先） -->
+<!-- 祝日収集予定パネル（入力した最終日・開始日の反映先） -->
 <div id="newYearPanel" hidden>
   <div id="newYearPanelHead">
-    <h2>年末年始収集予定</h2>
+    <h2>祝日収集予定</h2>
     <span class="nyp-label">期間設定</span>
     <input type="date" id="nyPeriodStart" value="2026-12-19">
     <span>~</span>
@@ -1050,7 +1050,7 @@
   <div id="newYearPanelGrid"></div>
 </div>
 
-<!-- 年末年始の日付選択カレンダー -->
+<!-- 祝日の日付選択カレンダー -->
 <div id="newYearCalendar" hidden>
   <div id="newYearCalendarBox">
     <h3 id="newYearCalendarTitle">日付を選択</h3>
@@ -1181,7 +1181,7 @@ let collectionOrderUndoStack = [];
 let collectionOrderSessionOrders = {};
 let collectionOrderSaturdayPermitTouched = false;
 
-/* ===== 年末年始の日付（担当者・曜日選択の右端の2列） =====
+/* ===== 祝日の日付（担当者・曜日選択の右端の2列） =====
    最終日・開始日を、担当者・曜日選択の行キー（担当者||曜日||地区||物件名）ごとに持つ。
    選んだ時点で自動保存する（saveState）。Excel側には書かない、端末保存のみ。 */
 let newYearDates = {};
@@ -1206,7 +1206,7 @@ function setNewYearDate(key, field, iso) {
 
 /* ===== 祝日業務（祝日に休みの物件） =====
    担当者・曜日選択の「祝日業務」列で、物件名ごとに持つ。セルのタップで「休み」の付け外し。
-   端末保存のみ（Excelには書かない）。年間収集予定表へは年末年始の保存履歴メールで送る。 */
+   端末保存のみ（Excelには書かない）。年間収集予定表へは祝日の保存履歴メールで送る。 */
 let holidayClosed = {};
 function isHolidayClosed(name) { return Boolean(holidayClosed[String(name || '').trim()]); }
 function setHolidayClosed(name, on) {
@@ -4889,7 +4889,7 @@ document.getElementById('collectionOrderCommit').addEventListener('click', () =>
   }
 });
 
-/* ===== 年末年始の日付選択カレンダー ===== */
+/* ===== 祝日の日付選択カレンダー ===== */
 const newYearCalendar = document.getElementById('newYearCalendar');
 const nyGrid = document.getElementById('nyGrid');
 const nyMonthTitle = document.getElementById('nyMonthTitle');
@@ -4968,7 +4968,7 @@ newYearCalendar.addEventListener('click', e => {
   if (e.target === newYearCalendar) closeNewYearCalendar();
 });
 
-/* ===== 年末年始の日付：保存ボタンで履歴へ入れ、履歴画面から選んで送る ===== */
+/* ===== 祝日の日付：保存ボタンで履歴へ入れ、履歴画面から選んで送る ===== */
 const NEWYEAR_HISTORY_KEY = 'colview_newyear_history_v1';
 function loadNewYearHistory() {
   try {
@@ -4980,7 +4980,7 @@ function storeNewYearHistory(list) {
   try { localStorage.setItem(NEWYEAR_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
 }
 
-/* 「年末年始を保存」：表示中の行について、前回の保存から変わった日付を履歴へ追加する */
+/* 「祝日を保存」：表示中の行について、前回の保存から変わった日付を履歴へ追加する */
 document.getElementById('newYearSave').addEventListener('click', () => {
   const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
   const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
@@ -5015,10 +5015,10 @@ document.getElementById('newYearSave').addEventListener('click', () => {
   });
   if (!added) { showToast('保存する変更がありません（表示中の行が前回の保存から変わっていません）'); return; }
   storeNewYearHistory(list);
-  showToast(`年末年始の変更を${added}件、履歴に保存しました`);
+  showToast(`祝日の変更を${added}件、履歴に保存しました`);
 });
 
-/* ===== 年末年始の保存履歴ダイアログ ===== */
+/* ===== 祝日の保存履歴ダイアログ ===== */
 const newYearHistoryDialog = document.getElementById('newYearHistoryDialog');
 function newYearHistoryEntryText(en) {
   let base = `${en.district}｜${en.property}｜${en.day}｜最終日：${en.last ? newYearDateText(en.last) : '未設定'}｜開始日：${en.start ? newYearDateText(en.start) : '未設定'}`;
@@ -5071,7 +5071,7 @@ document.getElementById('nyhSend').addEventListener('click', () => {
   const targets = selectedNewYearHistory(list);
   if (!targets.length) { showToast('送信する履歴を選択してください（送信済みも再送できます）'); return; }
   const lines = [
-    '【物件表・年末年始収集予定】',
+    '【物件表・祝日収集予定】',
     `ファイル：${currentFilename}`,
     `シート：${currentSheetName}`,
     `入力済み：${targets.length}件`,
@@ -5086,7 +5086,7 @@ document.getElementById('nyhSend').addEventListener('click', () => {
     lines.push(newYearHistoryEntryText(en));
   });
   lines.push('─────────────────', `決定日時：${new Date().toLocaleString('ja-JP')}`);
-  const subject = encodeURIComponent(`物件表 年末年始収集予定 ${currentSheetName}`);
+  const subject = encodeURIComponent(`物件表 祝日収集予定 ${currentSheetName}`);
   const body = encodeURIComponent(lines.join('\r\n'));
   const link = document.createElement('a');
   link.href = `mailto:${getCollectionOrderMailTo()}?subject=${subject}&body=${body}`;
@@ -5113,22 +5113,22 @@ document.getElementById('nyhDelete').addEventListener('click', () => {
   showToast('保存履歴を削除しました');
 });
 
-/* ===== 年末年始の日付の初期化（表示中の行だけ） ===== */
+/* ===== 祝日の日付の初期化（表示中の行だけ） ===== */
 document.getElementById('newYearReset').addEventListener('click', () => {
   const targets = displayedAssignmentRows.filter(item =>
     getNewYearDate(item.key, 'last') || getNewYearDate(item.key, 'start'));
   if (!targets.length) {
-    showToast('初期化する年末年始の日付がありません');
+    showToast('初期化する祝日の日付がありません');
     return;
   }
-  if (!confirm(`表示中の${targets.length}件の年末年始の日付（最終日・開始日）を消して初期化しますか？`)) return;
+  if (!confirm(`表示中の${targets.length}件の祝日の日付（最終日・開始日）を消して初期化しますか？`)) return;
   targets.forEach(item => { delete newYearDates[item.key]; });
   saveState();
   renderTable();
-  showToast('年末年始の日付を初期化しました');
+  showToast('祝日の日付を初期化しました');
 });
 
-/* ===== 年末年始収集予定パネル（入力した最終日・開始日を期間の表に反映） ===== */
+/* ===== 祝日収集予定パネル（入力した最終日・開始日を期間の表に反映） ===== */
 const newYearPanel = document.getElementById('newYearPanel');
 const nyPeriodStart = document.getElementById('nyPeriodStart');
 const nyPeriodEnd = document.getElementById('nyPeriodEnd');
