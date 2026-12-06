@@ -575,7 +575,9 @@ function saveSelectedDates() {
     else localStorage.removeItem(SELDATES_KEY);
   } catch (e) {}
 }
-function setSelectedDates(set, active) { selectedDates = set; datesSelectionActive = active; saveSelectedDates(); }
+/* 「当日」表示中の日付。期間設定の範囲外でも、この日付だけを表示する */
+let todayOnlyIso = '';
+function setSelectedDates(set, active) { todayOnlyIso = ''; selectedDates = set; datesSelectionActive = active; saveSelectedDates(); }
 
 /* ===== 期間設定 ===== */
 let period = { start: '2026-12-19', end: '2027-01-08' };
@@ -597,7 +599,7 @@ function savePeriod(showMsg) {
   try { localStorage.setItem(PERIOD_KEY, JSON.stringify(period)); } catch (e) {}
   if (showMsg) toast('保存しました');
 }
-[periodStart, periodEnd].forEach(input => input.addEventListener('change', () => { savePeriod(false); render(); }));
+[periodStart, periodEnd].forEach(input => input.addEventListener('change', () => { savePeriod(false); todayOnlyIso = ''; render(); }));
 document.getElementById('saveBtn').addEventListener('click', () => { savePeriod(true); render(); });
 
 /* ===== 操作画面の開閉 ===== */
@@ -624,14 +626,10 @@ const dateSelectBtn = document.getElementById('dateSelectBtn');
 const datePickerEl = document.getElementById('datePicker');
 const datePickerList = document.getElementById('datePickerList');
 dateSelectBtn.addEventListener('click', () => { openDatePicker(); });
-/* 「当日」：本日の日付だけを表示する。当日が期間の外なら、期間を当日まで広げる */
+/* 「当日」：本日の日付だけを表示する。期間設定の範囲外でも、そのまま当日を表示する（期間は変えない） */
 document.getElementById('todayBtn').addEventListener('click', () => {
   const now = new Date();
-  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  if (todayIso < period.start) periodStart.value = todayIso;
-  if (todayIso > period.end) periodEnd.value = todayIso;
-  if (periodStart.value !== period.start || periodEnd.value !== period.end) savePeriod(false);
-  setSelectedDates(new Set([todayIso]), true);
+  todayOnlyIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   render();
 });
 function openDatePicker() {
@@ -1334,7 +1332,8 @@ function render() {
   const withDates = entries.filter(e => e.last || e.start).length;
   const allDays = periodDays();
   refreshDateSelect(allDays);
-  const days = datesSelectionActive ? allDays.filter(d => selectedDates.has(isoOf(d))) : allDays;
+  if (todayOnlyIso) dateSelectBtn.textContent = fmtDate(todayOnlyIso);
+  const days = todayOnlyIso ? [parseIsoDate(todayOnlyIso)] : (datesSelectionActive ? allDays.filter(d => selectedDates.has(isoOf(d))) : allDays);
   let filterNote = '';
   if (districtHidden.size) {
     entries = entries.filter(e => !districtHidden.has(e.district));
@@ -1351,7 +1350,7 @@ function render() {
     entries = entries.filter(e => normSearchText(e.property).includes(q));
     filterNote += `／ 検索「${searchQuery.trim()}」で絞り込み中（${entries.length}件表示）`;
   }
-  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (datesSelectionActive ? (days.length === 0 ? '／ 表示する日付が選択されていません' : (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`)) : '') + filterNote;
+  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (todayOnlyIso ? `／ ${fmtDate(todayOnlyIso)}（当日）だけ表示中` : (datesSelectionActive ? (days.length === 0 ? '／ 表示する日付が選択されていません' : (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`)) : '')) + filterNote;
   const prevLeft = wrap.scrollLeft;
   const prevTop = wrap.scrollTop;
   wrap.innerHTML = '';
@@ -1432,8 +1431,9 @@ document.getElementById('mailBtn').addEventListener('click', () => {
   const { entries } = buildEntries();
   const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
   let anyContent = false;
-  if (selectedDates.size) {
-    periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso)).forEach(iso => {
+  const mailIsos = todayOnlyIso ? [todayOnlyIso] : periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso));
+  if (mailIsos.length) {
+    mailIsos.forEach(iso => {
       const chosen = entries.filter(e => {
         const it = itemOf(e, iso);
         return it !== ITEM_BLANK && it !== '-' && it !== '休み' && isPicked(e, iso, entries);
