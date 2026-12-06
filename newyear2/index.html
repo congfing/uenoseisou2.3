@@ -297,7 +297,7 @@ function saveCellOverrides() {
 function cellOverrideKey(e, iso) { return propKey(e.district, e.property) + '||' + iso; }
 function cellOverrideOf(e, iso) { return nyCellOverrides[cellOverrideKey(e, iso)] || null; }
 function staffSymbolList() {
-  const base = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙（土）-', '金属-', '段紙-', 'ガラ-', 'おむつ-'];
+  const base = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙（土）-', '金属-', '段紙-', 'ガラ-', 'オムツ-', '休み'];
   let custom = [];
   try { const v = JSON.parse(localStorage.getItem('colview_assignment_staff_v1') || '[]'); if (Array.isArray(v)) custom = v; } catch (e) {}
   const out = [];
@@ -1417,7 +1417,7 @@ document.getElementById('mailBtn').addEventListener('click', () => {
       const iso = k.slice(pk.length + 2);
       if (iso < period.start || iso > period.end) return;
       const ov = nyCellOverrides[k];
-      if (ov.t === 'collect') manual.push({ iso, text: `${e.district} ${e.property} ${fmtDate(iso)}:収集:${ov.s || ''}` });
+      if (ov.t === 'collect') manual.push({ iso, text: `${e.district} ${e.property} ${fmtDate(iso)}:${ov.s === '休み' ? '休み' : '収集:' + (ov.s || '')}` });
       if (ov.t === 'blank') manual.push({ iso, text: `${e.district} ${e.property} ${fmtDate(iso)}:空白` });
     });
   });
