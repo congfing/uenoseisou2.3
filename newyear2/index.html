@@ -59,10 +59,10 @@
   tr.district-first td { border-top:1px dashed #999; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #cellEditor { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #cellEditor[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #cellEditor .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #cellEditor h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #cellEditor, #datePicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3 { margin:0 0 10px; font-size:15px; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
   #cellEditor .type-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
@@ -81,10 +81,10 @@
   #districtPicker .nums button.used { background:#ffe3e3; }
   .picker-row { display:flex; gap:8px; margin-top:10px; }
   .picker-row button { flex:1; padding:8px 0; cursor:pointer; }
-  #dayPickerList, #districtFilterList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
-  #dayPickerList label, #districtFilterList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
-  #dayPickerList label:last-child, #districtFilterList label:last-child { border-bottom:none; }
-  #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"] { width:20px; height:20px; flex:none; }
+  #dayPickerList, #districtFilterList, #datePickerList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
+  #dayPickerList label, #districtFilterList label, #datePickerList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
+  #dayPickerList label:last-child, #districtFilterList label:last-child, #datePickerList label:last-child { border-bottom:none; }
+  #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"], #datePickerList input[type="checkbox"] { width:20px; height:20px; flex:none; }
   #dayPickerList .pick-meta, #districtFilterList .pick-meta { color:#666; font-size:11px; }
   .sort-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
   .sort-row .ctl-label { font-size:13px; }
@@ -118,7 +118,7 @@
   </div>
   <div class="ctl-row">
     <span class="ctl-label">日付選択</span>
-    <select id="dateSelect"></select>
+    <button type="button" class="act" id="dateSelectBtn">全ての日付</button>
     <button type="button" class="act" id="dateClearBtn">選択解除</button>
   </div>
   <div class="ctl-row">
@@ -152,6 +152,17 @@
       <button type="button" id="dayPickerAll">全て選択</button>
       <button type="button" id="dayPickerNone">全て解除</button>
       <button type="button" id="dayPickerClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="datePicker" hidden>
+  <div class="box">
+    <h3>表示する日付の選択</h3>
+    <div id="datePickerList"></div>
+    <div class="picker-row">
+      <button type="button" id="datePickerAll">全て表示</button>
+      <button type="button" id="datePickerClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -495,14 +506,21 @@ document.getElementById('dfSortDesc').addEventListener('click', () => applyDistr
 document.getElementById('dfSortNone').addEventListener('click', () => applyDistrictSort(0));
 districtFilterEl.addEventListener('click', e => { if (e.target === districtFilterEl) districtFilterEl.hidden = true; });
 
-/* ===== 表示する日付の選択（1日だけ表示） ===== */
-let selectedDateIso = '';
-try { selectedDateIso = localStorage.getItem(SELDATE_KEY) || ''; } catch (e) {}
-/* 並び順の保存はしない（行は常に全体の収集順に並ぶ） */
-function setSelectedDate(iso) {
-  selectedDateIso = iso || '';
-  try { localStorage.setItem(SELDATE_KEY, selectedDateIso); } catch (e) {}
+/* ===== 表示する日付の選択（複数選択可・未選択なら全日表示） ===== */
+const SELDATES_KEY = 'newyear2_selected_dates_v1';
+let selectedDates = new Set();
+try {
+  const arr = JSON.parse(localStorage.getItem(SELDATES_KEY) || 'null');
+  if (Array.isArray(arr)) arr.forEach(v => { if (typeof v === 'string' && v) selectedDates.add(v); });
+  if (!selectedDates.size) {
+    const legacy = localStorage.getItem(SELDATE_KEY) || '';
+    if (legacy) selectedDates.add(legacy);
+  }
+} catch (e) {}
+function saveSelectedDates() {
+  try { localStorage.setItem(SELDATES_KEY, JSON.stringify([...selectedDates])); } catch (e) {}
 }
+function setSelectedDates(set) { selectedDates = set; saveSelectedDates(); }
 
 /* ===== 期間設定 ===== */
 let period = { start: '2026-12-19', end: '2027-01-08' };
@@ -546,12 +564,47 @@ document.getElementById('closeBtn').addEventListener('click', () => {
   try { window.parent.postMessage({ type: 'closeSoftware' }, '*'); } catch (e) {}
 });
 
-/* ===== 日付選択 ===== */
-const dateSelect = document.getElementById('dateSelect');
-dateSelect.addEventListener('change', () => {
-  setSelectedDate(dateSelect.value);
+/* ===== 日付選択（複数） ===== */
+const dateSelectBtn = document.getElementById('dateSelectBtn');
+const datePickerEl = document.getElementById('datePicker');
+const datePickerList = document.getElementById('datePickerList');
+dateSelectBtn.addEventListener('click', () => { openDatePicker(); });
+function openDatePicker() {
+  const days = periodDays();
+  const isos = days.map(d => isoOf(d));
+  datePickerList.innerHTML = '';
+  days.forEach(d => {
+    const iso = isoOf(d);
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !selectedDates.size || selectedDates.has(iso);
+    cb.addEventListener('change', () => {
+      const base = selectedDates.size ? new Set(selectedDates) : new Set(isos);
+      if (cb.checked) base.add(iso); else base.delete(iso);
+      if (base.size === 0 || base.size === isos.length) base.clear();
+      setSelectedDates(base);
+      document.querySelectorAll('#datePickerList input[type="checkbox"]').forEach((box, i) => {
+        box.checked = !selectedDates.size || selectedDates.has(isos[i]);
+      });
+      render();
+    });
+    label.appendChild(cb);
+    const span = document.createElement('span');
+    span.textContent = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
+    label.appendChild(span);
+    datePickerList.appendChild(label);
+  });
+  datePickerEl.hidden = false;
+}
+document.getElementById('datePickerAll').addEventListener('click', () => {
+  setSelectedDates(new Set());
+  datePickerEl.hidden = true;
   render();
+  toast('全ての日付を表示します');
 });
+document.getElementById('datePickerClose').addEventListener('click', () => { datePickerEl.hidden = true; });
+datePickerEl.addEventListener('click', e => { if (e.target === datePickerEl) datePickerEl.hidden = true; });
 document.getElementById('initOrderBtn').addEventListener('click', () => {
   if (Object.keys(nyGlobalOrders).length === 0) { toast('収集順は登録されていません'); return; }
   if (!confirm('収集順を初期化しますか？（番号が1からに戻ります）')) return;
@@ -561,25 +614,18 @@ document.getElementById('initOrderBtn').addEventListener('click', () => {
   render();
 });
 document.getElementById('dateClearBtn').addEventListener('click', () => {
-  setSelectedDate('');
+  setSelectedDates(new Set());
   render();
   toast('全ての日付を表示します');
 });
 function refreshDateSelect(days) {
   const isos = days.map(d => isoOf(d));
-  if (selectedDateIso && !isos.includes(selectedDateIso)) setSelectedDate('');
-  dateSelect.innerHTML = '';
-  const all = document.createElement('option');
-  all.value = '';
-  all.textContent = '全ての日付';
-  dateSelect.appendChild(all);
-  days.forEach(d => {
-    const o = document.createElement('option');
-    o.value = isoOf(d);
-    o.textContent = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
-    dateSelect.appendChild(o);
-  });
-  dateSelect.value = selectedDateIso;
+  let changed = false;
+  [...selectedDates].forEach(iso => { if (!isos.includes(iso)) { selectedDates.delete(iso); changed = true; } });
+  if (changed) saveSelectedDates();
+  if (!selectedDates.size) { dateSelectBtn.textContent = '全ての日付'; return; }
+  const sel = isos.filter(i => selectedDates.has(i));
+  dateSelectBtn.textContent = sel.length === 1 ? fmtDate(sel[0]) : `${fmtDate(sel[0])} 他${sel.length - 1}件`;
 }
 
 /* ===== 物件表データ（全物件） ===== */
@@ -1203,7 +1249,7 @@ function render() {
   const withDates = entries.filter(e => e.last || e.start).length;
   const allDays = periodDays();
   refreshDateSelect(allDays);
-  const days = selectedDateIso ? allDays.filter(d => isoOf(d) === selectedDateIso) : allDays;
+  const days = selectedDates.size ? allDays.filter(d => selectedDates.has(isoOf(d))) : allDays;
   let filterNote = '';
   if (districtHidden.size) {
     entries = entries.filter(e => !districtHidden.has(e.district));
@@ -1215,7 +1261,7 @@ function render() {
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
     filterNote += `／ ${fmtDate(filterDateIso)}の項目で絞り込み中（${entries.length}件表示）`;
   }
-  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (selectedDateIso ? `／ ${fmtDate(selectedDateIso)}だけ表示中` : '') + filterNote;
+  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (selectedDates.size ? (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`) : '') + filterNote;
   const prevLeft = wrap.scrollLeft;
   const prevTop = wrap.scrollTop;
   wrap.innerHTML = '';
@@ -1296,19 +1342,21 @@ document.getElementById('mailBtn').addEventListener('click', () => {
   const { entries } = buildEntries();
   const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
   let anyContent = false;
-  if (selectedDateIso) {
-    const chosen = entries.filter(e => {
-      const it = itemOf(e, selectedDateIso);
-      return it !== ITEM_BLANK && it !== '-' && isPicked(e, selectedDateIso, entries);
-    });
-    if (chosen.length) {
-      anyContent = true;
-      lines.push(`${fmtDate(selectedDateIso)}の収集物件（${chosen.length}件）`);
-      chosen.forEach(e => {
-        lines.push(`${e.district} ${e.property} ${itemOf(e, selectedDateIso)}`);
+  if (selectedDates.size) {
+    periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso)).forEach(iso => {
+      const chosen = entries.filter(e => {
+        const it = itemOf(e, iso);
+        return it !== ITEM_BLANK && it !== '-' && isPicked(e, iso, entries);
       });
-      lines.push('');
-    }
+      if (chosen.length) {
+        anyContent = true;
+        lines.push(`${fmtDate(iso)}の収集物件（${chosen.length}件）`);
+        chosen.forEach(e => {
+          lines.push(`${e.district} ${e.property} ${itemOf(e, iso)}`);
+        });
+        lines.push('');
+      }
+    });
   }
   const dated = entries.filter(e => e.last || e.start);
   if (dated.length) {
