@@ -111,6 +111,7 @@
     <button type="button" class="act" id="dateClearBtn">選択解除</button>
   </div>
   <div class="ctl-row">
+    <button type="button" class="act" id="groupDistrictBtn">地区でまとめる</button>
     <button type="button" class="act" id="shareBtn">共有</button>
     <button type="button" class="act" id="mailBtn">メール送信</button>
     <span id="status"></span>
@@ -413,6 +414,9 @@ districtFilterEl.addEventListener('click', e => { if (e.target === districtFilte
 /* ===== 表示する日付の選択（1日だけ表示） ===== */
 let selectedDateIso = '';
 try { selectedDateIso = localStorage.getItem(SELDATE_KEY) || ''; } catch (e) {}
+const SORTMODE_KEY = 'newyear2_sort_mode_v1';
+let sortMode = 'global';
+try { if (localStorage.getItem(SORTMODE_KEY) === 'district') sortMode = 'district'; } catch (e) {}
 function setSelectedDate(iso) {
   selectedDateIso = iso || '';
   try { localStorage.setItem(SELDATE_KEY, selectedDateIso); } catch (e) {}
@@ -466,6 +470,17 @@ dateSelect.addEventListener('change', () => {
   setSelectedDate(dateSelect.value);
   render();
 });
+const groupDistrictBtn = document.getElementById('groupDistrictBtn');
+function syncGroupDistrictBtn() {
+  groupDistrictBtn.textContent = sortMode === 'district' ? '全体の順番で表示' : '地区でまとめる';
+}
+groupDistrictBtn.addEventListener('click', () => {
+  sortMode = sortMode === 'district' ? 'global' : 'district';
+  try { localStorage.setItem(SORTMODE_KEY, sortMode); } catch (e) {}
+  syncGroupDistrictBtn();
+  render();
+});
+syncGroupDistrictBtn();
 document.getElementById('dateClearBtn').addEventListener('click', () => {
   setSelectedDate('');
   render();
@@ -715,11 +730,19 @@ function buildEntries() {
     e.appearanceIdx = appearance.indexOf(e.district);
     e.order = globalOrderOf(e);
   });
-  entries.sort((a, b) =>
-    (a.districtNo - b.districtNo) ||
-    (a.appearanceIdx - b.appearanceIdx) ||
-    ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
-    (a.ri - b.ri));
+  if (sortMode === 'district') {
+    entries.sort((a, b) =>
+      (a.districtNo - b.districtNo) ||
+      (a.appearanceIdx - b.appearanceIdx) ||
+      ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
+      (a.ri - b.ri));
+  } else {
+    entries.sort((a, b) =>
+      ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
+      (a.districtNo - b.districtNo) ||
+      (a.appearanceIdx - b.appearanceIdx) ||
+      (a.ri - b.ri));
+  }
   return { entries, districts: appearance };
 }
 
