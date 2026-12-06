@@ -68,7 +68,7 @@
   #districtPicker .nums { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-bottom:10px; }
   #districtPicker .nums button { padding:9px 0; font-size:15px; cursor:pointer; }
   #districtPicker .nums button.current { background:#1a6eb5; color:#fff; }
-  #districtPicker .nums button:disabled { opacity:.35; cursor:default; }
+  #districtPicker .nums button.used { background:#ffe3e3; }
   .picker-row { display:flex; gap:8px; margin-top:10px; }
   .picker-row button { flex:1; padding:8px 0; cursor:pointer; }
   #dayPickerList, #districtFilterList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
@@ -754,13 +754,15 @@ function openDistrictPicker(district, currentNo, districtCount) {
     b.type = 'button';
     b.textContent = String(n);
     if (n === currentNo) b.className = 'current';
-    if (usedByOther[n]) { b.disabled = true; b.title = `${usedByOther[n]}で使用中`; }
+    if (usedByOther[n]) { b.className = 'used'; b.title = `${usedByOther[n]}で使用中（押すと付け替えます）`; }
     b.addEventListener('click', () => {
+      const holder = usedByOther[n];
+      if (holder) delete nyOrders.district[holder];
       nyOrders.district[district] = n;
       saveOrders();
       districtPicker.hidden = true;
       render();
-      toast(`${district}の順番を${n}にしました`);
+      toast(holder ? `${district}の順番を${n}にしました（${holder}は未決定になりました）` : `${district}の順番を${n}にしました`);
     });
     districtPickerNums.appendChild(b);
   }
