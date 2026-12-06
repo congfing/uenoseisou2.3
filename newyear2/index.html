@@ -60,10 +60,12 @@
   tr.district-first td { border-top:1px dashed #999; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #cellEditor, #datePicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #cellEditor, #datePicker, #mailSubjectDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden], #mailSubjectDialog[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box, #mailSubjectDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3, #mailSubjectDialog h3 { margin:0 0 10px; font-size:15px; }
+  #mailSubjectList { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  #mailSubjectList button { padding:10px; font-size:14px; text-align:left; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
   #cellEditor .type-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
@@ -216,6 +218,16 @@
     <div class="syms" id="cellEdSyms"></div>
     <div class="picker-row">
       <button type="button" id="cellEdClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="mailSubjectDialog" hidden>
+  <div class="box">
+    <h3>件名を選んでください</h3>
+    <div id="mailSubjectList"></div>
+    <div class="picker-row">
+      <button type="button" id="mailSubjectClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -377,6 +389,29 @@ function districtBackground(district) {
   return `hsl(${hash % 360} 58% 88%)`;
 }
 
+/* ===== 祝日に休みの会社（メール「祝日に休みになる会社」で受け取った一覧） =====
+   一覧に入っている物件は、祝日のセルが自動で「休み」になる。
+   セルを手動で入力した場合は、そちらが優先される。 */
+const HOLIDAY_CLOSED_COMPANIES = [
+];
+const HOLIDAY_CLOSED_SET = new Set(HOLIDAY_CLOSED_COMPANIES.map(n => normSearchText(n)));
+/* 日本の祝日・休日（2026・2027年は内閣府の公表、2028年は暦要項の推算） */
+const JP_HOLIDAYS = new Set([
+  '2026-01-01', '2026-01-12', '2026-02-11', '2026-02-23', '2026-03-20', '2026-04-29',
+  '2026-05-03', '2026-05-04', '2026-05-05', '2026-05-06', '2026-07-20', '2026-08-11',
+  '2026-09-21', '2026-09-22', '2026-09-23', '2026-10-12', '2026-11-03', '2026-11-23',
+  '2027-01-01', '2027-01-11', '2027-02-11', '2027-02-23', '2027-03-21', '2027-03-22',
+  '2027-04-29', '2027-05-03', '2027-05-04', '2027-05-05', '2027-07-19', '2027-08-11',
+  '2027-09-20', '2027-09-23', '2027-10-11', '2027-11-03', '2027-11-23',
+  '2028-01-01', '2028-01-10', '2028-02-11', '2028-02-23', '2028-03-20', '2028-04-29',
+  '2028-05-03', '2028-05-04', '2028-05-05', '2028-07-17', '2028-08-11', '2028-09-18',
+  '2028-09-22', '2028-10-09', '2028-11-03', '2028-11-23'
+]);
+function isHoliday(iso) { return JP_HOLIDAYS.has(iso); }
+function isHolidayClosed(e, iso) {
+  return HOLIDAY_CLOSED_SET.size > 0 && HOLIDAY_CLOSED_SET.has(normSearchText(e.property)) && isHoliday(iso);
+}
+
 function itemOf(e, iso) {
   const ov = cellOverrideOf(e, iso);
   if (ov) {
@@ -389,6 +424,7 @@ function itemOf(e, iso) {
   if (kind === 'last') return '最終';
   if (kind === 'start') return '開始';
   if (kind === 'off') return '-';
+  if (isHolidayClosed(e, iso)) return '休み';
   const d = parseIsoDate(iso);
   const wd = d ? d.getDay() : 0;
   const staff = wd >= 1 && wd <= 6 ? (e.staffByWeekday[wd] || '') : '';
@@ -1389,7 +1425,7 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso)).forEach(iso => {
       const chosen = entries.filter(e => {
         const it = itemOf(e, iso);
-        return it !== ITEM_BLANK && it !== '-' && isPicked(e, iso, entries);
+        return it !== ITEM_BLANK && it !== '-' && it !== '休み' && isPicked(e, iso, entries);
       });
       if (chosen.length) {
         anyContent = true;
@@ -1429,10 +1465,33 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     lines.push('');
   }
   if (!anyContent) { toast('送信する内容がありません'); return; }
-  const subject = encodeURIComponent('年間収集予定表');
-  const body = encodeURIComponent(lines.join('\n'));
-  location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+  pendingMailBody = lines.join('\n');
+  openMailSubjectDialog();
 });
+
+/* ===== メール送信の件名の選択 ===== */
+const MAIL_SUBJECTS = ['年間収集予定表', '年末年始収集予定', '祝日に休みになる会社'];
+let pendingMailBody = '';
+const mailSubjectDialogEl = document.getElementById('mailSubjectDialog');
+function openMailSubjectDialog() {
+  const list = document.getElementById('mailSubjectList');
+  list.innerHTML = '';
+  MAIL_SUBJECTS.forEach(sub => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = sub;
+    b.addEventListener('click', () => {
+      mailSubjectDialogEl.hidden = true;
+      const subject = encodeURIComponent(sub);
+      const body = encodeURIComponent(pendingMailBody);
+      location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+    });
+    list.appendChild(b);
+  });
+  mailSubjectDialogEl.hidden = false;
+}
+document.getElementById('mailSubjectClose').addEventListener('click', () => { mailSubjectDialogEl.hidden = true; });
+mailSubjectDialogEl.addEventListener('click', ev => { if (ev.target === mailSubjectDialogEl) mailSubjectDialogEl.hidden = true; });
 
 loadData();
 </script>
