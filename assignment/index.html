@@ -21,7 +21,7 @@
   #staffPanel textarea { width: 100%; max-width: 420px; height: 220px; font-size: 16px; padding: 8px; border: 1px solid #000; }
   #staffPanel p { margin: 4px 0 8px; font-size: 13px; }
   main { padding: 12px 10px 40px; max-width: 980px; margin: 0 auto; }
-  .day-block { position: relative; padding-left: 34px; margin-bottom: 18px; }
+  .day-block { position: relative; margin-bottom: 18px; }
   .day-block table { width: 100%; border-collapse: collapse; table-layout: fixed; border: 2px solid #000; background: #fff; }
   .day-block th, .day-block td { border: 1px solid #000; padding: 3px 4px; vertical-align: middle; }
   .day-title { text-align: center; font-size: 17px; font-weight: 700; padding: 5px 4px !important; }
@@ -34,7 +34,6 @@
   .day-block select:focus { outline: 1px solid #666; background: #fafafa; }
   .course-name select { font-weight: 400; text-align: center; }
   .staff-cell select { text-align: center; }
-  .del-zone { position: absolute; left: 2px; width: 30px; border: none; background: transparent; color: #000; font-size: 16px; padding: 0; cursor: pointer; }
   
   .permit-label { font-weight: 700; text-align: center; font-size: 16px; }
   .day-actions { padding: 6px 8px; border: 2px solid #000; border-top: none; background: #fff; }
@@ -257,22 +256,6 @@
     return wk0;
   }
 
-  function layoutZones(block) {
-    if (!block) return;
-    var br = block;
-    block.querySelectorAll('.del-zone').forEach(function (z) {
-      var tr = block.querySelector('tr[data-row="' + z.getAttribute('data-row-idx') + '"]');
-      if (!tr) { z.style.display = 'none'; return; }
-      var y = 0, el = tr;
-      while (el && el !== br) { y += el.offsetTop; el = el.offsetParent; }
-      z.style.top = y + 'px';
-      z.style.height = tr.offsetHeight + 'px';
-    });
-  }
-  window.addEventListener('resize', function () {
-    document.querySelectorAll('.day-block').forEach(layoutZones);
-  });
-
   var weekView = document.getElementById('weekView');
   var weekDateInput = document.getElementById('weekDate');
 
@@ -348,18 +331,6 @@
     html += '</table>';
     html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button> <button type="button" data-action="reset">戻す</button></div>';
     block.innerHTML = html;
-    day.rows.forEach(function (_, rIdx) {
-      var z = document.createElement('button');
-      z.type = 'button';
-      z.className = 'del-zone';
-      z.setAttribute('data-action', 'del');
-      z.setAttribute('data-row-idx', String(rIdx));
-      z.setAttribute('aria-label', '行を削除');
-      z.textContent = '−';
-      block.appendChild(z);
-    });
-    requestAnimationFrame(function () { layoutZones(block); });
-
     block.addEventListener('change', function (ev) { onEdit(ev, iso); });
     block.addEventListener('input', function (ev) { onEdit(ev, iso); });
     block.addEventListener('click', function (ev) {
@@ -387,14 +358,6 @@
         d.rows.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
         if (!d.rowMemos) d.rowMemos = [];
         d.rowMemos.push('');
-        save(); render();
-      } else if (action === 'del') {
-        var idx = +btn.getAttribute('data-row-idx');
-        var target = d.rows[idx];
-        var label = target && target.course ? '「' + target.course + '」を' : 'この行を';
-        if (!window.confirm(label + '削除しますか？')) return;
-        d.rows.splice(idx, 1);
-        if (d.rowMemos) d.rowMemos.splice(idx, 1);
         save(); render();
       }
     });
