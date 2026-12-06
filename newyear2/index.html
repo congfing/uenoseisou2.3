@@ -122,6 +122,7 @@
   <div class="ctl-row">
     <span class="ctl-label">日付選択</span>
     <button type="button" class="act" id="dateSelectBtn">全ての日付</button>
+    <button type="button" class="act" id="todayBtn">当日</button>
     <button type="button" class="act" id="dateClearBtn">選択解除</button>
   </div>
   <div class="ctl-row">
@@ -623,6 +624,16 @@ const dateSelectBtn = document.getElementById('dateSelectBtn');
 const datePickerEl = document.getElementById('datePicker');
 const datePickerList = document.getElementById('datePickerList');
 dateSelectBtn.addEventListener('click', () => { openDatePicker(); });
+/* 「当日」：本日の日付だけを表示する。当日が期間の外なら、期間を当日まで広げる */
+document.getElementById('todayBtn').addEventListener('click', () => {
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (todayIso < period.start) periodStart.value = todayIso;
+  if (todayIso > period.end) periodEnd.value = todayIso;
+  if (periodStart.value !== period.start || periodEnd.value !== period.end) savePeriod(false);
+  setSelectedDates(new Set([todayIso]), true);
+  render();
+});
 function openDatePicker() {
   const days = periodDays();
   const isos = days.map(d => isoOf(d));
