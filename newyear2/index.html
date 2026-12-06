@@ -915,7 +915,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   table.appendChild(cg);
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
-  [['収集順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
+  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
