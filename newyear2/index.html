@@ -475,7 +475,16 @@ function syncGroupDistrictBtn() {
   groupDistrictBtn.textContent = sortMode === 'district' ? '全体の順番で表示' : '地区でまとめる';
 }
 groupDistrictBtn.addEventListener('click', () => {
-  sortMode = sortMode === 'district' ? 'global' : 'district';
+  if (sortMode === 'district') {
+    sortMode = 'global';
+  } else {
+    if (Object.keys(nyGlobalOrders).length > 0) {
+      if (!confirm('全体の収集順を初期化して（番号が1からに戻ります）、地区でまとめますか？')) return;
+      nyGlobalOrders = {};
+      saveGlobalOrders();
+    }
+    sortMode = 'district';
+  }
   try { localStorage.setItem(SORTMODE_KEY, sortMode); } catch (e) {}
   syncGroupDistrictBtn();
   render();
