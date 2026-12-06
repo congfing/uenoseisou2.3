@@ -29,6 +29,7 @@
   th:first-child, td:first-child { border-left:1px solid #999; }
   thead th { position:sticky; top:0; z-index:5; text-align:center; border-top:1px solid #999; border-bottom:1px solid #888; height:32px; }
   thead th.sun { color:#d00; }
+  thead th.sat-odd { color:#e67e00; }
   thead th.day-head { cursor:pointer; font-size:12px; }
   th.filtered-date { background:#cfe6fb; }
   td { height:40px; }
@@ -602,6 +603,12 @@ function fmtDate(iso) {
 function isRedDay(d) {
   return d.getDay() === 0 || (d.getMonth() === 0 && d.getDate() <= 3);
 }
+/* 第1・第3・第5土曜日（休日出勤の日） */
+function isOddSaturday(d) {
+  if (d.getDay() !== 6) return false;
+  const nth = Math.ceil(d.getDate() / 7);
+  return nth === 1 || nth === 3 || nth === 5;
+}
 function dayKind(iso, last, start) {
   if (last && iso === last) return 'last';
   if (start && iso === start) return 'start';
@@ -1039,7 +1046,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     const th = document.createElement('th');
     th.textContent = label;
     th.dataset.iso = iso;
-    th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (filterDateIso === iso ? ' filtered-date' : '');
+    th.className = 'day-head' + (isRedDay(d) ? ' sun' : '') + (isOddSaturday(d) ? ' sat-odd' : '') + (filterDateIso === iso ? ' filtered-date' : '');
     th.title = 'タップでその日の収集物件を選択';
     th.addEventListener('click', () => openDayPicker(iso, label, allEntries));
     htr.appendChild(th);
