@@ -19,6 +19,7 @@
   .ctl-row:last-child { margin-bottom:0; }
   .ctl-label { font-weight:700; font-size:14px; }
   .ctl-row input[type="date"] { font-size:14px; padding:4px; border:1px solid #555; border-radius:0; background:#fff; -webkit-appearance:none; appearance:none; }
+  #searchInput { font-size:14px; padding:5px; border:1px solid #555; border-radius:0; background:#fff; flex:1; min-width:120px; }
   .ctl-row select { font-size:14px; padding:5px 22px 5px 5px; border:1px solid #555; border-radius:0; background-color:#fff; -webkit-appearance:none; appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%23111' fill='none' stroke-width='1.5'/></svg>"); background-repeat:no-repeat; background-position:right 7px center; }
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
   #status { font-size:13px; color:#333; }
@@ -120,6 +121,11 @@
     <span class="ctl-label">日付選択</span>
     <button type="button" class="act" id="dateSelectBtn">全ての日付</button>
     <button type="button" class="act" id="dateClearBtn">選択解除</button>
+  </div>
+  <div class="ctl-row">
+    <span class="ctl-label">物件検索</span>
+    <input type="text" id="searchInput" placeholder="物件名の一部を入力">
+    <button type="button" class="act" id="searchClearBtn">検索クリア</button>
   </div>
   <div class="ctl-row">
     <button type="button" class="act" id="initOrderBtn">収集順を初期化</button>
@@ -605,6 +611,17 @@ document.getElementById('datePickerAll').addEventListener('click', () => {
 });
 document.getElementById('datePickerClose').addEventListener('click', () => { datePickerEl.hidden = true; });
 datePickerEl.addEventListener('click', e => { if (e.target === datePickerEl) datePickerEl.hidden = true; });
+
+/* ===== 物件検索（物件名の部分一致・開いている間だけ有効） ===== */
+let searchQuery = '';
+const searchInput = document.getElementById('searchInput');
+function normSearchText(t) { return String(t || '').replace(/\s+/g, '').toLowerCase(); }
+searchInput.addEventListener('input', () => { searchQuery = searchInput.value; render(); });
+document.getElementById('searchClearBtn').addEventListener('click', () => {
+  searchInput.value = '';
+  searchQuery = '';
+  render();
+});
 document.getElementById('initOrderBtn').addEventListener('click', () => {
   if (Object.keys(nyGlobalOrders).length === 0) { toast('収集順は登録されていません'); return; }
   if (!confirm('収集順を初期化しますか？（番号が1からに戻ります）')) return;
@@ -1260,6 +1277,11 @@ function render() {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
     filterNote += `／ ${fmtDate(filterDateIso)}の項目で絞り込み中（${entries.length}件表示）`;
+  }
+  if (searchQuery.trim()) {
+    const q = normSearchText(searchQuery);
+    entries = entries.filter(e => normSearchText(e.property).includes(q));
+    filterNote += `／ 検索「${searchQuery.trim()}」で絞り込み中（${entries.length}件表示）`;
   }
   status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (selectedDates.size ? (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`) : '') + filterNote;
   const prevLeft = wrap.scrollLeft;
