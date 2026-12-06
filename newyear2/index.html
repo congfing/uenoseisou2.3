@@ -120,7 +120,7 @@
     <button type="button" class="act" id="dateClearBtn">選択解除</button>
   </div>
   <div class="ctl-row">
-    <button type="button" class="act" id="initCycleBtn">地区順を初期化</button>
+    <button type="button" class="act" id="initOrderBtn">収集順を初期化</button>
     <button type="button" class="act" id="shareBtn">共有</button>
     <button type="button" class="act" id="mailBtn">メール送信</button>
     <button type="button" class="act" id="saveBtn">保存</button>
@@ -469,9 +469,7 @@ districtFilterEl.addEventListener('click', e => { if (e.target === districtFilte
 /* ===== 表示する日付の選択（1日だけ表示） ===== */
 let selectedDateIso = '';
 try { selectedDateIso = localStorage.getItem(SELDATE_KEY) || ''; } catch (e) {}
-const INITCYCLE_KEY = 'newyear2_init_cycle_v1';
-let initCycle = 'district';
-try { if (localStorage.getItem(INITCYCLE_KEY) === 'global') initCycle = 'global'; } catch (e) {}
+/* 並び順の保存はしない（行は常に全体の収集順に並ぶ） */
 function setSelectedDate(iso) {
   selectedDateIso = iso || '';
   try { localStorage.setItem(SELDATE_KEY, selectedDateIso); } catch (e) {}
@@ -525,33 +523,14 @@ dateSelect.addEventListener('change', () => {
   setSelectedDate(dateSelect.value);
   render();
 });
-const initCycleBtn = document.getElementById('initCycleBtn');
-function syncInitCycleBtn() {
-  initCycleBtn.textContent = initCycle === 'district' ? '地区順を初期化' : '収集順を初期化';
-}
-initCycleBtn.addEventListener('click', () => {
-  if (initCycle === 'district') {
-    if (Object.keys(nyOrders.district).length > 0) {
-      if (!confirm('地区順を初期化しますか？（全ての地区が未決定に戻ります）')) return;
-      nyOrders.district = {};
-      saveOrders();
-      toast('地区順を初期化しました');
-    }
-    initCycle = 'global';
-  } else {
-    if (Object.keys(nyGlobalOrders).length > 0) {
-      if (!confirm('収集順を初期化しますか？（番号が1からに戻ります）')) return;
-      nyGlobalOrders = {};
-      saveGlobalOrders();
-      toast('収集順を初期化しました');
-    }
-    initCycle = 'district';
-  }
-  try { localStorage.setItem(INITCYCLE_KEY, initCycle); } catch (e) {}
-  syncInitCycleBtn();
+document.getElementById('initOrderBtn').addEventListener('click', () => {
+  if (Object.keys(nyGlobalOrders).length === 0) { toast('収集順は登録されていません'); return; }
+  if (!confirm('収集順を初期化しますか？（番号が1からに戻ります）')) return;
+  nyGlobalOrders = {};
+  saveGlobalOrders();
+  toast('収集順を初期化しました');
   render();
 });
-syncInitCycleBtn();
 document.getElementById('dateClearBtn').addEventListener('click', () => {
   setSelectedDate('');
   render();
