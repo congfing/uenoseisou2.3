@@ -68,6 +68,7 @@
   #districtPicker .nums { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-bottom:10px; }
   #districtPicker .nums button { padding:9px 0; font-size:15px; cursor:pointer; }
   #districtPicker .nums button.current { background:#1a6eb5; color:#fff; }
+  #districtPicker .nums button:disabled { opacity:.35; cursor:default; }
   .picker-row { display:flex; gap:8px; margin-top:10px; }
   .picker-row button { flex:1; padding:8px 0; cursor:pointer; }
   #dayPickerList, #districtFilterList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
@@ -705,13 +706,12 @@ function buildEntries() {
   });
   const appearance = [];
   entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
-  const decidedCount = appearance.filter(d => {
-    const v = parseInt(nyOrders.district[d], 10);
-    return !Number.isNaN(v) && v >= 1;
-  }).length;
+  const usedDistrictNos = new Set(appearance.map(d => parseInt(nyOrders.district[d], 10)).filter(v => !Number.isNaN(v) && v >= 1));
+  let mexDistrictNo = 1;
+  while (usedDistrictNos.has(mexDistrictNo)) mexDistrictNo++;
   entries.forEach(e => {
     const stored = parseInt(nyOrders.district[e.district], 10);
-    e.districtNo = Number.isNaN(stored) || stored < 1 ? decidedCount + 1 : stored;
+    e.districtNo = Number.isNaN(stored) || stored < 1 ? mexDistrictNo : stored;
     e.appearanceIdx = appearance.indexOf(e.district);
     e.order = globalOrderOf(e);
   });
@@ -744,11 +744,17 @@ function openDistrictPicker(district, currentNo, districtCount) {
   let maxStored = 0;
   Object.values(nyOrders.district).forEach(v => { const n = parseInt(v, 10); if (!Number.isNaN(n)) maxStored = Math.max(maxStored, n); });
   const maxBtn = Math.max(districtCount, maxStored, currentNo);
+  const usedByOther = {};
+  Object.entries(nyOrders.district).forEach(([d, v]) => {
+    const n = parseInt(v, 10);
+    if (!Number.isNaN(n) && d !== district) usedByOther[n] = d;
+  });
   for (let n = 1; n <= maxBtn; n++) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = String(n);
     if (n === currentNo) b.className = 'current';
+    if (usedByOther[n]) { b.disabled = true; b.title = `${usedByOther[n]}で使用中`; }
     b.addEventListener('click', () => {
       nyOrders.district[district] = n;
       saveOrders();
