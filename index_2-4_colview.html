@@ -474,6 +474,9 @@
   #dataTable.assignment-mode th.property-name-cell { z-index:60; }
   #dataTable.assignment-mode tr.assignment-group-row td { position:sticky; left:0; z-index:54; }
   #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
+  #dataTable th.holiday-closed-cell, #dataTable td.holiday-closed-cell { min-width:64px; text-align:center; }
+  #dataTable td.holiday-closed-cell { cursor:pointer; }
+  #dataTable td.holiday-closed-cell.on { font-weight:700; }
   #newYearCalendar { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.35); }
   #newYearCalendar[hidden] { display:none; }
   #newYearCalendarBox { background:#fff; color:#111; border:1px solid #999; padding:14px; width:320px; max-width:92vw; }
@@ -1200,6 +1203,18 @@ function setNewYearDate(key, field, iso) {
   if (entry.last || entry.start) newYearDates[key] = entry; else delete newYearDates[key];
   saveState();
 }
+
+/* ===== 祝日業務（祝日に休みの物件） =====
+   担当者・曜日選択の「祝日業務」列で、物件名ごとに持つ。セルのタップで「休み」の付け外し。
+   端末保存のみ（Excelには書かない）。年間収集予定表へは年末年始の保存履歴メールで送る。 */
+let holidayClosed = {};
+function isHolidayClosed(name) { return Boolean(holidayClosed[String(name || '').trim()]); }
+function setHolidayClosed(name, on) {
+  const k = String(name || '').trim();
+  if (!k) return;
+  if (on) holidayClosed[k] = true; else delete holidayClosed[k];
+  saveState();
+}
 let collectionOrderInitialResetGroups = new Set();
 let collectionOrderRenderTimer = null;
 const HIDDEN_PROPERTY_SHEET = '非表示物件';
@@ -1307,6 +1322,7 @@ function buildStateSnapshot() {
     },
     collectionOrders: { ...committedCollectionOrders },
     newYearDates: Object.fromEntries(Object.entries(newYearDates).map(([k, v]) => [k, { ...v }])),
+    holidayClosed: { ...holidayClosed },
     newYearPeriod: { ...newYearPeriod },
     hiddenPropertyRecords: hiddenPropertyRecords.map(record => ({...record,row:[...record.row]})),
     editedPropertyTable: propertyEditorApplied ? {headers:[...headers],rows:dataArray.map(row=>[...row])} : null
@@ -1580,6 +1596,7 @@ function applyRestoredState(saved) {
   newYearDates = saved.newYearDates && typeof saved.newYearDates === 'object'
     ? Object.fromEntries(Object.entries(saved.newYearDates).map(([k, v]) => [k, { ...v }]))
     : {};
+  holidayClosed = saved.holidayClosed && typeof saved.holidayClosed === 'object' ? { ...saved.holidayClosed } : {};
   newYearPeriod = saved.newYearPeriod && typeof saved.newYearPeriod === 'object'
     ? { start: String(saved.newYearPeriod.start || '2026-12-19'), end: String(saved.newYearPeriod.end || '2027-01-08') }
     : { start: '2026-12-19', end: '2027-01-08' };
@@ -1755,6 +1772,7 @@ function loadSheet(sheetName) {
   assignmentFilter = { active:false, staff:new Set(), days:new Set() };
   committedCollectionOrders = {};
   newYearDates = {};
+  holidayClosed = {};
   newYearPeriod = { start: '2026-12-19', end: '2027-01-08' };
   draftCollectionOrders = {};
   collectionOrderUndoStack = [];
@@ -1815,6 +1833,7 @@ function loadWorkbookData(buf, filename, sourcePath) {
     assignmentFilter = { active:false, staff:new Set(), days:new Set() };
     committedCollectionOrders = {};
     newYearDates = {};
+    holidayClosed = {};
     newYearPeriod = { start: '2026-12-19', end: '2027-01-08' };
     draftCollectionOrders = {};
     collectionOrderUndoStack = [];
@@ -4306,7 +4325,7 @@ function renderTable() {
   thN.textContent='順番'; thN.style.cursor='default'; thN.style.minWidth='48px';
   htr.appendChild(thN);
   if (assignmentFilter.active) {
-    ['計量', 'map', '地区名', '物件名', '収集順', '収集時間', '担当者情報', '最終日', '開始日'].forEach(label => {
+    ['計量', 'map', '地区名', '物件名', '収集順', '収集時間', '担当者情報', '最終日', '開始日', '祝日業務'].forEach(label => {
       const th = document.createElement('th');
       th.textContent = label;
       th.style.cursor = 'default';
@@ -4317,6 +4336,7 @@ function renderTable() {
       if (label === '収集時間') th.className = 'collection-time-cell';
       if (label === '担当者情報') th.className = 'assignment-info-cell';
       if (label === '最終日' || label === '開始日') th.className = 'newyear-date-cell';
+      if (label === '祝日業務') th.className = 'holiday-closed-cell';
       htr.appendChild(th);
     });
   } else {
@@ -4491,7 +4511,20 @@ function renderTable() {
       tdStart.textContent = newYearDateText(getNewYearDate(item.key, 'start'));
       tdStart.setAttribute('aria-label', `${tdProperty.textContent}の開始日`);
       tdStart.addEventListener('click', () => openNewYearCalendar(item, 'start', tdStart));
-      tr.append(tdKeiryou, tdMap, tdDistrict, tdProperty, tdOrder, tdCollectionTime, tdAssignment, tdLast, tdStart);
+      const tdHoliday = document.createElement('td');
+      tdHoliday.className = 'holiday-closed-cell';
+      const paintHoliday = () => {
+        const on = isHolidayClosed(keiryouName);
+        tdHoliday.textContent = on ? '休み' : '';
+        tdHoliday.classList.toggle('on', on);
+      };
+      paintHoliday();
+      tdHoliday.setAttribute('aria-label', `${keiryouName}の祝日業務`);
+      tdHoliday.addEventListener('click', () => {
+        setHolidayClosed(keiryouName, !isHolidayClosed(keiryouName));
+        paintHoliday();
+      });
+      tr.append(tdKeiryou, tdMap, tdDistrict, tdProperty, tdOrder, tdCollectionTime, tdAssignment, tdLast, tdStart, tdHoliday);
     } else {
       visArr.forEach(ci => {
         const td = document.createElement('td');
@@ -4958,11 +4991,14 @@ document.getElementById('newYearSave').addEventListener('click', () => {
   displayedAssignmentRows.forEach(item => {
     const last = getNewYearDate(item.key, 'last');
     const start = getNewYearDate(item.key, 'start');
+    const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
+    const holiday = property && isHolidayClosed(property) ? '休み' : '';
     const prev = latest[item.key];
     const prevLast = prev ? prev.last : '';
     const prevStart = prev ? prev.start : '';
-    if (last === prevLast && start === prevStart) return;
-    if (!last && !start && !prev) return;
+    const prevHoliday = prev ? (prev.holiday || '') : '';
+    if (last === prevLast && start === prevStart && holiday === prevHoliday) return;
+    if (!last && !start && !holiday && !prev) return;
     const entry = {
       id: Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8),
       at: Date.now(),
@@ -4970,23 +5006,25 @@ document.getElementById('newYearSave').addEventListener('click', () => {
       staff: item.staff,
       day: item.day,
       district: districtCol >= 0 ? String(item.row[districtCol] || '').trim() : '',
-      property: propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '',
-      last, start, sentAt: null
+      property,
+      last, start, holiday, holidayChanged: holiday !== prevHoliday, sentAt: null
     };
     list.push(entry);
     latest[item.key] = entry;
     added++;
   });
-  if (!added) { showToast('保存する変更がありません（表示中の行の日付が前回の保存から変わっていません）'); return; }
+  if (!added) { showToast('保存する変更がありません（表示中の行が前回の保存から変わっていません）'); return; }
   storeNewYearHistory(list);
-  showToast(`年末年始の日付を${added}件、履歴に保存しました`);
+  showToast(`年末年始の変更を${added}件、履歴に保存しました`);
 });
 
 /* ===== 年末年始の保存履歴ダイアログ ===== */
 const newYearHistoryDialog = document.getElementById('newYearHistoryDialog');
 function newYearHistoryEntryText(en) {
-  const base = `${en.district}｜${en.property}｜${en.day}｜最終日：${en.last ? newYearDateText(en.last) : '未設定'}｜開始日：${en.start ? newYearDateText(en.start) : '未設定'}`;
-  return (!en.last && !en.start) ? base + '（取り消し）' : base;
+  let base = `${en.district}｜${en.property}｜${en.day}｜最終日：${en.last ? newYearDateText(en.last) : '未設定'}｜開始日：${en.start ? newYearDateText(en.start) : '未設定'}`;
+  if (en.holiday) base += '｜祝日：休み';
+  else if (en.holidayChanged) base += '｜祝日：なし';
+  return (!en.last && !en.start && !en.holiday && !en.holidayChanged) ? base + '（取り消し）' : base;
 }
 function renderNewYearHistory() {
   const showSent = document.getElementById('nyhShowSent').checked;
