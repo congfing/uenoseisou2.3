@@ -58,12 +58,21 @@
   tr.district-first td { border-top:1px solid #888; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #nameDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #cellEditor { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #cellEditor[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #cellEditor .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #cellEditor h3 { margin:0 0 10px; font-size:15px; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
+  #cellEditor .type-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  #cellEditor .type-row button { padding:8px 14px; font-size:14px; }
+  #cellEditor .type-row button.sel-last { background:#ffd966; }
+  #cellEditor .type-row button.sel-start { background:#b6d7a8; }
+  #cellEditor .sym-label { font-size:12px; color:#555; margin:2px 0 6px; }
+  #cellEditor .syms { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  #cellEditor .syms button { padding:7px 10px; font-size:13px; }
+  #cellEditor .syms button.current { background:#cfe6fb; font-weight:700; }
+  td.day { cursor:pointer; }
   td.name { cursor:pointer; }
   #districtPicker .nums { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-bottom:10px; }
   #districtPicker .nums button { padding:9px 0; font-size:15px; cursor:pointer; }
@@ -173,6 +182,23 @@
   </div>
 </div>
 
+<div id="cellEditor" hidden>
+  <div class="box">
+    <h3 id="cellEditorTitle">セルの編集</h3>
+    <div class="type-row">
+      <button type="button" id="cellEdLast">最終</button>
+      <button type="button" id="cellEdStart">開始</button>
+      <button type="button" id="cellEdBlank">空白</button>
+      <button type="button" id="cellEdReset">戻す</button>
+    </div>
+    <div class="sym-label">収集（記号を選ぶと、その記号で収集になります）</div>
+    <div class="syms" id="cellEdSyms"></div>
+    <div class="picker-row">
+      <button type="button" id="cellEdClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
 <div id="shotPreview" hidden>
   <div class="row">
     <button type="button" id="shotShareBtn">共有する</button>
@@ -236,6 +262,27 @@ try {
 function saveGlobalOrders() {
   try { localStorage.setItem(GLOBAL_ORDER_KEY, JSON.stringify(nyGlobalOrders)); } catch (e) {}
 }
+
+/* ===== 日付セルの手動入力（予定表専用。セルをタップして最終・開始・収集・空白を選ぶ。戻すで自動表示に戻る） ===== */
+const CELL_OVERRIDES_KEY = 'newyear2_cell_overrides_v1';
+let nyCellOverrides = {};
+try {
+  const savedC = JSON.parse(localStorage.getItem(CELL_OVERRIDES_KEY) || '{}');
+  if (savedC && typeof savedC === 'object') nyCellOverrides = savedC;
+} catch (e) {}
+function saveCellOverrides() {
+  try { localStorage.setItem(CELL_OVERRIDES_KEY, JSON.stringify(nyCellOverrides)); } catch (e) {}
+}
+function cellOverrideKey(e, iso) { return propKey(e.district, e.property) + '||' + iso; }
+function cellOverrideOf(e, iso) { return nyCellOverrides[cellOverrideKey(e, iso)] || null; }
+function staffSymbolList() {
+  const base = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙（土）-', '金属-', '段紙-', 'ガラ-', 'おむつ-'];
+  let custom = [];
+  try { const v = JSON.parse(localStorage.getItem('colview_assignment_staff_v1') || '[]'); if (Array.isArray(v)) custom = v; } catch (e) {}
+  const out = [];
+  base.concat(custom).forEach(x => { if (x && !out.includes(x)) out.push(x); });
+  return out;
+}
 function globalOrderOf(e) {
   const v = parseInt(nyGlobalOrders[propKey(e.district, e.property)], 10);
   return Number.isNaN(v) || v < 1 ? null : v;
@@ -283,6 +330,13 @@ function saveItems() {
 const ITEM_BLANK = '（空白）';
 /* その物件の、その日の列に出る項目 */
 function itemOf(e, iso) {
+  const ov = cellOverrideOf(e, iso);
+  if (ov) {
+    if (ov.t === 'last') return '最終';
+    if (ov.t === 'start') return '開始';
+    if (ov.t === 'blank') return ITEM_BLANK;
+    if (ov.t === 'collect') return ov.s || ITEM_BLANK;
+  }
   const kind = dayKind(iso, e.last, e.start);
   if (kind === 'last') return '最終';
   if (kind === 'start') return '開始';
@@ -726,7 +780,20 @@ function buildEntries() {
       if (p) staffByWeekday[wd] = p;
     });
     const keiryo = keiryoCol >= 0 && String(row[keiryoCol] || '').trim() !== '' && !!keiryoEntryName(property);
-    entries.push({ district, property, ri, last: d.last || '', start: d.start || '', staffByWeekday, keiryo });
+    let effLast = d.last || '';
+    let effStart = d.start || '';
+    const pkB = propKey(district, property);
+    const ovLasts = [], ovStarts = [];
+    Object.keys(nyCellOverrides).forEach(k => {
+      if (!k.startsWith(pkB + '||')) return;
+      const ovv = nyCellOverrides[k];
+      const isoK = k.slice(pkB.length + 2);
+      if (ovv.t === 'last') ovLasts.push(isoK);
+      if (ovv.t === 'start') ovStarts.push(isoK);
+    });
+    if (ovLasts.length) effLast = ovLasts.sort().slice(-1)[0];
+    if (ovStarts.length) effStart = ovStarts.sort()[0];
+    entries.push({ district, property, ri, last: effLast, start: effStart, staffByWeekday, keiryo });
   });
   const appearance = [];
   entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
@@ -882,6 +949,44 @@ function openKeiryoEntry() {
 
 /* ===== 物件名ダイアログ（タップでフルネーム表示） ===== */
 const nameDialogEl = document.getElementById('nameDialog');
+const cellEditorEl = document.getElementById('cellEditor');
+let cellEdTarget = null;
+function openCellEditor(e, iso) {
+  cellEdTarget = { e, iso };
+  const d = parseIsoDate(iso);
+  const wdNames = ['日', '月', '火', '水', '木', '金', '土'];
+  document.getElementById('cellEditorTitle').textContent = d ? `${e.property}（${d.getMonth() + 1}/${d.getDate()}(${wdNames[d.getDay()]})）` : e.property;
+  const ov = cellOverrideOf(e, iso);
+  document.getElementById('cellEdLast').className = ov && ov.t === 'last' ? 'sel-last' : '';
+  document.getElementById('cellEdStart').className = ov && ov.t === 'start' ? 'sel-start' : '';
+  const syms = document.getElementById('cellEdSyms');
+  syms.innerHTML = '';
+  staffSymbolList().forEach(sym => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = sym;
+    if (ov && ov.t === 'collect' && ov.s === sym) b.className = 'current';
+    b.addEventListener('click', () => setCellOverride({ t: 'collect', s: sym }));
+    syms.appendChild(b);
+  });
+  cellEditorEl.hidden = false;
+}
+function setCellOverride(ov) {
+  if (!cellEdTarget) return;
+  const { e, iso } = cellEdTarget;
+  if (ov) nyCellOverrides[cellOverrideKey(e, iso)] = ov;
+  else delete nyCellOverrides[cellOverrideKey(e, iso)];
+  saveCellOverrides();
+  cellEditorEl.hidden = true;
+  render();
+}
+document.getElementById('cellEdLast').addEventListener('click', () => setCellOverride({ t: 'last' }));
+document.getElementById('cellEdStart').addEventListener('click', () => setCellOverride({ t: 'start' }));
+document.getElementById('cellEdBlank').addEventListener('click', () => setCellOverride({ t: 'blank' }));
+document.getElementById('cellEdReset').addEventListener('click', () => setCellOverride(null));
+document.getElementById('cellEdClose').addEventListener('click', () => { cellEditorEl.hidden = true; });
+cellEditorEl.addEventListener('click', ev => { if (ev.target === cellEditorEl) cellEditorEl.hidden = true; });
+
 function openNameDialog(e) {
   document.getElementById('nameDialogText').textContent = e.property;
   document.getElementById('nameDialogDistrict').textContent = e.district ? `地区：${e.district}` : '';
@@ -1030,7 +1135,14 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       const cellItem = itemOf(e, iso);
       const picked = cellItem !== ITEM_BLANK && checkedByDay[di].has(cellItem);
       td.className = 'day';
-      if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
+      td.addEventListener('click', () => openCellEditor(e, iso));
+      const ov = cellOverrideOf(e, iso);
+      if (ov) {
+        if (ov.t === 'last') { td.classList.add('last'); td.textContent = '最終'; }
+        else if (ov.t === 'start') { td.classList.add('start'); td.textContent = '開始'; }
+        else if (ov.t === 'collect') { td.classList.add('picked'); if (ov.s) td.textContent = ov.s; }
+      }
+      else if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
       else if (picked) {
         td.classList.add('picked');
