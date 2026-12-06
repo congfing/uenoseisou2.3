@@ -515,6 +515,7 @@ districtFilterEl.addEventListener('click', e => { if (e.target === districtFilte
 
 /* ===== 表示する日付の選択（複数選択可・未選択なら全日表示） ===== */
 const SELDATES_KEY = 'newyear2_selected_dates_v1';
+const SELDATES_MIGRATED_KEY = 'newyear2_selected_dates_migrated_v1';
 let selectedDates = new Set();
 let datesSelectionActive = false;
 try {
@@ -522,11 +523,14 @@ try {
   if (raw !== null) {
     const arr = JSON.parse(raw || '[]');
     if (Array.isArray(arr)) { arr.forEach(v => { if (typeof v === 'string' && v) selectedDates.add(v); }); datesSelectionActive = true; }
-  }
-  if (!datesSelectionActive) {
+  } else if (!localStorage.getItem(SELDATES_MIGRATED_KEY)) {
+    /* 旧・単一選択の保存は一度だけ引き継ぐ（引き継いだら旧キーは消す。
+       消さないと、選択を解除するたびに旧い日付が復活してしまう） */
     const legacy = localStorage.getItem(SELDATE_KEY) || '';
-    if (legacy) { selectedDates.add(legacy); datesSelectionActive = true; }
+    if (legacy) { selectedDates.add(legacy); datesSelectionActive = true; saveSelectedDates(); }
   }
+  localStorage.setItem(SELDATES_MIGRATED_KEY, '1');
+  localStorage.removeItem(SELDATE_KEY);
 } catch (e) {}
 function saveSelectedDates() {
   try {
