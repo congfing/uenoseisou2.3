@@ -32,6 +32,7 @@
   thead th.sat-odd { color:#e67e00; }
   thead th.sun { color:#d00; }
   thead th.day-head { cursor:pointer; font-size:12px; }
+  thead th.name { left:0; z-index:6; }
   th.filtered-date { background:#cfe6fb; }
   td { height:40px; }
   td.num, th.num { text-align:center; }
@@ -77,7 +78,7 @@
   #cellEditor .syms button { padding:7px 10px; font-size:13px; }
   #cellEditor .syms button.current { background:#cfe6fb; font-weight:700; }
   td.day { cursor:pointer; }
-  td.name { cursor:pointer; }
+  td.name { cursor:pointer; position:sticky; left:0; z-index:4; }
   #districtPicker .nums { display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; margin-bottom:10px; }
   #districtPicker .nums button { padding:9px 0; font-size:15px; cursor:pointer; }
   #districtPicker .nums button.current { background:#1a6eb5; color:#fff; }
