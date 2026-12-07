@@ -43,7 +43,7 @@
   #fileNameDisplay { font-size:10px; opacity:0.8; line-height:1.3; text-align:right; flex-shrink:0; max-width:38%; overflow:hidden; }
 
   #toolbar {
-    border-bottom:1px solid #b5cef5;
+    border-bottom:1px solid #999;
     position:sticky; top:44px; z-index:119;
   }
   #toolbar-inner {
@@ -61,23 +61,20 @@
     cursor:pointer; font-size:12px; color:#000; background:#fff;
     font-family:inherit; transition:background 0.15s;
   }
-  #toolbar-toggle:active { background:#bdd6f5; }
   #btnScreenshot {
     flex:0 0 auto; padding:5px 10px;
     border:1px solid #222; border-radius:4px;
     cursor:pointer; font-size:12px; color:#000; background:#fff;
     font-family:inherit; white-space:nowrap;
   }
-  #btnScreenshot:active { background:#bdd6f5; }
   .tb-btn {
-    padding:4px 10px; border:1px solid #a0b8d8; border-radius:4px;
+    padding:4px 10px; border:1px solid #999; border-radius:4px;
     cursor:pointer; font-size:11px; font-family:inherit; white-space:nowrap;
   }
-  .tb-btn:hover { background:#d4e5f9; }
   .toolbar-search { position:relative; width:150px; flex:0 0 150px; }
   #searchInput {
     box-sizing:border-box; width:100%; padding:4px 30px 4px 8px;
-    border:1px solid #a0b8d8; border-radius:4px;
+    border:1px solid #999; border-radius:4px;
     font-size:12px; font-family:inherit;
   }
   #searchClear {
@@ -88,11 +85,11 @@
   }
   #searchInput:placeholder-shown + #searchClear { display:none; }
   #gitFileSelector {
-    padding:4px 8px; border:1px solid #a0b8d8; border-radius:4px;
+    padding:4px 8px; border:1px solid #999; border-radius:4px;
     font-size:12px; max-width:190px;
   }
   #sheetSelector {
-    padding:4px 8px; border:1px solid #a0b8d8; border-radius:4px;
+    padding:4px 8px; border:1px solid #999; border-radius:4px;
     font-size:12px; max-width:150px;
   }
   #sheetSelector:disabled { color: #aaa; }
@@ -102,7 +99,7 @@
     min-height:28px; padding:3px 10px; border:1px solid #777; border-radius:4px;
     background:#fff; color:#111; font-size:12px; font-weight:700; white-space:nowrap;
   }
-  #currentSourceBadge[data-source="git"] { background:#e8f2ff; border-color:#1a6eb5; color:#124f83; }
+  #currentSourceBadge[data-source="git"] { border-color:#555; color:#111; }
   #currentSourceBadge[data-source="local"] { background:#eee; border-color:#555; color:#111; }
 
   /* 担当者・曜日選択 */
@@ -144,20 +141,19 @@
   }
   .assignment-screen-title { margin:0 0 18px; font-size:19px; color:#111; }
   .assignment-screen-body { display:grid; grid-template-columns:auto 1fr; gap:24px; align-items:start; }
-  .assignment-group-title { margin-bottom:7px; font-size:13px; font-weight:700; color:#1a6eb5; }
+  .assignment-group-title { margin-bottom:7px; font-size:13px; font-weight:700; }
   .assignment-options { display:flex; flex-wrap:wrap; gap:7px 10px; }
   .assignment-option { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; cursor:pointer; }
-  .assignment-option input { width:16px; height:16px; margin:0; cursor:pointer; accent-color:#1a6eb5; }
+  .assignment-option input { width:16px; height:16px; margin:0; cursor:pointer; }
   .assignment-add-row { display:flex; gap:6px; margin-top:10px; }
   .assignment-add-row input { min-width:0; width:120px; padding:6px 8px; border:1px solid #777; background:#fff; color:#111; font:inherit; }
   .assignment-add-row button { padding:6px 10px; border:1px solid #222; background:#fff; color:#111; font:inherit; font-weight:700; cursor:pointer; }
   .assignment-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:24px; }
   .assignment-actions button {
-    padding:7px 13px; border:1px solid #a0b8d8; border-radius:4px;
+    padding:7px 13px; border:1px solid #999; border-radius:4px;
     background:#fff; color:#000; font-family:inherit; font-size:12px; font-weight:700;
     cursor:pointer; white-space:nowrap;
   }
-  #assignmentApply { border-color:#1a6eb5; }
   #assignmentCount { font-weight:700; }
 
   .collection-order-input {
@@ -215,11 +211,10 @@
   body.map-open { overflow:hidden; }
   /* 計量物件だけに出る、計量データ入力（3-20）を開くボタン */
   .keiryou-open-btn {
-    padding:5px 8px; border:1px solid #14558f; border-radius:4px;
-    background:#1a6eb5; color:#fff; font:inherit; font-weight:700; cursor:pointer;
+    padding:5px 8px; border:1px solid #999; border-radius:4px;
+    font:inherit; font-weight:700; cursor:pointer;
     white-space:nowrap;
   }
-  .keiryou-open-btn:active { background:#14558f; }
   /* 計量済みは収集順の入力欄と同じグレーにする */
   .keiryou-open-btn.registered {
     background:#d9d9d9 !important; color:#111 !important; border-color:#222;
@@ -264,7 +259,7 @@
 
   /* 列チェックボックスパネル */
   #colPanel {
-    border-bottom:1px solid #b5cef5;
+    border-bottom:1px solid #999;
     padding:8px 14px; display:none; flex-wrap:wrap; gap:6px; align-items:center;
     position:sticky; top:88px; z-index:118;
     max-height:160px; overflow-y:auto;
@@ -277,12 +272,11 @@
   @media (prefers-reduced-motion: reduce) { #colPanel.active { animation: none; } }
   .col-lbl {
     display:inline-flex; align-items:center; gap:4px;
-    padding:3px 9px; border:1px solid #b5cef5; border-radius:12px;
+    padding:3px 9px; border:1px solid #999; border-radius:12px;
     cursor:pointer; font-size:11px; white-space:nowrap; user-select:none;
   }
-  .col-lbl:hover { background:#d4e5f9; }
   .col-lbl input { cursor:pointer; margin:0; }
-  .col-lbl.on { background:#1a6eb5; color:#fff; border-color:#1558a0; }
+  .col-lbl.on { background:#d9d9d9; }
   #btnNewRecord {
     padding:4px 11px; border:1px solid #222; border-radius:4px;
     background:#fff; color:#111; font-family:inherit; font-size:11px; font-weight:700; cursor:pointer;
@@ -459,12 +453,11 @@
   /* 見出しは th 自身を top:0 に固定する（thead ごと固定すると iOS で物件名の見出しが横に固定されず消えるため） */
   #dataTable thead th {
     position:sticky; top:0; z-index:60;
-    background:#1a6eb5; color:#fff; padding:6px 6px;
+    padding:6px 6px;
     text-align:left; font-size:13px; font-weight:600;
     white-space:nowrap; border:0 !important; border-right:1px solid #999 !important; border-bottom:1px solid #999 !important;
     cursor:pointer; user-select:none;
   }
-  #dataTable thead th:hover { background:#1558a0; }
   #dataTable thead th.sorted-asc::after  { content:' ▲'; font-size:9px; }
   #dataTable thead th.sorted-desc::after { content:' ▼'; font-size:9px; }
   #dataTable th.newyear-date-cell, #dataTable td.newyear-date-cell { min-width:84px; text-align:center; }
@@ -492,7 +485,7 @@
   .ny-cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
   .ny-cal-grid .ny-dow { text-align:center; font-size:11px; color:#555; padding:2px 0; }
   .ny-cal-grid button { padding:7px 0; font-size:13px; background:#fff; color:#111; border:1px solid #ccc; cursor:pointer; }
-  .ny-cal-grid button.selected { background:#1a6eb5; color:#fff; font-weight:700; }
+  .ny-cal-grid button.selected { background:#d9d9d9; font-weight:700; }
   .ny-cal-actions { display:flex; gap:8px; margin-top:10px; }
   .ny-cal-actions button { flex:1; padding:8px 0; cursor:pointer; }
   #newYearPanel { position:fixed; inset:0; z-index:3900; background:#fff; color:#111; display:flex; flex-direction:column; }
@@ -506,7 +499,7 @@
   #newYearPanelGrid { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; }
   #newYearPanelTable { border-collapse:collapse; white-space:nowrap; }
   #newYearPanelTable th, #newYearPanelTable td { border:1px solid #999; padding:4px 6px; font-size:13px; height:26px; }
-  #newYearPanelTable thead th { position:sticky; top:0; background:#1a6eb5; color:#fff; z-index:5; text-align:center; }
+  #newYearPanelTable thead th { position:sticky; top:0; z-index:5; text-align:center; }
   #newYearPanelTable td.nyp-num, #newYearPanelTable th.nyp-num { text-align:center; min-width:44px; }
   #newYearPanelTable td.nyp-order, #newYearPanelTable th.nyp-order { text-align:center; min-width:52px; }
   #newYearPanelTable td.nyp-district { min-width:72px; }
@@ -544,14 +537,11 @@
   #dataTable thead tr.saturday-column-row th:last-child .saturday-column-box {
     width:100%; margin-right:0;
   }
-  #dataTable tbody tr { border-bottom:1px solid #e0eaf5; }
-  #dataTable tbody tr:hover { background:#f0f6ff; }
+  #dataTable tbody tr { border-bottom:1px solid #ddd; }
   #dataTable tbody tr.newly-registered-row { outline:2px solid #222; outline-offset:-2px; }
-  #dataTable tbody tr.assignment-group-row { background:#e7f0fb; }
-  #dataTable tbody tr.assignment-group-row:hover { background:#e7f0fb; }
   #dataTable tbody tr.assignment-group-row td {
-    padding:7px 10px; border-top:2px solid #1a6eb5; border-bottom:1px solid #a0b8d8;
-    color:#124f86; font-size:13px; font-weight:800;
+    padding:7px 10px; border-top:2px solid #999; border-bottom:1px solid #999;
+    font-size:13px; font-weight:800;
   }
   #dataTable tbody td {
     padding:3px 5px; font-size:13px; font-weight:400;
@@ -619,41 +609,38 @@
   /* フィルター＋ソートポップアップ */
   #filterPopup {
     display:none; position:fixed; z-index:300;
-    border:1px solid #b5cef5; border-radius:6px;
+    border:1px solid #999; border-radius:6px;
     box-shadow:0 4px 16px rgba(0,0,0,0.22); padding:12px 14px;
     min-width:210px; max-width:270px;
   }
   #filterPopup .fp-header {
     display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;
   }
-  #filterPopupTitle { font-size:14px; font-weight:700; color:#1a6eb5; }
+  #filterPopupTitle { font-size:14px; font-weight:700; }
   #filterPopupClose { background:none;border:none;font-size:16px;cursor:pointer;color:#888;padding:0 2px; }
   .fp-row { display:flex; gap:5px; margin-bottom:8px; }
   .fp-row button {
     flex:1; padding:4px 0; font-size:11px;
-    border:1px solid #a0b8d8; border-radius:3px;
+    border:1px solid #999; border-radius:3px;
     cursor:pointer; font-family:inherit;
   }
-  .fp-row button:hover { background:#d4e5f9; }
   #filterValueList {
     max-height:220px; overflow-y:auto;
-    border:1px solid #dde8f5; border-radius:4px;
+    border:1px solid #999; border-radius:4px;
     padding:4px 6px; margin-bottom:10px;
   }
   #filterApplyBtn {
-    width:100%; padding:7px 0; background:#1a6eb5; color:#fff;
+    width:100%; padding:7px 0;
     border:none; border-radius:4px; cursor:pointer;
     font-family:inherit; font-size:13px; font-weight:600;
   }
-  #filterApplyBtn:hover { background:#1558a0; }
   /* チェックボックスリスト */
   .youbi-check-item {
     display:flex; align-items:center; gap:7px;
     padding:4px 2px; border-radius:3px; cursor:pointer; font-size:13px;
   }
-  .youbi-check-item:hover { background:#e8f0fb; }
   .youbi-check-item input[type=checkbox] {
-    width:15px; height:15px; cursor:pointer; accent-color:#1a6eb5; flex-shrink:0;
+    width:15px; height:15px; cursor:pointer; flex-shrink:0;
   }
   .youbi-check-label { flex:1; }
   .youbi-check-cnt { font-size:11px; color:#888; white-space:nowrap; }
@@ -669,10 +656,10 @@
     width:calc(100% - 40px); max-width:340px;
     box-shadow:0 8px 32px rgba(0,0,0,0.28);
   }
-  #saveDialogBox h3 { font-size:15px; color:#1a6eb5; margin-bottom:6px; }
+  #saveDialogBox h3 { font-size:15px; margin-bottom:6px; }
   #saveDialogFilename {
     font-size:11px; color:#666;
-    border:1px solid #dde8f5; border-radius:4px;
+    border:1px solid #999; border-radius:4px;
     padding:6px 10px; margin:10px 0 16px; word-break:break-all;
   }
   .sdlg-btn {
@@ -680,10 +667,7 @@
     border-radius:6px; border:none; cursor:pointer;
     font-size:13px; font-weight:600; font-family:inherit;
   }
-  #sdlgOverwrite { background:#1a6eb5; color:#fff; }
-  #sdlgOverwrite:hover { background:#1558a0; }
-  #sdlgSaveAs { color:#1a6eb5; border:1px solid #b5cef5; }
-  #sdlgSaveAs:hover { background:#d4e5f9; }
+  #sdlgSaveAs { border:1px solid #999; }
   #sdlgCancel { background:none; color:#888; font-size:12px; margin-bottom:0; }
   #sdlgNewName {
     font-size:11px; color:#888; text-align:center;
@@ -693,11 +677,10 @@
   /* 計量リンクセル */
   a.keiryou-link-cell {
     display:inline-block; padding:1px 10px; line-height:18px; box-sizing:border-box;
-    background:#1a6eb5; color:#fff; border-radius:3px;
+    border-radius:3px;
     font-size:11px; font-weight:600; white-space:nowrap;
     text-decoration:none; cursor:pointer;
   }
-  a.keiryou-link-cell:hover { background:#1558a0; }
   td.keiryou-td { text-align:center; }
 
   /* トースト */
@@ -740,17 +723,16 @@
   #hist-close-btn:active { font-weight:900; }
   .hist-item {
     display:flex; align-items:center; gap:8px; padding:9px 10px;
-    border:1px solid #c7daf5; border-radius:8px;
+    border:1px solid #999; border-radius:8px;
     margin-bottom:6px; cursor:pointer; transition:background 0.15s;
   }
-  .hist-item:active { background:#dbeafe; }
   .hist-item-body { flex:1; min-width:0; }
-  .hist-item-file { font-size:12px; font-weight:700; color:#1e3a6e;
+  .hist-item-file { font-size:12px; font-weight:700;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .hist-item-cols { font-size:11px; color:#1a6eb5; margin-top:3px;
+  .hist-item-cols { font-size:11px; margin-top:3px;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .hist-item-meta { font-size:10px; color:#6b7280; margin-top:2px; }
-  .hist-item-time { font-size:10px; color:#93c5fd; margin-top:1px; }
+  .hist-item-time { font-size:10px; margin-top:1px; }
   .hist-del-btn { background:none; border:none; color:#fca5a5;
     font-size:15px; cursor:pointer; padding:3px; flex-shrink:0; }
   .hist-del-btn:active { color:#ef4444; }
