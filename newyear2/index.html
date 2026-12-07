@@ -102,6 +102,21 @@
   #shotPreview button { padding:8px 16px; cursor:pointer; font-size:14px; }
   #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 16px; border-radius:4px; font-size:14px; z-index:6000; }
   #toast[hidden] { display:none; }
+  /* 地図（map/navi）列: 物件表と同じ部品 */
+  td.geo { text-align:center; }
+  .geo-map-btn { padding:3px 6px; font-size:12px; cursor:pointer; font-weight:400; white-space:nowrap; }
+  .geo-map-btn:active { font-weight:900; }
+  thead th.geo .geo-map-btn { max-width:100%; }
+  table.fit .geo-map-btn { padding:2px 3px; font-size:11px; }
+  /* 地図表示中は表の画面を縮小し、タップで戻る */
+  #gmapLayer { position:fixed; inset:0; z-index:900; background:#fff; }
+  #gmapLayer iframe { width:100%; height:100%; border:0; display:block; }
+  #gmapNaviStart { position:absolute; left:50%; transform:translateX(-50%); bottom:18px; z-index:5; display:inline-block; padding:10px 22px; font-size:15px; color:#111; background:#fff; border:1px solid #222; text-decoration:none; }
+  #appShrink.shrunk { position:fixed; top:10px; left:10px; z-index:960; width:100vw; height:100vh; overflow:hidden; transform:scale(0.32); transform-origin:top left; background:#fff; }
+  #appShrinkFrame { position:fixed; top:10px; left:10px; width:32vw; height:32vh; z-index:970; border:2px solid #222; box-sizing:border-box; cursor:pointer; touch-action:none; background:transparent; }
+  #appShrinkFrame .shrink-hint { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,0.65); color:#fff; font-size:12px; text-align:center; padding:4px 0; }
+  #appShrinkHandle { position:absolute; right:0; bottom:0; width:36px; height:36px; background:rgba(0,0,0,0.5); color:#fff; font-size:17px; display:flex; align-items:center; justify-content:center; cursor:nwse-resize; touch-action:none; }
+  body.map-open { overflow:hidden; }
 </style>
 </head>
 <body>
@@ -243,6 +258,8 @@
   <img id="shotImg" alt="年間収集予定表の画像">
 </div>
 <div id="toast" hidden></div>
+<div id="gmapLayer" hidden><iframe id="gmapFrame" title="Googleマップ" allow="geolocation"></iframe><a id="gmapNaviStart" href="#" target="_blank" rel="noopener">案内を開始</a></div>
+<div id="appShrinkFrame" hidden><div class="shrink-hint">タップで戻る</div><div id="appShrinkHandle" title="ドラッグで大きさ変更">◢</div></div>
 
 <script>
 const RAW_URL = 'https://raw.githubusercontent.com/congfing/uenoseisou2.3/main/' + encodeURIComponent('許可物件表_Git.xlsx');
@@ -901,6 +918,7 @@ function buildEntries() {
   const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
   const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
   const keiryoCol = headers.findIndex(h => String(h || '').trim() === '計量');
+  const registrationCol = headers.findIndex(h => String(h || '').trim() === '登録番号');
   const weekdayCols = {};
   ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'].forEach((name, i) => {
     const idx = headers.findIndex(h => String(h || '').trim() === name);
@@ -932,6 +950,7 @@ function buildEntries() {
       if (p) staffByWeekday[wd] = p;
     });
     const keiryo = keiryoCol >= 0 && String(row[keiryoCol] || '').trim() !== '' && !!keiryoEntryName(property);
+    const registration = registrationCol >= 0 ? String(row[registrationCol] || '').trim() : '';
     let effLast = d.last || '';
     let effStart = d.start || '';
     const pkB = propKey(district, property);
@@ -945,7 +964,7 @@ function buildEntries() {
     });
     if (ovLasts.length) effLast = ovLasts.sort().slice(-1)[0];
     if (ovStarts.length) effStart = ovStarts.sort()[0];
-    entries.push({ district, property, ri, last: effLast, start: effStart, staffByWeekday, keiryo });
+    entries.push({ district, property, ri, last: effLast, start: effStart, staffByWeekday, keiryo, registration });
   });
   const appearance = [];
   entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
@@ -1147,14 +1166,14 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   let widths;
   if (fitWidth) {
     table.classList.add('fit');
-    const fixed = [48, 60, 88, 44];
+    const fixed = [48, 60, 88, 44, 44];
     const dateW = 72;
     const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - dateW * days.length);
     widths = fixed.concat([nameW], days.map(() => dateW));
     table.style.width = fitWidth + 'px';
   } else {
-    widths = [56, 76, 124, 48, 220].concat(days.map(() => 72));
-    table.style.width = (524 + days.length * 72) + 'px';
+    widths = [56, 76, 124, 48, 48, 220].concat(days.map(() => 72));
+    table.style.width = (572 + days.length * 72) + 'px';
   }
   widths.forEach(w => {
     const c = document.createElement('col');
@@ -1164,7 +1183,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   table.appendChild(cg);
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
-  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
+  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['map', 'geo'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
@@ -1174,6 +1193,9 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       th.title = 'タップで地区の選択・並び替え';
       th.style.cursor = 'pointer';
       th.addEventListener('click', () => openDistrictFilter(allEntries));
+    }
+    if (cls === 'geo') {
+      wireGeoHead(th);
     }
     htr.appendChild(th);
   });
@@ -1248,6 +1270,21 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     editor.append(input, changeBtn);
     tdOrder.appendChild(editor);
     tr.appendChild(tdOrder);
+
+    const tdGeo = document.createElement('td');
+    tdGeo.className = 'geo';
+    if (resolveGeoPoint(e.property, e.registration)) {
+      const gBtn = document.createElement('button');
+      gBtn.type = 'button';
+      gBtn.className = 'geo-map-btn';
+      gBtn.textContent = geoColumnMode;
+      gBtn.dataset.registration = e.registration || '';
+      gBtn.dataset.name = e.property;
+      gBtn.title = 'タップで地図を表示します（この表は縮小して残ります）';
+      gBtn.addEventListener('click', () => openGeoCell(gBtn, e.property));
+      tdGeo.appendChild(gBtn);
+    }
+    tr.appendChild(tdGeo);
 
     const tdKeiryo = document.createElement('td');
     tdKeiryo.className = 'keiryo';
@@ -1358,6 +1395,7 @@ function render() {
   if (!totalCount) { wrap.innerHTML = '<div class="empty">物件がありません。</div>'; return; }
   const fitWidth = days.length === 1 ? wrap.clientWidth : 0;
   wrap.appendChild(buildTable(entries, days, districts.length, allEntries, fitWidth));
+  refreshGeoMapButtons();
   wrap.scrollLeft = prevLeft;
   wrap.scrollTop = prevTop;
 }
@@ -1505,7 +1543,206 @@ function openMailSubjectDialog() {
 document.getElementById('mailSubjectClose').addEventListener('click', () => { mailSubjectDialogEl.hidden = true; });
 mailSubjectDialogEl.addEventListener('click', ev => { if (ev.target === mailSubjectDialogEl) mailSubjectDialogEl.hidden = true; });
 
+/* ===== 地図（map/navi）列（物件表と同じ仕組み） =====
+   座標は、端末の保存（計量入力・物件表と共通の保存キー）と、共有の地点データ（登録番号）から引く。
+   地図を開くとこの表は縮小して残り、タップで戻る。 */
+const GEO_STORAGE_KEY = 'uenoseisou_property_coords_v1';
+function loadGeoStore() {
+  try { return JSON.parse(localStorage.getItem(GEO_STORAGE_KEY) || '{}'); } catch (e) { return {}; }
+}
+function getGeo(name) { return loadGeoStore()[name] || null; }
+function sharedGeoPoint(registration) { return window.sharedPropertyGeoPoints?.[String(registration)] || null; }
+function sharedGeoStatus(registration) { return window.sharedPropertyGeoStatus?.[String(registration)] || null; }
+function resolveGeoPoint(name, registration) {
+  const g = getGeo(name);
+  if (g && Number.isFinite(g.lat) && Number.isFinite(g.lng)) return { lat: g.lat, lng: g.lng, acc: g.acc, at: g.at, source: 'local' };
+  const p = sharedGeoPoint(registration);
+  if (p && Number.isFinite(p.lat) && Number.isFinite(p.lng)) {
+    const st = sharedGeoStatus(registration);
+    return { lat: p.lat, lng: p.lng, acc: null, at: st ? st.at : '', source: 'shared' };
+  }
+  return null;
+}
+// 共有の地点データは本文の後ろで読み込まれるため、表が先に描かれた場合は map ボタンの表示を後から合わせる。
+function refreshGeoMapButtons() {
+  document.querySelectorAll('.geo-map-btn').forEach(btn => {
+    if (btn.closest('th')) return;
+    btn.style.display = resolveGeoPoint(btn.dataset.name || '', btn.dataset.registration || '') ? '' : 'none';
+  });
+}
+
+// 年間収集予定表の主要部分を1つの包みに入れる（地図表示中の縮小表示のため）
+const appShrinkEl = document.createElement('div');
+appShrinkEl.id = 'appShrink';
+{
+  const headerEl = document.querySelector('header');
+  if (headerEl) headerEl.parentNode.insertBefore(appShrinkEl, headerEl);
+  [headerEl, document.getElementById('opPanel'), document.getElementById('tableWrap')].forEach(el => {
+    if (el) appShrinkEl.appendChild(el);
+  });
+}
+
+// map列の表示モード: 'map'=地点表示 / 'navi'=現在地からその物件までのルート表示。
+// 列名（map/navi）をタップするたびに切り替わり、全物件のボタンも一斉に変わる。状態は端末に保存する。
+let geoColumnMode = localStorage.getItem('newyear2_geo_column_mode') === 'navi' ? 'navi' : 'map';
+function applyGeoColumnMode() {
+  document.querySelectorAll('.geo-map-btn').forEach(b => { b.textContent = geoColumnMode; });
+}
+function toggleGeoColumnMode() {
+  geoColumnMode = geoColumnMode === 'map' ? 'navi' : 'map';
+  localStorage.setItem('newyear2_geo_column_mode', geoColumnMode);
+  applyGeoColumnMode();
+}
+function wireGeoHead(th) {
+  th.style.cursor = 'pointer';
+  th.title = 'タップで map / navi を切り替え';
+  const box = document.createElement('button');
+  box.type = 'button';
+  box.className = 'geo-map-btn';
+  box.textContent = geoColumnMode;
+  box.addEventListener('click', e => { e.stopPropagation(); toggleGeoColumnMode(); });
+  th.textContent = '';
+  th.appendChild(box);
+  th.addEventListener('click', e => { e.stopPropagation(); toggleGeoColumnMode(); });
+}
+
+function showGeoFrame(src, point) {
+  // Googleマップを画面いっぱいに開き、この表は小さく縮小して残す。縮小した表をタップすると戻る。
+  document.getElementById('gmapFrame').src = src;
+  // 「案内を開始」: Googleマップ（アプリ）でその物件への案内を開く
+  const naviStart = document.getElementById('gmapNaviStart');
+  if (naviStart && point) naviStart.href = `https://www.google.co.jp/maps/dir/?api=1&destination=${point.lat},${point.lng}&travelmode=driving`;
+  document.getElementById('gmapLayer').hidden = false;
+  appShrinkEl.classList.add('shrunk');
+  document.getElementById('appShrinkFrame').hidden = false;
+  wireShrinkControls();
+  applyShrinkScale(shrinkScale);
+  applyShrinkPos();
+  document.body.classList.add('map-open');
+}
+function openGeoMap(btn, name) {
+  const registration = btn.dataset.registration || '';
+  const point = resolveGeoPoint(name, registration);
+  if (!point) return;
+  showGeoFrame(`https://www.google.com/maps?q=${point.lat},${point.lng}&z=17&output=embed`, point);
+}
+function openGeoNavi(btn, name) {
+  const registration = btn.dataset.registration || '';
+  const point = resolveGeoPoint(name, registration);
+  if (!point) return;
+  const show = (origin) => {
+    showGeoFrame(origin
+      ? `https://maps.google.com/maps?saddr=${origin.lat},${origin.lng}&daddr=${point.lat},${point.lng}&output=embed`
+      : `https://maps.google.com/maps?daddr=${point.lat},${point.lng}&output=embed`, point);
+  };
+  // 現在地が取れれば出発地に指定する。取れなければ目的地だけ渡し、Google側の現在地に任せる。
+  if (navigator.geolocation) {
+    let done = false;
+    const timer = setTimeout(() => { if (!done) { done = true; show(null); } }, 6000);
+    navigator.geolocation.getCurrentPosition(
+      pos => { if (!done) { done = true; clearTimeout(timer); show({ lat: pos.coords.latitude, lng: pos.coords.longitude }); } },
+      () => { if (!done) { done = true; clearTimeout(timer); show(null); } },
+      { timeout: 5000, maximumAge: 60000 });
+  } else show(null);
+}
+function openGeoCell(btn, name) {
+  if (geoColumnMode === 'navi') openGeoNavi(btn, name);
+  else openGeoMap(btn, name);
+}
+function closeGeoMap() {
+  if (window.__shrinkDragged && Date.now() - window.__shrinkDragged < 400) return;
+  document.getElementById('gmapLayer').hidden = true;
+  document.getElementById('gmapFrame').src = 'about:blank';
+  appShrinkEl.classList.remove('shrunk');
+  // 大きさ・位置はstyle属性にも入っているため、戻るときはそちらも消す（消さないと小さいままになる）
+  appShrinkEl.style.transform = '';
+  appShrinkEl.style.left = '';
+  appShrinkEl.style.top = '';
+  document.getElementById('appShrinkFrame').hidden = true;
+  document.body.classList.remove('map-open');
+}
+
+// 縮小表示の大きさと位置: 枠を引くと移動、右下の角を引くと大きさ変更。どちらも端末に保存する。
+// 枠のHTMLはこのスクリプトより後にあるため、操作の結線は地図を初めて開くときに行う。
+let shrinkScale = parseFloat(localStorage.getItem('newyear2_map_shrink_scale') || '0.32');
+if (!(shrinkScale >= 0.15 && shrinkScale <= 0.6)) shrinkScale = 0.32;
+let shrinkPos = { x: 10, y: 10 };
+try {
+  const savedPos = JSON.parse(localStorage.getItem('newyear2_map_shrink_pos') || 'null');
+  if (savedPos && Number.isFinite(savedPos.x) && Number.isFinite(savedPos.y)) shrinkPos = savedPos;
+} catch (e) {}
+function applyShrinkScale(s) {
+  shrinkScale = Math.min(0.6, Math.max(0.15, s));
+  const frame = document.getElementById('appShrinkFrame');
+  if (frame) { frame.style.width = (shrinkScale * 100) + 'vw'; frame.style.height = (shrinkScale * 100) + 'vh'; }
+  appShrinkEl.style.transform = 'scale(' + shrinkScale + ')';
+}
+function applyShrinkPos() {
+  const x = Math.max(0, Math.min(shrinkPos.x, window.innerWidth - 60));
+  const y = Math.max(0, Math.min(shrinkPos.y, window.innerHeight - 50));
+  shrinkPos = { x, y };
+  const frame = document.getElementById('appShrinkFrame');
+  if (frame) { frame.style.left = x + 'px'; frame.style.top = y + 'px'; }
+  appShrinkEl.style.left = x + 'px';
+  appShrinkEl.style.top = y + 'px';
+}
+let shrinkControlsWired = false;
+function wireShrinkControls() {
+  if (shrinkControlsWired) return;
+  const frame = document.getElementById('appShrinkFrame');
+  const handle = document.getElementById('appShrinkHandle');
+  if (!frame || !handle) return;
+  shrinkControlsWired = true;
+  let move = null;
+  frame.addEventListener('pointerdown', e => {
+    move = { x: e.clientX, y: e.clientY, left: shrinkPos.x, top: shrinkPos.y, moved: false };
+    try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  frame.addEventListener('pointermove', e => {
+    if (!move) return;
+    const dx = e.clientX - move.x, dy = e.clientY - move.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) move.moved = true;
+    if (move.moved) {
+      shrinkPos = { x: move.left + dx, y: move.top + dy };
+      applyShrinkPos();
+    }
+  });
+  frame.addEventListener('pointerup', () => {
+    if (!move) return;
+    const wasMoved = move.moved;
+    move = null;
+    if (wasMoved) {
+      localStorage.setItem('newyear2_map_shrink_pos', JSON.stringify(shrinkPos));
+    } else {
+      closeGeoMap();
+    }
+  });
+  frame.addEventListener('pointercancel', () => { move = null; });
+  let resize = null;
+  handle.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    resize = { x: e.clientX, s: shrinkScale, moved: false };
+    try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!resize) return;
+    const dx = e.clientX - resize.x;
+    if (Math.abs(dx) > 4) resize.moved = true;
+    applyShrinkScale(resize.s + dx / window.innerWidth);
+  });
+  const resizeEnd = () => {
+    if (!resize) return;
+    if (resize.moved) localStorage.setItem('newyear2_map_shrink_scale', String(shrinkScale));
+    resize = null;
+  };
+  handle.addEventListener('pointerup', resizeEnd);
+  handle.addEventListener('pointercancel', () => { resize = null; });
+  handle.addEventListener('click', e => { e.stopPropagation(); });
+}
+
 loadData();
 </script>
+<script>document.write('<script src="../property-geo-status.js?ts=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="../property-geo-points.js?ts=' + Date.now() + '"><\/script>');</script>
 </body>
 </html>
