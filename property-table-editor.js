@@ -23,6 +23,7 @@
     #pteGrid tbody tr:last-child td {border-bottom:0 !important;}
     #pteGrid th {position:sticky;top:0;z-index:2;padding:0;background:#eee;white-space:nowrap;font-weight:400;}
     #pteGrid td.pte-name {position:sticky;left:0;z-index:1;min-width:190px;max-width:230px;}
+    #pteGrid th.pte-name {left:0;z-index:3;}
     #pteGrid td button {width:100%;min-height:44px;border:0 !important;border-radius:0;box-shadow:none !important;outline:0;padding:8px;text-align:left;font-size:14px;font-weight:400;white-space:normal;overflow-wrap:anywhere;}
     #pteGrid td.pte-changed button {text-decoration:underline;text-underline-offset:3px;}
     #propertyCellEditor {width:340px;max-width:calc(100vw - 32px);padding:16px;border:1px solid #000;border-radius:6px;background:#fff;color:#000;}
@@ -114,8 +115,10 @@
   function render(){
     undo.disabled=!undoStack.length;
     const table=document.createElement('table'),head=document.createElement('thead'),hr=document.createElement('tr');
+    const headPropertyCol=findHeaderIndex(['契約物件','物件名','名前']);
     headers.forEach((h,c)=>{
       const th=document.createElement('th'),button=document.createElement('button');button.type='button';
+      if(c===headPropertyCol)th.classList.add('pte-name');
       button.textContent=text(h)+(sortColumn===c?(sortDirection===1?' ▲':' ▼'):'');
       th.setAttribute('aria-sort',sortColumn===c?(sortDirection===1?'ascending':'descending'):'none');
       button.onclick=()=>{sortDirection=sortColumn===c?-sortDirection:1;sortColumn=c;render();};th.append(button);hr.append(th);
