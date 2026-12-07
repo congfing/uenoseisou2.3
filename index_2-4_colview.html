@@ -451,17 +451,16 @@
   }
   #emptyMsg { text-align:center; padding:40px; color:#888; font-size:14px; }
 
-  #dataTable { border-collapse:collapse; min-width:100%; background:#fff; border:1px solid #999; box-shadow:0 1px 4px rgba(0,0,0,0.1); }
+  #dataTable { border-collapse:separate; border-spacing:0; min-width:100%; background:#fff; border:1px solid #999; box-shadow:0 1px 4px rgba(0,0,0,0.1); }
   #dataTable.compact-columns { width:max-content; min-width:0; }
   #dataTable.compact-columns thead th,
   #dataTable.compact-columns tbody td { max-width:180px; }
   /* 見出しは th 自身を top:0 に固定する（thead ごと固定すると iOS で物件名の見出しが横に固定されず消えるため） */
   #dataTable thead th {
     position:sticky; top:0; z-index:60;
-    box-shadow: inset -1px 0 0 #999, inset 0 -1px 0 0 #999;
     background:#1a6eb5; color:#fff; padding:6px 6px;
     text-align:left; font-size:13px; font-weight:600;
-    white-space:nowrap; border:1px solid #999;
+    white-space:nowrap; border:0; border-right:1px solid #999; border-bottom:1px solid #999;
     cursor:pointer; user-select:none;
   }
   #dataTable thead th:hover { background:#1558a0; }
@@ -475,10 +474,9 @@
   #dataTable.assignment-mode td.property-name-cell { min-width:190px; max-width:230px; }
   #dataTable th.property-name-cell { z-index:65; }
   #dataTable.assignment-mode tr.assignment-group-row td { position:sticky; left:0; z-index:54; }
-  /* 固定したセルには表の共有枠線が付いてこないので、枠線はセル自身で描く */
-  #dataTable th.property-name-cell,
-  #dataTable td.property-name-cell { box-shadow: inset 0 0 0 1px #999; }
-  #dataTable tr.assignment-group-row td { box-shadow: inset 0 2px 0 #1a6eb5, inset 0 -1px 0 #a0b8d8; }
+  /* 枠線は編集用物件表と同じ方式：セル自身が右と下の線を持ち、表の外枠と合わせて1pxにする */
+  #dataTable tr > :last-child { border-right:0; }
+  #dataTable tbody tr:last-child td { border-bottom:0; }
   #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
   #dataTable th.holiday-closed-cell, #dataTable td.holiday-closed-cell { min-width:64px; text-align:center; }
   #dataTable td.holiday-closed-cell { cursor:pointer; }
@@ -557,7 +555,7 @@
   #dataTable tbody td {
     padding:3px 5px; font-size:13px; font-weight:400;
     vertical-align:middle; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-    box-sizing:border-box; border:1px solid #999;
+    box-sizing:border-box; border:0; border-right:1px solid #999; border-bottom:1px solid #999;
   }
   #dataTable.saturday-permit-sheet tbody tr,
   #dataTable.saturday-permit-sheet tbody td {
