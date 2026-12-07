@@ -1854,6 +1854,7 @@ function loadWorkbookData(buf, filename, sourcePath) {
     renderTable();
     saveState();
     showToast('✅ ' + filename + ' を読み込みました');
+    consumeOpenAssignmentFlag();
   } catch(e) { updateStatus('⚠️ エラー: ' + e.message); }
 }
 
@@ -2027,6 +2028,16 @@ function openAssignmentDialog() {
   assignmentPanel.querySelectorAll('#weekdayOptions input').forEach(cb => cb.checked = assignmentFilter.days.has(cb.value));
   assignmentDialog.classList.add('active');
   assignmentPanel.querySelector('input')?.focus();
+}
+
+/* ランチャーの「担当者 曜日選択」カードから開かれたときは、読み込み後に担当者・曜日選択の画面を出す */
+function consumeOpenAssignmentFlag() {
+  let flag = '';
+  try {
+    flag = sessionStorage.getItem('ueno_open_assignment') || '';
+    if (flag) sessionStorage.removeItem('ueno_open_assignment');
+  } catch (e) {}
+  if (flag) openAssignmentDialog();
 }
 
 document.getElementById('assignmentStaffAdd').addEventListener('click', () => {
@@ -4059,6 +4070,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 window.addEventListener('message', event => {
   if (event.origin !== location.origin) return;
   if (event.data && event.data.type === 'ueno-app-activated') refreshKeiryoDisplay();
+  if (event.data && event.data.type === 'ueno-open-assignment') openAssignmentDialog();
 });
 
 /* ステータス行は表を作り直さずに更新できるよう、別関数にしてある。 */

@@ -1229,7 +1229,8 @@
   ];
 
   const software = [
-    { name: "物件表", detail: "表示設定", file: "index_2-4_colview.html", revision: "20261207-holiday-3" },
+    { name: "物件表", detail: "表示設定", file: "index_2-4_colview.html", revision: "20261207-holiday-4" },
+    { name: "担当者 曜日選択", detail: "物件表の担当者・曜日選択を開く", file: "__assignment__", assignmentEntry: true },
     { name: "計量データ入力", detail: "v３−20", file: "index_3-20.html", revision: "20260928-v320" },
     { name: "計量データ入力（ルート）", detail: "v３−21", file: "index_3-21.html", revision: "20261013-v321" },
     { name: "メモ", detail: "記録", file: "index_5-1.html" },
@@ -1414,6 +1415,7 @@
     card.querySelector(".launch-btn").addEventListener("click", () => {
       if (app.calendarPicker) showCalendarPicker();
       else if (app.routePicker) showRoutePicker();
+      else if (app.assignmentEntry) openAssignmentEntry();
       else openSoftware(app);
     });
     // カードから全画面へ広がる動きを付ける
@@ -2106,6 +2108,18 @@
       frameShieldTimer = null;
       frame.style.pointerEvents = "";
     }, 450);
+  }
+
+  // 「担当者 曜日選択」カード：物件表を開いて、担当者・曜日選択の画面を直接出す
+  function openAssignmentEntry() {
+    const colview = software.find(item => item.file === COLVIEW_FILE);
+    if (!colview) return;
+    try { sessionStorage.setItem("ueno_open_assignment", "1"); } catch (e) {}
+    openSoftware(colview);
+    const frame = frames.get(colview.file);
+    if (frame && frame.contentWindow) {
+      try { frame.contentWindow.postMessage({ type: "ueno-open-assignment" }, location.origin); } catch (e) {}
+    }
   }
 
   function openSoftware(app, options) {
