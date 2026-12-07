@@ -191,6 +191,7 @@
     white-space:nowrap;
   }
   .geo-map-btn:active { font-weight:900; }
+  #dataTable thead th .geo-map-btn { max-width:100%; }
   /* 列幅のドラッグ調整（見出しの右端を引く。幅は端末に保存） */
   #dataTable thead th { position:relative; }
   #dataTable.col-resized { table-layout:fixed; }
@@ -3713,6 +3714,15 @@ function updateGeoButtonState(btn, name) {
 }
 
 function sharedGeoPoint(registration){return window.sharedPropertyGeoPoints?.[String(registration)]||null;}
+// 共有の地点データは本文の後ろで読み込まれるため、表が先に描かれた場合は map ボタンの表示を後から合わせる。
+function refreshGeoMapButtons() {
+  document.querySelectorAll('.geo-map-btn').forEach(btn => {
+    if (btn.closest('th')) return;
+    const name = btn.closest('tr')?.querySelector('.property-name-cell')?.textContent?.trim() || '';
+    btn.style.display = resolveGeoPoint(name, btn.dataset.registration || '') ? '' : 'none';
+  });
+}
+window.refreshGeoMapButtons = refreshGeoMapButtons;
 function resolveGeoPoint(name, registration){
   const g=getGeo(name);
   if(g&&Number.isFinite(g.lat)&&Number.isFinite(g.lng))return {lat:g.lat,lng:g.lng,acc:g.acc,at:g.at,source:'local'};
@@ -5672,6 +5682,7 @@ window._colviewCtx = {
 
 <script>document.write('<script src="property-geo-status.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="property-geo-points.js?ts=' + Date.now() + '"><\/script>');</script>
+<script>if (window.refreshGeoMapButtons) refreshGeoMapButtons();</script>
 <script>document.write('<script src="property-confirm-panel.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="property-table-editor.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="property-geo-history.js?ts=' + Date.now() + '"><\/script>');</script>
