@@ -455,9 +455,10 @@
   #dataTable.compact-columns { width:max-content; min-width:0; }
   #dataTable.compact-columns thead th,
   #dataTable.compact-columns tbody td { max-width:180px; }
-  /* thead は tableWrapper のスクロールコンテナ内で top:0 に固定 */
-  #dataTable thead { position:sticky; top:0; z-index:70; }
+  /* 見出しは th 自身を top:0 に固定する（thead ごと固定すると iOS で物件名の見出しが横に固定されず消えるため） */
   #dataTable thead th {
+    position:sticky; top:0; z-index:60;
+    box-shadow: inset -1px 0 0 #999, inset 0 -1px 0 0 #999;
     background:#1a6eb5; color:#fff; padding:6px 6px;
     text-align:left; font-size:13px; font-weight:600;
     white-space:nowrap; border:1px solid #999;
@@ -472,8 +473,12 @@
   #dataTable td.property-name-cell { position:sticky; left:0; }
   #dataTable td.property-name-cell { z-index:55; }
   #dataTable.assignment-mode td.property-name-cell { min-width:190px; max-width:230px; }
-  #dataTable th.property-name-cell { z-index:60; }
+  #dataTable th.property-name-cell { z-index:65; }
   #dataTable.assignment-mode tr.assignment-group-row td { position:sticky; left:0; z-index:54; }
+  /* 固定したセルには表の共有枠線が付いてこないので、枠線はセル自身で描く */
+  #dataTable th.property-name-cell,
+  #dataTable td.property-name-cell { box-shadow: inset 0 0 0 1px #999; }
+  #dataTable tr.assignment-group-row td { box-shadow: inset 0 2px 0 #1a6eb5, inset 0 -1px 0 #a0b8d8; }
   #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
   #dataTable th.holiday-closed-cell, #dataTable td.holiday-closed-cell { min-width:64px; text-align:center; }
   #dataTable td.holiday-closed-cell { cursor:pointer; }
