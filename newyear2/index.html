@@ -154,7 +154,7 @@
   </div>
   <div class="ctl-row">
     <span class="ctl-label">日付選択</span>
-    <button type="button" class="act" id="dateSelectBtn">全ての日付</button>
+    <button type="button" class="act" id="dateSelectBtn">カレンダーで選択</button>
     <button type="button" class="act" id="todayBtn">当日</button>
     <button type="button" class="act" id="dateClearBtn">日付選択解除</button>
   </div>
@@ -872,7 +872,7 @@ document.getElementById('dateClearBtn').addEventListener('click', () => {
   toast('全ての日付を表示します');
 });
 function refreshDateSelect() {
-  if (!datesSelectionActive) { dateSelectBtn.textContent = '全ての日付'; return; }
+  if (!datesSelectionActive) { dateSelectBtn.textContent = 'カレンダーで選択'; return; }
   const sel = Array.from(selectedDates).sort();
   if (!sel.length) { dateSelectBtn.textContent = '日付を選ぶ'; return; }
   dateSelectBtn.textContent = sel.length === 1 ? fmtDate(sel[0]) : `${fmtDate(sel[0])} 他${sel.length - 1}件`;
