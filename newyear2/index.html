@@ -316,6 +316,34 @@ function saveGlobalOrders() {
   try { localStorage.setItem(GLOBAL_ORDER_KEY, JSON.stringify(nyGlobalOrders)); } catch (e) {}
 }
 
+/* ===== 1日ごとの地区順・収集順（単独の日を表示しているとき、その日専用の順番） =====
+   単独表示で順番を変えると、その日の分として保存される（全体の順番は変わらない）。
+   その日の分が無い間は全体の順番で表示し、初めて変えたときに全体の順番を引き継ぐ。 */
+const DAY_ORDERS_KEY = 'newyear2_day_orders_v1';
+let nyDayOrders = {};
+try {
+  const savedD = JSON.parse(localStorage.getItem(DAY_ORDERS_KEY) || '{}');
+  if (savedD && typeof savedD === 'object') nyDayOrders = savedD;
+} catch (e) {}
+function saveDayOrders() {
+  try { localStorage.setItem(DAY_ORDERS_KEY, JSON.stringify(nyDayOrders)); } catch (e) {}
+}
+/* いま単独で表示している日付（render が決める）。空なら全体の順番を使う */
+let orderDayIso = '';
+function dayOrderRec() { return orderDayIso ? (nyDayOrders[orderDayIso] || null) : null; }
+function effDistrictMap() { const r = dayOrderRec(); return r ? r.district : nyOrders.district; }
+function effOrderMap() { const r = dayOrderRec(); return r ? r.order : nyGlobalOrders; }
+function ensureDayOrders() {
+  if (!orderDayIso) return;
+  if (!nyDayOrders[orderDayIso]) {
+    nyDayOrders[orderDayIso] = { district: { ...nyOrders.district }, order: { ...nyGlobalOrders } };
+  }
+}
+function effOrderWriteMap() { ensureDayOrders(); return effOrderMap(); }
+function effDistrictWriteMap() { ensureDayOrders(); return effDistrictMap(); }
+function saveEffOrders() { if (dayOrderRec()) saveDayOrders(); else saveGlobalOrders(); }
+function saveEffDistrict() { if (dayOrderRec()) saveDayOrders(); else saveOrders(); }
+
 /* ===== 日付セルの手動入力（予定表専用。セルをタップして最終・開始・収集・空白を選ぶ。戻すで自動表示に戻る） ===== */
 const CELL_OVERRIDES_KEY = 'newyear2_cell_overrides_v1';
 let nyCellOverrides = {};
@@ -337,7 +365,7 @@ function staffSymbolList() {
   return out;
 }
 function globalOrderOf(e) {
-  const v = parseInt(nyGlobalOrders[propKey(e.district, e.property)], 10);
+  const v = parseInt(effOrderMap()[propKey(e.district, e.property)], 10);
   return Number.isNaN(v) || v < 1 ? null : v;
 }
 /* 未決定の行の入力欄には「次の番号」が入るので、そのまま「変更」を
@@ -349,12 +377,13 @@ function decidedGlobalCount(entries) {
 function clearGlobalOrder(entry, entries) {
   const cur = globalOrderOf(entry);
   if (cur === null) return;
-  delete nyGlobalOrders[propKey(entry.district, entry.property)];
+  const map = effOrderWriteMap();
+  delete map[propKey(entry.district, entry.property)];
   entries.forEach(x => {
     const o = globalOrderOf(x);
-    if (o !== null && o > cur) nyGlobalOrders[propKey(x.district, x.property)] = o - 1;
+    if (o !== null && o > cur) map[propKey(x.district, x.property)] = o - 1;
   });
-  saveGlobalOrders();
+  saveEffOrders();
 }
 /* 手動で番号を指定する：決まっている行の並びの中で、指定位置へ入れる */
 function setGlobalOrderManual(entry, requested, entries) {
@@ -364,8 +393,9 @@ function setGlobalOrderManual(entry, requested, entries) {
   if (from >= 0) decided.splice(from, 1);
   const pos = Math.max(1, Math.min(requested, decided.length + 1));
   decided.splice(pos - 1, 0, entry);
-  decided.forEach((x, i) => { nyGlobalOrders[propKey(x.district, x.property)] = i + 1; });
-  saveGlobalOrders();
+  const map = effOrderWriteMap();
+  decided.forEach((x, i) => { map[propKey(x.district, x.property)] = i + 1; });
+  saveEffOrders();
   return pos;
 }
 
@@ -765,10 +795,17 @@ document.getElementById('searchClearBtn').addEventListener('click', () => {
   render();
 });
 document.getElementById('initOrderBtn').addEventListener('click', () => {
-  if (Object.keys(nyGlobalOrders).length === 0) { toast('収集順は登録されていません'); return; }
-  if (!confirm('収集順を初期化しますか？（番号が1からに戻ります）')) return;
-  nyGlobalOrders = {};
-  saveGlobalOrders();
+  const rec = dayOrderRec();
+  if (Object.keys(effOrderMap()).length === 0) { toast('収集順は登録されていません'); return; }
+  if (rec) {
+    if (!confirm(`${fmtDate(orderDayIso)}の収集順を初期化しますか？（その日の順番だけが元に戻ります）`)) return;
+    rec.order = {};
+    saveDayOrders();
+  } else {
+    if (!confirm('収集順を初期化しますか？（番号が1からに戻ります）')) return;
+    nyGlobalOrders = {};
+    saveGlobalOrders();
+  }
   toast('収集順を初期化しました');
   render();
 });
@@ -1027,11 +1064,11 @@ function buildEntries() {
   });
   const appearance = [];
   entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
-  const usedDistrictNos = new Set(appearance.map(d => parseInt(nyOrders.district[d], 10)).filter(v => !Number.isNaN(v) && v >= 1));
+  const usedDistrictNos = new Set(appearance.map(d => parseInt(effDistrictMap()[d], 10)).filter(v => !Number.isNaN(v) && v >= 1));
   let mexDistrictNo = 1;
   while (usedDistrictNos.has(mexDistrictNo)) mexDistrictNo++;
   entries.forEach(e => {
-    const stored = parseInt(nyOrders.district[e.district], 10);
+    const stored = parseInt(effDistrictMap()[e.district], 10);
     e.districtNo = Number.isNaN(stored) || stored < 1 ? mexDistrictNo : stored;
     e.appearanceIdx = appearance.indexOf(e.district);
     e.order = globalOrderOf(e);
@@ -1063,10 +1100,10 @@ function openDistrictPicker(district, currentNo, districtCount) {
   districtPickerTitle.textContent = `地区の順番（${district}）`;
   districtPickerNums.innerHTML = '';
   let maxStored = 0;
-  Object.values(nyOrders.district).forEach(v => { const n = parseInt(v, 10); if (!Number.isNaN(n)) maxStored = Math.max(maxStored, n); });
+  Object.values(effDistrictMap()).forEach(v => { const n = parseInt(v, 10); if (!Number.isNaN(n)) maxStored = Math.max(maxStored, n); });
   const maxBtn = Math.max(districtCount, maxStored, currentNo);
   const usedByOther = {};
-  Object.entries(nyOrders.district).forEach(([d, v]) => {
+  Object.entries(effDistrictMap()).forEach(([d, v]) => {
     const n = parseInt(v, 10);
     if (!Number.isNaN(n) && d !== district) usedByOther[n] = d;
   });
@@ -1078,9 +1115,10 @@ function openDistrictPicker(district, currentNo, districtCount) {
     if (usedByOther[n]) { b.className = 'used'; b.title = `${usedByOther[n]}で使用中（押すと付け替えます）`; }
     b.addEventListener('click', () => {
       const holder = usedByOther[n];
-      if (holder) delete nyOrders.district[holder];
-      nyOrders.district[district] = n;
-      saveOrders();
+      const dmap = effDistrictWriteMap();
+      if (holder) delete dmap[holder];
+      dmap[district] = n;
+      saveEffDistrict();
       districtPicker.hidden = true;
       render();
       toast(holder ? `${district}の順番を${n}にしました（${holder}は未決定になりました）` : `${district}の順番を${n}にしました`);
@@ -1090,8 +1128,8 @@ function openDistrictPicker(district, currentNo, districtCount) {
   districtPicker.hidden = false;
 }
 document.getElementById('districtPickerClear').addEventListener('click', () => {
-  delete nyOrders.district[pickerDistrict];
-  saveOrders();
+  delete effDistrictWriteMap()[pickerDistrict];
+  saveEffDistrict();
   districtPicker.hidden = true;
   render();
 });
@@ -1323,7 +1361,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       }
       const pos = setGlobalOrderManual(e, value, allEntries);
       render();
-      toast(`全体の収集順${pos}に登録しました`);
+      toast(orderDayIso ? `その日の収集順${pos}に登録しました` : `全体の収集順${pos}に登録しました`);
     });
     input.addEventListener('keydown', ev => { if (ev.key === 'Enter') changeBtn.click(); });
     editor.append(input, changeBtn);
@@ -1412,6 +1450,8 @@ function render() {
   const status = document.getElementById('status');
   const wrap = document.getElementById('tableWrap');
   if (!headers.length) { wrap.innerHTML = '<div class="empty">読み込み中…</div>'; return; }
+  const dispDays = currentDisplayDays();
+  orderDayIso = dispDays.length === 1 ? isoOf(dispDays[0]) : '';
   const built = buildEntries();
   const districts = built.districts;
   let entries = built.entries;
@@ -1430,7 +1470,7 @@ function render() {
   const allDays = periodDays();
   refreshDateSelect(allDays);
   if (todayOnlyIso) dateSelectBtn.textContent = fmtDate(todayOnlyIso);
-  const days = currentDisplayDays();
+  const days = dispDays;
   let filterNote = '';
   if (districtHidden.size) {
     entries = entries.filter(e => !districtHidden.has(e.district));
