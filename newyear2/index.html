@@ -596,7 +596,20 @@ function saveSelectedDates() {
 }
 /* 「当日」表示中の日付。期間設定の範囲外でも、この日付だけを表示する */
 let todayOnlyIso = '';
-function setSelectedDates(set, active) { todayOnlyIso = ''; selectedDates = set; datesSelectionActive = active; saveSelectedDates(); }
+/* 単独の日だけを表示し、その日の項目絞り込みが効いている表示は保存して、次に開いたときも再現する。
+   複数の日や全ての日に戻す（日付選択の操作）と保存は外れる。 */
+const SINGLE_VIEW_KEY = 'newyear2_single_view_v1';
+let singleViewIso = '';
+try {
+  const sv = JSON.parse(localStorage.getItem(SINGLE_VIEW_KEY) || 'null');
+  if (sv && sv.iso && sv.iso === filterDateIso) singleViewIso = sv.iso;
+  else if (sv) localStorage.removeItem(SINGLE_VIEW_KEY);
+} catch (e) {}
+function clearSingleView() {
+  singleViewIso = '';
+  try { localStorage.removeItem(SINGLE_VIEW_KEY); } catch (e) {}
+}
+function setSelectedDates(set, active) { todayOnlyIso = ''; clearSingleView(); selectedDates = set; datesSelectionActive = active; saveSelectedDates(); }
 
 /* ===== 期間設定 ===== */
 let period = { start: '2026-12-19', end: '2027-01-08' };
@@ -618,7 +631,7 @@ function savePeriod(showMsg) {
   try { localStorage.setItem(PERIOD_KEY, JSON.stringify(period)); } catch (e) {}
   if (showMsg) toast('保存しました');
 }
-[periodStart, periodEnd].forEach(input => input.addEventListener('change', () => { savePeriod(false); todayOnlyIso = ''; render(); }));
+[periodStart, periodEnd].forEach(input => input.addEventListener('change', () => { savePeriod(false); todayOnlyIso = ''; clearSingleView(); render(); }));
 document.getElementById('saveBtn').addEventListener('click', () => { savePeriod(true); render(); });
 
 /* ===== 操作画面の開閉 ===== */
@@ -1372,13 +1385,13 @@ function render() {
   const allDays = periodDays();
   refreshDateSelect(allDays);
   if (todayOnlyIso) dateSelectBtn.textContent = fmtDate(todayOnlyIso);
-  const days = todayOnlyIso ? [parseIsoDate(todayOnlyIso)] : (datesSelectionActive ? allDays.filter(d => selectedDates.has(isoOf(d))) : allDays);
+  const days = todayOnlyIso ? [parseIsoDate(todayOnlyIso)] : singleViewIso ? [parseIsoDate(singleViewIso)] : (datesSelectionActive ? allDays.filter(d => selectedDates.has(isoOf(d))) : allDays);
   let filterNote = '';
   if (districtHidden.size) {
     entries = entries.filter(e => !districtHidden.has(e.district));
     filterNote += `／ 地区で絞り込み中（${entries.length}件表示）`;
   }
-  if (filterDateIso && filterDateIso !== todayOnlyIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
+  if (filterDateIso && filterDateIso !== todayOnlyIso && filterDateIso !== singleViewIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
   if (filterDateIso) {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
@@ -1389,7 +1402,7 @@ function render() {
     entries = entries.filter(e => normSearchText(e.property).includes(q));
     filterNote += `／ 検索「${searchQuery.trim()}」で絞り込み中（${entries.length}件表示）`;
   }
-  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (todayOnlyIso ? `／ ${fmtDate(todayOnlyIso)}（当日）だけ表示中` : (datesSelectionActive ? (days.length === 0 ? '／ 表示する日付が選択されていません' : (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`)) : '')) + filterNote;
+  status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (todayOnlyIso ? `／ ${fmtDate(todayOnlyIso)}（当日）だけ表示中` : singleViewIso ? `／ ${fmtDate(singleViewIso)}だけ表示中` : (datesSelectionActive ? (days.length === 0 ? '／ 表示する日付が選択されていません' : (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`)) : '')) + filterNote;
   const prevLeft = wrap.scrollLeft;
   const prevTop = wrap.scrollTop;
   wrap.innerHTML = '';
@@ -1399,6 +1412,15 @@ function render() {
   refreshGeoMapButtons();
   wrap.scrollLeft = prevLeft;
   wrap.scrollTop = prevTop;
+  // 単独の日＋その日の絞り込みの表示は保存し、次回も再現する。それ以外の表示では保存を外す。
+  try {
+    if (days.length === 1 && filterDateIso && filterDateIso === isoOf(days[0])) {
+      localStorage.setItem(SINGLE_VIEW_KEY, JSON.stringify({ iso: filterDateIso }));
+      singleViewIso = filterDateIso;
+    } else if (singleViewIso) {
+      clearSingleView();
+    }
+  } catch (e) {}
 }
 
 /* 物件表で日付が変わったら、戻ってきたときに反映する */
@@ -1471,7 +1493,7 @@ document.getElementById('mailBtn').addEventListener('click', () => {
   const { entries } = buildEntries();
   const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
   let anyContent = false;
-  const mailIsos = todayOnlyIso ? [todayOnlyIso] : periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso));
+  const mailIsos = todayOnlyIso ? [todayOnlyIso] : singleViewIso ? [singleViewIso] : periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso));
   if (mailIsos.length) {
     mailIsos.forEach(iso => {
       const chosen = entries.filter(e => {
