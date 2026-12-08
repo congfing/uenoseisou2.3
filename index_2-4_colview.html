@@ -469,6 +469,7 @@
   #dataTable th.property-name-cell { z-index:65; }
   #dataTable.assignment-mode tr.assignment-group-row td { position:sticky; left:0; z-index:54; }
   /* 枠線は編集用物件表と同じ方式：セル自身が右と下の線を持ち、表の外枠と合わせて1pxにする */
+  #dataTable tr.district-first td { border-top:1px dashed #555; }
   #dataTable tr > :last-child { border-right:0; }
   #dataTable tbody tr:last-child td { border-bottom:0; }
   #dataTable td.newyear-date-cell { cursor:pointer; text-decoration:underline; }
@@ -834,7 +835,7 @@
           <label class="assignment-option"><input type="checkbox" value="金属-">金属-</label>
           <label class="assignment-option"><input type="checkbox" value="段紙-">段紙-</label>
           <label class="assignment-option"><input type="checkbox" value="ガラ-">ガラ-</label>
-          <label class="assignment-option"><input type="checkbox" value="おむつ-">おむつ-</label>
+          <label class="assignment-option"><input type="checkbox" value="オムツ-">オムツ-</label>
           <label class="assignment-option"><input type="checkbox" value="内-">内-</label>
           <label class="assignment-option"><input type="checkbox" value="外-">外-</label>
           <label class="assignment-option"><input type="checkbox" value="段紙(土)-">段紙(土)-</label>
@@ -857,7 +858,7 @@
           <label class="assignment-option"><input type="checkbox" value="金属">金属</label>
           <label class="assignment-option"><input type="checkbox" value="段紙">段紙</label>
           <label class="assignment-option"><input type="checkbox" value="ガラ">ガラ</label>
-          <label class="assignment-option"><input type="checkbox" value="おむつ">おむつ</label>
+          <label class="assignment-option"><input type="checkbox" value="オムツ">オムツ</label>
         </div>
       </div>
     </div>
@@ -1134,7 +1135,7 @@ let displayedRows = [];  // 現在表示中の行（フィルター＋ソート�
 let displayedAssignmentRows = [];
 let gitListLoading = false;
 let gitListLoadedAt = 0;
-const DEFAULT_ASSIGNMENT_STAFF = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙(土)-', '金属-', '段紙-', 'ガラ-', 'おむつ-'];
+const DEFAULT_ASSIGNMENT_STAFF = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙(土)-', '金属-', '段紙-', 'ガラ-', 'オムツ-'];
 const ASSIGNMENT_STAFF_STORAGE_KEY = 'colview_assignment_staff_v1';
 const ASSIGNMENT_STAFF = (() => {
   try {
@@ -1145,7 +1146,7 @@ const ASSIGNMENT_STAFF = (() => {
     return [...DEFAULT_ASSIGNMENT_STAFF];
   }
 })();
-const ASSIGNMENT_DAYS = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '段紙(土)', '金属', '段紙', 'ガラ', 'おむつ'];
+const ASSIGNMENT_DAYS = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日', '段紙(土)', '金属', '段紙', 'ガラ', 'オムツ'];
 const BASIC_WEEKDAY_CHOICES = ['N-', 'M-', 'K-', 'H-', 'PETアルミ', '段紙', '発泡'];
 const NEW_RECORD_ASSIGNMENT_CHOICES = {
   '月曜日': BASIC_WEEKDAY_CHOICES,
@@ -1159,7 +1160,7 @@ const NEW_RECORD_ASSIGNMENT_CHOICES = {
   '金属': ['金属-'],
   '段紙': ['段紙-'],
   'ガラ': ['ガラ-'],
-  'おむつ': ['おむつ-']
+  'オムツ': ['オムツ-']
 };
 let assignmentFilter = { active:false, staff:new Set(), days:new Set() };
 let committedCollectionOrders = {};
@@ -1749,6 +1750,7 @@ function loadSheet(sheetName) {
   const hIdx = detectHeaderRow(raw);
   currentHeaderRowIndex = hIdx;
   headers   = raw[hIdx] ? [...raw[hIdx]] : [];
+  headers = headers.map(h => String(h || '').trim() === 'おむつ' ? 'オムツ' : h);
   dataArray = raw.slice(hIdx+1);
   ensureGaraColumn();
   sheetDataRowCounts[sheetName] = dataArray.length;
@@ -1810,6 +1812,7 @@ function loadWorkbookData(buf, filename, sourcePath) {
     const hIdx = detectHeaderRow(raw);
     currentHeaderRowIndex = hIdx;
     headers   = raw[hIdx] ? [...raw[hIdx]] : [];
+  headers = headers.map(h => String(h || '').trim() === 'おむつ' ? 'オムツ' : h);
     dataArray = raw.slice(hIdx+1);
     ensureGaraColumn();
     sheetDataRowCounts[currentSheetName] = dataArray.length;
@@ -4391,6 +4394,7 @@ function renderTable() {
   tableBody.innerHTML='';
   keiryouButtonRefs = [];
   let currentAssignmentGroup = '';
+  let prevDistrictName = '';
   rows.forEach((row,ri) => {
     if (assignmentFilter.active) {
       const item = assignmentRows[ri];
@@ -4413,6 +4417,10 @@ function renderTable() {
     const district = districtCol >= 0 ? String(row[districtCol] || '').trim() : '';
     const districtBg = districtBackground(district);
     tr.style.backgroundColor = districtBg;
+    if (!assignmentFilter.active) {
+      if (district && district !== prevDistrictName) tr.classList.add('district-first');
+      prevDistrictName = district;
+    }
     if (assignmentFilter.active) {
       const item = assignmentRows[ri];
       const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
