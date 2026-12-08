@@ -89,6 +89,21 @@
   #dayPickerList label, #districtFilterList label, #datePickerList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
   #dayPickerList label:last-child, #districtFilterList label:last-child, #datePickerList label:last-child { border-bottom:none; }
   #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"], #datePickerList input[type="checkbox"] { width:20px; height:20px; flex:none; }
+  .cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .cal-nav button { padding:5px 10px; font-size:13px; cursor:pointer; }
+  #calTitle { font-weight:700; font-size:15px; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+  .cal-week { margin-bottom:2px; }
+  .cal-week span { text-align:center; font-size:12px; font-weight:700; padding:3px 0; }
+  .cal-week .sun { color:#d00; }
+  .cal-week .sat { color:#1565c0; }
+  .cal-day { padding:7px 0; font-size:14px; text-align:center; background:#fff; border:1px solid #ccc; cursor:pointer; }
+  .cal-day.other-month { color:#aaa; }
+  .cal-day.sun { color:#d00; }
+  .cal-day.sat { color:#1565c0; }
+  .cal-day.today { font-weight:700; text-decoration:underline; }
+  .cal-day.selected { background:#ec407a; border-color:#ec407a; color:#fff; font-weight:700; }
+  .cal-note { margin:8px 0 0; font-size:12px; color:#666; }
   #dayPickerList .pick-meta, #districtFilterList .pick-meta { color:#666; font-size:11px; }
   .sort-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
   .sort-row .ctl-label { font-size:13px; }
@@ -185,7 +200,14 @@
 <div id="datePicker" hidden>
   <div class="box">
     <h3>表示する日付の選択</h3>
-    <div id="datePickerList"></div>
+    <div class="cal-nav">
+      <button type="button" id="calPrev">＜ 前月</button>
+      <span id="calTitle"></span>
+      <button type="button" id="calNext">次月 ＞</button>
+    </div>
+    <div class="cal-grid cal-week"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+    <div class="cal-grid" id="calGrid"></div>
+    <p class="cal-note">日をタップで表示の入り切りができます（複数の日も選べます）。期間の外の日も選べます。</p>
     <div class="picker-row">
       <button type="button" id="datePickerAll">全て表示</button>
       <button type="button" id="datePickerNone">全て解除</button>
@@ -651,7 +673,7 @@ function currentDisplayDays() {
   const allDays = periodDays();
   if (todayOnlyIso) return [parseIsoDate(todayOnlyIso)];
   if (singleViewIso) return [parseIsoDate(singleViewIso)];
-  if (datesSelectionActive) return allDays.filter(d => selectedDates.has(isoOf(d)));
+  if (datesSelectionActive) return Array.from(selectedDates).sort().map(iso => parseIsoDate(iso)).filter(d => d);
   return allDays;
 }
 
@@ -730,7 +752,6 @@ document.getElementById('closeBtn').addEventListener('click', () => {
 /* ===== 日付選択（複数） ===== */
 const dateSelectBtn = document.getElementById('dateSelectBtn');
 const datePickerEl = document.getElementById('datePicker');
-const datePickerList = document.getElementById('datePickerList');
 dateSelectBtn.addEventListener('click', () => { openDatePicker(); });
 /* 「当日」：本日の日付だけを表示する。期間設定の範囲外でも、そのまま当日を表示する（期間は変えない） */
 document.getElementById('todayBtn').addEventListener('click', () => {
@@ -739,37 +760,69 @@ document.getElementById('todayBtn').addEventListener('click', () => {
   clearSingleView();
   render();
 });
+/* 日付選択はカレンダー式: 月を移動して日をタップで入り切りする。期間の外の日も選べる */
+let calCursor = null;
+const calTitle = document.getElementById('calTitle');
+const calGrid = document.getElementById('calGrid');
 function openDatePicker() {
-  const days = periodDays();
-  const isos = days.map(d => isoOf(d));
-  datePickerList.innerHTML = '';
-  days.forEach(d => {
-    const iso = isoOf(d);
-    const label = document.createElement('label');
-    const cb = document.createElement('input');
-    cb.type = 'checkbox';
-    cb.checked = !datesSelectionActive || selectedDates.has(iso);
-    cb.addEventListener('change', () => {
-      const base = datesSelectionActive ? new Set(selectedDates) : new Set(isos);
-      if (cb.checked) base.add(iso); else base.delete(iso);
-      if (base.size === isos.length) setSelectedDates(new Set(), false);
-      else setSelectedDates(base, true);
-      syncDatePickerChecks(isos);
-      render();
-    });
-    label.appendChild(cb);
-    const span = document.createElement('span');
-    span.textContent = `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`;
-    label.appendChild(span);
-    datePickerList.appendChild(label);
-  });
+  let baseIso = '';
+  if (todayOnlyIso) baseIso = todayOnlyIso;
+  else if (singleViewIso) baseIso = singleViewIso;
+  else if (datesSelectionActive && selectedDates.size) baseIso = Array.from(selectedDates).sort()[0];
+  const d = (baseIso && parseIsoDate(baseIso)) || new Date();
+  calCursor = { y: d.getFullYear(), m: d.getMonth() };
+  renderCalendar();
   datePickerEl.hidden = false;
 }
-function syncDatePickerChecks(isos) {
-  document.querySelectorAll('#datePickerList input[type="checkbox"]').forEach((box, i) => {
-    box.checked = !datesSelectionActive || selectedDates.has(isos[i]);
-  });
+function effectiveSelectedIsos() {
+  if (datesSelectionActive) return new Set(selectedDates);
+  return new Set(periodDays().map(d => isoOf(d)));
 }
+function renderCalendar() {
+  if (!calCursor) return;
+  const y = calCursor.y, m = calCursor.m;
+  calTitle.textContent = `${y}年${m + 1}月`;
+  calGrid.innerHTML = '';
+  const sel = effectiveSelectedIsos();
+  const todayIso = isoOf(new Date());
+  const startDow = new Date(y, m, 1).getDay();
+  const start = new Date(y, m, 1 - startDow);
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+    const iso = isoOf(d);
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cal-day';
+    if (d.getMonth() !== m) cell.classList.add('other-month');
+    if (d.getDay() === 0) cell.classList.add('sun');
+    if (d.getDay() === 6) cell.classList.add('sat');
+    if (iso === todayIso) cell.classList.add('today');
+    if (sel.has(iso)) cell.classList.add('selected');
+    cell.textContent = d.getDate();
+    cell.addEventListener('click', () => toggleCalendarDay(iso));
+    calGrid.appendChild(cell);
+  }
+}
+function toggleCalendarDay(iso) {
+  const periodIsos = periodDays().map(d => isoOf(d));
+  const next = effectiveSelectedIsos();
+  if (next.has(iso)) next.delete(iso); else next.add(iso);
+  const sameAsPeriod = next.size === periodIsos.length && periodIsos.every(x => next.has(x));
+  if (sameAsPeriod) setSelectedDates(new Set(), false);
+  else setSelectedDates(next, true);
+  renderCalendar();
+  render();
+}
+document.getElementById('calPrev').addEventListener('click', () => {
+  calCursor.m--;
+  if (calCursor.m < 0) { calCursor.m = 11; calCursor.y--; }
+  renderCalendar();
+});
+document.getElementById('calNext').addEventListener('click', () => {
+  calCursor.m++;
+  if (calCursor.m > 11) { calCursor.m = 0; calCursor.y++; }
+  renderCalendar();
+});
 document.getElementById('datePickerAll').addEventListener('click', () => {
   setSelectedDates(new Set(), false);
   datePickerEl.hidden = true;
@@ -778,7 +831,7 @@ document.getElementById('datePickerAll').addEventListener('click', () => {
 });
 document.getElementById('datePickerNone').addEventListener('click', () => {
   setSelectedDates(new Set(), true);
-  syncDatePickerChecks(periodDays().map(d => isoOf(d)));
+  renderCalendar();
   render();
 });
 document.getElementById('datePickerClose').addEventListener('click', () => { datePickerEl.hidden = true; });
@@ -1476,7 +1529,7 @@ function render() {
     entries = entries.filter(e => !districtHidden.has(e.district));
     filterNote += `／ 地区で絞り込み中（${entries.length}件表示）`;
   }
-  if (filterDateIso && filterDateIso !== todayOnlyIso && filterDateIso !== singleViewIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
+  if (filterDateIso && filterDateIso !== todayOnlyIso && filterDateIso !== singleViewIso && !(datesSelectionActive && selectedDates.has(filterDateIso)) && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
   if (filterDateIso) {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
