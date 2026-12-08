@@ -1467,6 +1467,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       const cellItem = itemOf(e, iso);
       const picked = cellItem !== ITEM_BLANK && checkedByDay[di].has(cellItem);
       td.className = 'day';
+      if (e.last && e.start && iso > e.last && iso < e.start) td.classList.add('off');
       td.addEventListener('click', () => openCellEditor(e, iso));
       const ov = cellOverrideOf(e, iso);
       if (ov) {
