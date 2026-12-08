@@ -102,6 +102,7 @@
   .cal-day.sun { color:#d00; }
   .cal-day.sat { color:#1565c0; }
   .cal-day.today { font-weight:700; text-decoration:underline; }
+  .cal-day.in-period { background:#eee; }
   .cal-day.selected { background:#ec407a; border-color:#ec407a; color:#fff; font-weight:700; }
   .cal-note { margin:8px 0 0; font-size:12px; color:#666; }
   #dayPickerList .pick-meta, #districtFilterList .pick-meta { color:#666; font-size:11px; }
@@ -207,7 +208,7 @@
     </div>
     <div class="cal-grid cal-week"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
     <div class="cal-grid" id="calGrid"></div>
-    <p class="cal-note">日をタップで表示の入り切りができます（複数の日も選べます）。期間の外の日も選べます。</p>
+    <p class="cal-note">日をタップすると、その日だけが表示されます。続けてタップすると追加・解除できます。期間の外の日も選べます。</p>
     <div class="picker-row">
       <button type="button" id="datePickerAll">全て表示</button>
       <button type="button" id="datePickerNone">全て解除</button>
@@ -774,16 +775,13 @@ function openDatePicker() {
   renderCalendar();
   datePickerEl.hidden = false;
 }
-function effectiveSelectedIsos() {
-  if (datesSelectionActive) return new Set(selectedDates);
-  return new Set(periodDays().map(d => isoOf(d)));
-}
 function renderCalendar() {
   if (!calCursor) return;
   const y = calCursor.y, m = calCursor.m;
   calTitle.textContent = `${y}年${m + 1}月`;
   calGrid.innerHTML = '';
-  const sel = effectiveSelectedIsos();
+  const sel = datesSelectionActive ? selectedDates : new Set();
+  const periodSet = new Set(periodDays().map(d => isoOf(d)));
   const todayIso = isoOf(new Date());
   const startDow = new Date(y, m, 1).getDay();
   const start = new Date(y, m, 1 - startDow);
@@ -797,6 +795,7 @@ function renderCalendar() {
     if (d.getDay() === 0) cell.classList.add('sun');
     if (d.getDay() === 6) cell.classList.add('sat');
     if (iso === todayIso) cell.classList.add('today');
+    if (!datesSelectionActive && periodSet.has(iso)) cell.classList.add('in-period');
     if (sel.has(iso)) cell.classList.add('selected');
     cell.textContent = d.getDate();
     cell.addEventListener('click', () => toggleCalendarDay(iso));
@@ -804,12 +803,17 @@ function renderCalendar() {
   }
 }
 function toggleCalendarDay(iso) {
-  const periodIsos = periodDays().map(d => isoOf(d));
-  const next = effectiveSelectedIsos();
-  if (next.has(iso)) next.delete(iso); else next.add(iso);
-  const sameAsPeriod = next.size === periodIsos.length && periodIsos.every(x => next.has(x));
-  if (sameAsPeriod) setSelectedDates(new Set(), false);
-  else setSelectedDates(next, true);
+  if (!datesSelectionActive) {
+    /* 全表示の状態でタップしたら、その日だけを表示する */
+    setSelectedDates(new Set([iso]), true);
+  } else {
+    const periodIsos = periodDays().map(d => isoOf(d));
+    const next = new Set(selectedDates);
+    if (next.has(iso)) next.delete(iso); else next.add(iso);
+    const sameAsPeriod = next.size === periodIsos.length && periodIsos.every(x => next.has(x));
+    if (sameAsPeriod) setSelectedDates(new Set(), false);
+    else setSelectedDates(next, true);
+  }
   renderCalendar();
   render();
 }
@@ -867,13 +871,9 @@ document.getElementById('dateClearBtn').addEventListener('click', () => {
   render();
   toast('全ての日付を表示します');
 });
-function refreshDateSelect(days) {
-  const isos = days.map(d => isoOf(d));
-  let changed = false;
-  [...selectedDates].forEach(iso => { if (!isos.includes(iso)) { selectedDates.delete(iso); changed = true; } });
-  if (changed) saveSelectedDates();
+function refreshDateSelect() {
   if (!datesSelectionActive) { dateSelectBtn.textContent = '全ての日付'; return; }
-  const sel = isos.filter(i => selectedDates.has(i));
+  const sel = Array.from(selectedDates).sort();
   if (!sel.length) { dateSelectBtn.textContent = '日付を選ぶ'; return; }
   dateSelectBtn.textContent = sel.length === 1 ? fmtDate(sel[0]) : `${fmtDate(sel[0])} 他${sel.length - 1}件`;
 }
@@ -1521,7 +1521,7 @@ function render() {
   const totalCount = entries.length;
   const withDates = entries.filter(e => e.last || e.start).length;
   const allDays = periodDays();
-  refreshDateSelect(allDays);
+  refreshDateSelect();
   if (todayOnlyIso) dateSelectBtn.textContent = fmtDate(todayOnlyIso);
   const days = dispDays;
   let filterNote = '';
