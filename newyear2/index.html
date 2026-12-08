@@ -596,20 +596,34 @@ function saveSelectedDates() {
 }
 /* 「当日」表示中の日付。期間設定の範囲外でも、この日付だけを表示する */
 let todayOnlyIso = '';
-/* 単独の日だけを表示し、その日の項目絞り込みが効いている表示は保存して、次に開いたときも再現する。
-   複数の日や全ての日に戻す（日付選択の操作）と保存は外れる。 */
+/* 「その日の設定」: 単独の日＋その日の項目絞り込みを、保存ボタンで決めて保存する。次に開いたときも再現する。
+   日付選択で複数の日や全ての日に戻すと、保存した表示は終わる。 */
 const SINGLE_VIEW_KEY = 'newyear2_single_view_v1';
 let singleViewIso = '';
 try {
   const sv = JSON.parse(localStorage.getItem(SINGLE_VIEW_KEY) || 'null');
-  if (sv && sv.iso && sv.iso === filterDateIso) singleViewIso = sv.iso;
-  else if (sv) localStorage.removeItem(SINGLE_VIEW_KEY);
+  if (sv && sv.iso && Array.isArray(sv.items)) {
+    // 保存ボタンで決めた「その日の設定」（日付と、その日の絞り込み）をそのまま再現する
+    singleViewIso = sv.iso;
+    nyItems[sv.iso] = sv.items.slice();
+    saveItems();
+    filterDateIso = sv.iso;
+    try { localStorage.setItem(FILTER_KEY, filterDateIso); } catch (e) {}
+  }
 } catch (e) {}
 function clearSingleView() {
   singleViewIso = '';
   try { localStorage.removeItem(SINGLE_VIEW_KEY); } catch (e) {}
 }
 function setSelectedDates(set, active) { todayOnlyIso = ''; clearSingleView(); selectedDates = set; datesSelectionActive = active; saveSelectedDates(); }
+/* いま表示している日付の並び（当日＞保存した単独の日＞日付選択＞期間の全日） */
+function currentDisplayDays() {
+  const allDays = periodDays();
+  if (todayOnlyIso) return [parseIsoDate(todayOnlyIso)];
+  if (singleViewIso) return [parseIsoDate(singleViewIso)];
+  if (datesSelectionActive) return allDays.filter(d => selectedDates.has(isoOf(d)));
+  return allDays;
+}
 
 /* ===== 期間設定 ===== */
 let period = { start: '2026-12-19', end: '2027-01-08' };
@@ -632,7 +646,37 @@ function savePeriod(showMsg) {
   if (showMsg) toast('保存しました');
 }
 [periodStart, periodEnd].forEach(input => input.addEventListener('change', () => { savePeriod(false); todayOnlyIso = ''; clearSingleView(); render(); }));
-document.getElementById('saveBtn').addEventListener('click', () => { savePeriod(true); render(); });
+/* 「保存」: 期間設定の保存に加えて、いま単独の日を表示していれば「その日の設定」を決める。
+   その日の絞り込みが効いていれば、その日付と絞り込みを保存して次回も再現する。
+   絞り込みが全選択（なし）のまま保存すると、元の表示に戻る。 */
+function decideSingleView() {
+  const days = currentDisplayDays();
+  if (days.length === 1) {
+    const iso = isoOf(days[0]);
+    if (filterDateIso === iso) {
+      const { entries } = buildEntries();
+      const items = [...checkedItems(iso, entries)];
+      try { localStorage.setItem(SINGLE_VIEW_KEY, JSON.stringify({ iso, items })); } catch (e) {}
+      singleViewIso = iso;
+      return 'saved';
+    }
+    if (!filterDateIso) {
+      clearSingleView();
+      todayOnlyIso = '';
+      if (datesSelectionActive) setSelectedDates(new Set(), false);
+      return 'reset';
+    }
+  }
+  clearSingleView();
+  return 'cleared';
+}
+document.getElementById('saveBtn').addEventListener('click', () => {
+  if (!headers.length) { savePeriod(true); render(); return; }
+  savePeriod(false);
+  const r = decideSingleView();
+  render();
+  toast(r === 'reset' ? '元の表示に戻しました' : '保存しました');
+});
 
 /* ===== 操作画面の開閉 ===== */
 const opPanel = document.getElementById('opPanel');
@@ -662,6 +706,7 @@ dateSelectBtn.addEventListener('click', () => { openDatePicker(); });
 document.getElementById('todayBtn').addEventListener('click', () => {
   const now = new Date();
   todayOnlyIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  clearSingleView();
   render();
 });
 function openDatePicker() {
@@ -1385,7 +1430,7 @@ function render() {
   const allDays = periodDays();
   refreshDateSelect(allDays);
   if (todayOnlyIso) dateSelectBtn.textContent = fmtDate(todayOnlyIso);
-  const days = todayOnlyIso ? [parseIsoDate(todayOnlyIso)] : singleViewIso ? [parseIsoDate(singleViewIso)] : (datesSelectionActive ? allDays.filter(d => selectedDates.has(isoOf(d))) : allDays);
+  const days = currentDisplayDays();
   let filterNote = '';
   if (districtHidden.size) {
     entries = entries.filter(e => !districtHidden.has(e.district));
@@ -1412,15 +1457,6 @@ function render() {
   refreshGeoMapButtons();
   wrap.scrollLeft = prevLeft;
   wrap.scrollTop = prevTop;
-  // 単独の日＋その日の絞り込みの表示は保存し、次回も再現する。それ以外の表示では保存を外す。
-  try {
-    if (days.length === 1 && filterDateIso && filterDateIso === isoOf(days[0])) {
-      localStorage.setItem(SINGLE_VIEW_KEY, JSON.stringify({ iso: filterDateIso }));
-      singleViewIso = filterDateIso;
-    } else if (singleViewIso) {
-      clearSingleView();
-    }
-  } catch (e) {}
 }
 
 /* 物件表で日付が変わったら、戻ってきたときに反映する */
