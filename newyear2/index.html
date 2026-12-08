@@ -1317,7 +1317,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   if (fitWidth) {
     table.classList.add('fit');
     const fixed = [48, 60, 104, 44, 44];
-    const dateW = 72;
+    const dateW = 88;
     const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - dateW * days.length);
     widths = fixed.concat([nameW], days.map(() => dateW));
     table.style.width = fitWidth + 'px';
