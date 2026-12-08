@@ -1055,7 +1055,8 @@ function keiryoEntryName(propertyName) {
 function buildEntries() {
   const st = colviewState() || {};
   const datesByProp = {};
-  Object.entries(st.newYearDates || {}).forEach(([k, v]) => {
+  const dateSources = [...Object.entries(window.NEWYEAR_SHARED_DATES || {}), ...Object.entries(st.newYearDates || {})];
+  dateSources.forEach(([k, v]) => {
     const parts = String(k).split('||');
     if (parts.length < 4 || !v) return;
     const key = normParen(parts[2]) + '||' + normParen(parts.slice(3).join('||'));
@@ -1896,5 +1897,6 @@ loadData();
 </script>
 <script>document.write('<script src="../property-geo-status.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="../property-geo-points.js?ts=' + Date.now() + '"><\/script>');</script>
+<script>document.write('<script src="../newyear-dates.js?ts=' + Date.now() + '"><\/script>');</script>
 </body>
 </html>
