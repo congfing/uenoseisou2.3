@@ -1378,7 +1378,7 @@ function render() {
     entries = entries.filter(e => !districtHidden.has(e.district));
     filterNote += `／ 地区で絞り込み中（${entries.length}件表示）`;
   }
-  if (filterDateIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
+  if (filterDateIso && filterDateIso !== todayOnlyIso && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
   if (filterDateIso) {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
