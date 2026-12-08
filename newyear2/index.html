@@ -39,7 +39,7 @@
   td.num { font-weight:700; cursor:pointer; }
   td.order { }
   .order-editor { display:flex; gap:4px; align-items:center; }
-  .order-input { width:44px; padding:1px 4px; height:22px; font-size:14px; }
+  .order-input { width:50px; padding:1px 4px; height:22px; font-size:14px; }
   .order-input[data-registered="true"] { background:#d9d9d9; }
   .order-change { padding:1px 5px; font-size:12px; height:22px; cursor:pointer; }
   .order-change.registered { color:#c62828; }
@@ -47,7 +47,7 @@
   td.keiryo { text-align:center; }
   .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; }
   table.fit th, table.fit td { padding:4px 3px; }
-  table.fit .order-input { width:36px; }
+  table.fit .order-input { width:48px; }
   table.fit .order-change { padding:1px 3px; font-size:11px; }
   table.fit .keiryo-btn { padding:2px 3px; font-size:11px; }
   table.fit td.name .name-text { font-size:12px; }
@@ -1263,7 +1263,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   let widths;
   if (fitWidth) {
     table.classList.add('fit');
-    const fixed = [48, 60, 88, 44, 44];
+    const fixed = [48, 60, 104, 44, 44];
     const dateW = 72;
     const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - dateW * days.length);
     widths = fixed.concat([nameW], days.map(() => dateW));
