@@ -541,7 +541,7 @@
   #dataTable tbody tr { border-bottom:1px solid #ddd; }
   #dataTable tbody tr.newly-registered-row { outline:2px solid #222; outline-offset:-2px; }
   #dataTable tbody tr.assignment-group-row td {
-    padding:7px 10px; border-top:2px solid #999; border-bottom:1px solid #999;
+    padding:7px 10px; border-bottom:1px solid #999;
     font-size:13px; font-weight:800;
   }
   #dataTable tbody td {
@@ -4410,7 +4410,9 @@ function renderTable() {
         const groupRow = document.createElement('tr');
         groupRow.className = 'assignment-group-row';
         const groupCell = document.createElement('td');
-        groupCell.colSpan = 10;
+        /* 見出し行の列数に合わせる（祝日業務列まで罫線を届かせる） */
+        const headRow = document.querySelector('#tableHead tr:last-child');
+        groupCell.colSpan = headRow ? headRow.children.length : 11;
         groupCell.textContent = `${item.staff} / ${item.day}`;
         groupRow.appendChild(groupCell);
         tableBody.appendChild(groupRow);
