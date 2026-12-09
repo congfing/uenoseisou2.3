@@ -466,6 +466,8 @@ function districtBackground(district) {
    一覧に入っている物件は、祝日のセルが自動で「休み」になる。
    セルを手動で入力した場合は、そちらが優先される。 */
 const HOLIDAY_CLOSED_COMPANIES = [
+  'フラワー薬局四十九店',
+  'ク ラ コ',
 ];
 const HOLIDAY_CLOSED_SET = new Set(HOLIDAY_CLOSED_COMPANIES.map(n => normSearchText(n)));
 /* 日本の祝日・休日（2026・2027年は内閣府の公表、2028年は暦要項の推算） */
