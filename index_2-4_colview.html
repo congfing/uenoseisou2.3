@@ -864,6 +864,7 @@
     </div>
     <div class="assignment-actions">
       <button type="button" id="assignmentApply">決定</button>
+      <button type="button" id="assignmentClear">選択解除</button>
       <button type="button" id="assignmentCancel">キャンセル</button>
     </div>
   </div>
@@ -2052,6 +2053,11 @@ document.getElementById('assignmentStaffAddInput').addEventListener('keydown', e
 document.getElementById('assignmentCancel').addEventListener('click', () => {
   assignmentDialog.classList.remove('active');
   btnAssignment.focus();
+});
+
+document.getElementById('assignmentClear').addEventListener('click', () => {
+  assignmentPanel.querySelectorAll('#staffOptions input:checked, #weekdayOptions input:checked')
+    .forEach(cb => { cb.checked = false; });
 });
 
 assignmentDialog.addEventListener('click', event => {
