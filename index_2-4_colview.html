@@ -1172,7 +1172,9 @@ let collectionOrderSaturdayPermitTouched = false;
 
 /* ===== 祝日の日付（担当者・曜日選択の右端の2列） =====
    最終日・開始日を、担当者・曜日選択の行キー（担当者||曜日||地区||物件名）ごとに持つ。
-   選んだ時点で自動保存する（saveState）。Excel側には書かない、端末保存のみ。 */
+   選んだ時点で自動保存する（saveState）。Excel側には書かない、端末保存のみ。
+   表示は共有分（newyear-dates.js、予定メールの取り込み分）を土台にし、端末保存があれば
+   字段（最終日・開始日）ごとにそちらを優先する（年間収集予定表と同じ重ね方）。 */
 let newYearDates = {};
 let newYearPeriod = { start: '2026-12-19', end: '2027-01-08' };
 const NEWYEAR_WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
@@ -1184,8 +1186,17 @@ function newYearDateText(iso) {
 }
 function getNewYearDate(key, field) {
   const entry = newYearDates[key];
+  if (entry && typeof entry[field] === 'string' && entry[field]) return entry[field];
+  const shared = (window.NEWYEAR_SHARED_DATES || {})[key];
+  return shared && typeof shared[field] === 'string' ? shared[field] : '';
+}
+function getDeviceNewYearDate(key, field) {
+  const entry = newYearDates[key];
   return entry && typeof entry[field] === 'string' ? entry[field] : '';
 }
+window.refreshSharedNewYearDates = function() {
+  if (assignmentFilter && assignmentFilter.active) renderTable();
+};
 function setNewYearDate(key, field, iso) {
   const entry = { ...(newYearDates[key] || {}) };
   if (iso) entry[field] = iso; else delete entry[field];
@@ -4984,7 +4995,7 @@ document.getElementById('nyNextMonth').addEventListener('click', () => {
 document.getElementById('nyClear').addEventListener('click', () => {
   if (!nyTarget) return;
   setNewYearDate(nyTarget.key, nyTarget.field, '');
-  nyTarget.td.textContent = newYearDateText('');
+  nyTarget.td.textContent = newYearDateText(getNewYearDate(nyTarget.key, nyTarget.field));
   closeNewYearCalendar();
 });
 document.getElementById('nyClose').addEventListener('click', closeNewYearCalendar);
@@ -5013,8 +5024,8 @@ document.getElementById('newYearSave').addEventListener('click', () => {
   list.forEach(en => { latest[en.key] = en; });
   let added = 0;
   displayedAssignmentRows.forEach(item => {
-    const last = getNewYearDate(item.key, 'last');
-    const start = getNewYearDate(item.key, 'start');
+    const last = getDeviceNewYearDate(item.key, 'last');
+    const start = getDeviceNewYearDate(item.key, 'start');
     const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
     const holiday = property && isHolidayClosed(property) ? '休み' : '';
     const prev = latest[item.key];
@@ -5140,7 +5151,7 @@ document.getElementById('nyhDelete').addEventListener('click', () => {
 /* ===== 祝日の日付の初期化（表示中の行だけ） ===== */
 document.getElementById('newYearReset').addEventListener('click', () => {
   const targets = displayedAssignmentRows.filter(item =>
-    getNewYearDate(item.key, 'last') || getNewYearDate(item.key, 'start'));
+    getDeviceNewYearDate(item.key, 'last') || getDeviceNewYearDate(item.key, 'start'));
   if (!targets.length) {
     showToast('初期化する最終日・開始日がありません');
     return;
@@ -5680,7 +5691,8 @@ window._colviewCtx = {
 
 <script>document.write('<script src="property-geo-status.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="property-geo-points.js?ts=' + Date.now() + '"><\/script>');</script>
-<script>if (window.refreshGeoMapButtons) refreshGeoMapButtons();</script>
+<script>document.write('<script src="newyear-dates.js?ts=' + Date.now() + '"><\/script>');</script>
+<script>if (window.refreshGeoMapButtons) refreshGeoMapButtons(); if (window.refreshSharedNewYearDates) refreshSharedNewYearDates();</script>
 <script>document.write('<script src="property-confirm-panel.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="property-table-editor.js?ts=' + Date.now() + '"><\/script>');</script>
 <script>document.write('<script src="property-geo-history.js?ts=' + Date.now() + '"><\/script>');</script>
