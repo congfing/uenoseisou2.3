@@ -1213,11 +1213,23 @@ function setNewYearDate(key, field, iso) {
    担当者・曜日選択の「祝日業務」列で、物件名ごとに持つ。セルのタップで「休み」の付け外し。
    端末保存のみ（Excelには書かない）。年間収集予定表へは祝日の保存履歴メールで送る。 */
 let holidayClosed = {};
-function isHolidayClosed(name) { return Boolean(holidayClosed[String(name || '').trim()]); }
+/* 共有分（newyear-dates.js、予定メールの「祝日：休み」）。端末で付け外ししていない物件は共有分で表示する */
+function isSharedHolidayClosed(name) {
+  const k = String(name || '').trim();
+  return Array.isArray(window.NEWYEAR_SHARED_HOLIDAY_CLOSED) && window.NEWYEAR_SHARED_HOLIDAY_CLOSED.includes(k);
+}
+/* 端末で付けた分だけを見る（履歴メールの差分計算用。共有分は含めない） */
+function isDeviceHolidayClosed(name) { return holidayClosed[String(name || '').trim()] === true; }
+/* 表示用: 端末の指定（付けた・外した）があればそれを優先し、なければ共有分 */
+function isHolidayClosed(name) {
+  const k = String(name || '').trim();
+  if (Object.prototype.hasOwnProperty.call(holidayClosed, k)) return holidayClosed[k] === true;
+  return isSharedHolidayClosed(k);
+}
 function setHolidayClosed(name, on) {
   const k = String(name || '').trim();
   if (!k) return;
-  if (on) holidayClosed[k] = true; else delete holidayClosed[k];
+  if (on === isSharedHolidayClosed(k)) delete holidayClosed[k]; else holidayClosed[k] = on;
   saveState();
   showToast(on ? '祝日：休み を保存しました' : '祝日：休み を外しました');
 }
@@ -5062,7 +5074,7 @@ function pendingNewYearHistoryCount() {
     const last = getDeviceNewYearDate(item.key, 'last');
     const start = getDeviceNewYearDate(item.key, 'start');
     const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
-    const holiday = property && isHolidayClosed(property) ? '休み' : '';
+    const holiday = property && isDeviceHolidayClosed(property) ? '休み' : '';
     const prev = latest[item.key];
     const prevLast = prev ? prev.last : '';
     const prevStart = prev ? prev.start : '';
@@ -5085,7 +5097,7 @@ document.getElementById('newYearSave').addEventListener('click', () => {
     const last = getDeviceNewYearDate(item.key, 'last');
     const start = getDeviceNewYearDate(item.key, 'start');
     const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
-    const holiday = property && isHolidayClosed(property) ? '休み' : '';
+    const holiday = property && isDeviceHolidayClosed(property) ? '休み' : '';
     const prev = latest[item.key];
     const prevLast = prev ? prev.last : '';
     const prevStart = prev ? prev.start : '';

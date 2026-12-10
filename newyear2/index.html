@@ -519,7 +519,16 @@ const HOLIDAY_CLOSED_COMPANIES = [
   '甲賀高分子',
   '新和工業 佐那具事業所',
 ];
-const HOLIDAY_CLOSED_SET = new Set(HOLIDAY_CLOSED_COMPANIES.map(n => normSearchText(n)));
+/* 祝日休み一覧は共有分（newyear-dates.js）を正とする。共有ファイルはこのスクリプトの後で読み込まれるため、初回表示のときに作る。
+   共有分が読めなかった場合だけ、上の内蔵一覧を使う。 */
+let _holidayClosedSet = null;
+function holidayClosedSet() {
+  if (_holidayClosedSet) return _holidayClosedSet;
+  const shared = Array.isArray(window.NEWYEAR_SHARED_HOLIDAY_CLOSED) ? window.NEWYEAR_SHARED_HOLIDAY_CLOSED : null;
+  const names = (shared && shared.length) ? shared : HOLIDAY_CLOSED_COMPANIES;
+  _holidayClosedSet = new Set(names.map(n => normSearchText(n)));
+  return _holidayClosedSet;
+}
 /* 日本の祝日・休日（2026・2027年は内閣府の公表、2028年は暦要項の推算） */
 const JP_HOLIDAYS = new Set([
   '2026-01-01', '2026-01-12', '2026-02-11', '2026-02-23', '2026-03-20', '2026-04-29',
@@ -534,7 +543,8 @@ const JP_HOLIDAYS = new Set([
 ]);
 function isHoliday(iso) { return JP_HOLIDAYS.has(iso); }
 function isHolidayClosed(e, iso) {
-  return HOLIDAY_CLOSED_SET.size > 0 && HOLIDAY_CLOSED_SET.has(normSearchText(e.property)) && isHoliday(iso);
+  const s = holidayClosedSet();
+  return s.size > 0 && s.has(normSearchText(e.property)) && isHoliday(iso);
 }
 
 function itemOf(e, iso) {
