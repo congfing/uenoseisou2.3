@@ -1368,10 +1368,10 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     const dateW = 88;
     const gyoshuW = 64;
     const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - gyoshuW - dateW * days.length);
-    widths = fixed.slice(0, 4).concat([gyoshuW], fixed.slice(4), [nameW], days.map(() => dateW));
+    widths = fixed.concat([gyoshuW, nameW], days.map(() => dateW));
     table.style.width = fitWidth + 'px';
   } else {
-    widths = [56, 76, 124, 48, 84, 48, 220].concat(days.map(() => 72));
+    widths = [56, 76, 124, 48, 48, 84, 220].concat(days.map(() => 72));
     table.style.width = (656 + days.length * 72) + 'px';
   }
   widths.forEach(w => {
@@ -1382,7 +1382,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   table.appendChild(cg);
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
-  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['map', 'geo'], ['業種', 'gyoshu'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
+  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['map', 'geo'], ['計量', 'keiryo'], ['業種', 'gyoshu'], ['物件名', 'name']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
@@ -1484,11 +1484,6 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       tdGeo.appendChild(gBtn);
     }
     tr.appendChild(tdGeo);
-    const tdGyoshu = document.createElement('td');
-    tdGyoshu.className = 'gyoshu';
-    tdGyoshu.textContent = e.gyoshu || '';
-    tdGyoshu.title = e.gyoshu || '';
-    tr.appendChild(tdGyoshu);
 
     const tdKeiryo = document.createElement('td');
     tdKeiryo.className = 'keiryo';
@@ -1502,6 +1497,11 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       tdKeiryo.appendChild(kBtn);
     }
     tr.appendChild(tdKeiryo);
+    const tdGyoshu = document.createElement('td');
+    tdGyoshu.className = 'gyoshu';
+    tdGyoshu.textContent = e.gyoshu || '';
+    tdGyoshu.title = e.gyoshu || '';
+    tr.appendChild(tdGyoshu);
 
     const tdName = document.createElement('td');
     tdName.className = 'name';
