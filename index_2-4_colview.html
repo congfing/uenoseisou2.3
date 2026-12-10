@@ -819,9 +819,9 @@
     </div>
     <button class="tb-btn" id="btnSave" style="background:#27ae60;color:#fff;border-color:#1e8449;font-weight:700;">エクセルを送信</button>
     <button class="tb-btn" onclick="toggleHistPanel()" style="background:#fffbeb;border-color:#f59e0b;color:#92400e;font-weight:700;">編集履歴を送信</button>
+    <button type="button" class="tb-btn" id="btnGeoMail" style="font-weight:700;" onclick="openGeoPointHistory()">地点登録を送信</button>
     <span id="currentSourceBadge" data-source="none" aria-live="polite">—</span>
     <span id="statusBar">— 読み込み中 —</span>
-    <div id="geoHistoryAction" style="flex-basis:100%"><button type="button" class="tb-btn" id="btnGeoMail" style="font-weight:700;" onclick="openGeoPointHistory()">地点履歴</button></div>
     <div id="colPanel"></div>
   </div>
 </div>
@@ -1082,7 +1082,7 @@
 
 <script>
 const GITHUB_REPO_LABEL = 'github.com/congfing/uenoseisou2.3';
-document.getElementById('toolbar-inner').append(document.getElementById('collectionOrderActions'),document.getElementById('geoHistoryAction'));
+document.getElementById('toolbar-inner').append(document.getElementById('collectionOrderActions'));
 const DEFAULT_GITHUB_XLSX = '許可物件表_Git.xlsx';
 const GITHUB_API_URL  = 'https://api.github.com/repos/congfing/uenoseisou2.3/contents/';
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/congfing/uenoseisou2.3/main/';
