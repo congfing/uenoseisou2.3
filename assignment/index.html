@@ -54,9 +54,12 @@
     .p-permit-label { text-align: center; font-weight: 400; }
     .p-memo { font-size: 11.5px; }
   }
+  #asgToast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#333; color:#fff; padding:8px 16px; border-radius:4px; font-size:14px; z-index:6000; }
+  #asgToast[hidden] { display:none; }
 </style>
 </head>
 <body>
+<div id="asgToast" hidden></div>
 <header class="app-header">
   <h1>業務担当表作成</h1>
   <button type="button" id="panelToggleBtn">操作パネルを閉じる</button>
@@ -179,6 +182,16 @@
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
   }
+  var asgToastTimer = null;
+  function toast(msg) {
+    var t = document.getElementById('asgToast');
+    if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    if (asgToastTimer) clearTimeout(asgToastTimer);
+    asgToastTimer = setTimeout(function () { t.hidden = true; }, 2200);
+  }
+  function saveToast(ev) { if (ev && ev.type === 'change') toast('保存しました'); }
   function staffList() {
     return (store.staff && store.staff.length) ? store.staff : DEFAULT_STAFF;
   }
@@ -354,11 +367,13 @@
         d.rows = fresh.rows;
         d.rowMemos = fresh.rows.map(function (_, ri) { return oldMemos[ri] || ''; });
         save(); render();
+        toast('コースを最初の並びに戻しました');
       } else if (action === 'add') {
         d.rows.push({ course: '', s1: '', s2: '', note1: '', note2: '' });
         if (!d.rowMemos) d.rowMemos = [];
         d.rowMemos.push('');
         save(); render();
+        toast('コースを追加しました');
       }
     });
     return block;
@@ -371,21 +386,21 @@
     var memoRow = el.getAttribute('data-memo-row');
     if (memoRow !== null && memoRow !== undefined) {
       if (!d.rowMemos) d.rowMemos = [];
-      d.rowMemos[+memoRow] = el.value; save(); return;
+      d.rowMemos[+memoRow] = el.value; save(); saveToast(ev); return;
     }
     if (el.getAttribute('data-memo-permit')) {
-      d.permitMemo = el.value; save(); return;
+      d.permitMemo = el.value; save(); saveToast(ev); return;
     }
     var permitIdx = el.getAttribute('data-permit');
     if (permitIdx !== null && permitIdx !== undefined) {
-      d.permit[+permitIdx] = el.value; save(); return;
+      d.permit[+permitIdx] = el.value; save(); saveToast(ev); return;
     }
     var field = el.getAttribute('data-field');
     if (!field) return;
     var tr = el.closest('tr');
     if (!tr || tr.getAttribute('data-row') === null) return;
     var row = d.rows[+tr.getAttribute('data-row')];
-    if (row) { row[field] = el.value; save(); }
+    if (row) { row[field] = el.value; save(); saveToast(ev); }
   }
 
   // プルダウンを開いた間だけ、先頭の空欄に「空欄」と表示する（間違えた選択を戻せるように）
@@ -437,18 +452,21 @@
     var names = linesOf(staffText.value);
     if (names.length) store.staff = names;
     save(); render();
+    toast('保存しました');
   });
   document.getElementById('courseSaveBtn').addEventListener('click', function () {
     if (!window.confirm('保存しますか？')) return;
     var courses = linesOf(document.getElementById('courseText').value);
     if (courses.length) { store.courses = courses; store.coursesVersion = 2; }
     save(); render();
+    toast('保存しました');
   });
   document.getElementById('noteSaveBtn').addEventListener('click', function () {
     if (!window.confirm('保存しますか？')) return;
     var notes = linesOf(document.getElementById('noteText').value);
     if (notes.length) { store.notes = notes; store.notesVersion = 2; }
     save(); render();
+    toast('保存しました');
   });
 
   // ===== カレンダー読み込み =====

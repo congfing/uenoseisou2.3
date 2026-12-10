@@ -1205,6 +1205,8 @@ function setNewYearDate(key, field, iso) {
   if (iso) entry[field] = iso; else delete entry[field];
   if (entry.last || entry.start) newYearDates[key] = entry; else delete newYearDates[key];
   saveState();
+  const label = field === 'last' ? '最終日' : '開始日';
+  showToast(iso ? `${label}を保存しました：${newYearDateText(iso)}` : `${label}を消しました`);
 }
 
 /* ===== 祝日業務（祝日に休みの物件） =====
@@ -1217,6 +1219,7 @@ function setHolidayClosed(name, on) {
   if (!k) return;
   if (on) holidayClosed[k] = true; else delete holidayClosed[k];
   saveState();
+  showToast(on ? '祝日：休み を保存しました' : '祝日：休み を外しました');
 }
 let collectionOrderInitialResetGroups = new Set();
 let collectionOrderRenderTimer = null;
@@ -4916,7 +4919,17 @@ document.getElementById('collectionOrderSave').addEventListener('click', () => {
     : '入力済みの収集順を保存しました') + saturdayNote);
 });
 
-document.getElementById('collectionOrderSaveExit').addEventListener('click', () => {
+document.getElementById('collectionOrderSaveExit').addEventListener('click', async () => {
+  captureVisibleCollectionOrderInputs();
+  let closeMessage = '';
+  if (hasUncommittedCollectionOrders()) {
+    if (!await propertyConfirm('変更を保存しますか？\n\n「OK」で保存して閉じます。\n「キャンセル」すると画面に戻ります。')) return;
+    const changed = saveCollectionOrderProgress(true);
+    const saturdayNote = collectionOrderSaturdayPermitTouched ? `。${SATURDAY_PERMIT_SYNC_NOTE}` : '';
+    closeMessage = (changed > 0
+      ? `${changed}件を曜日欄に記入して閉じました`
+      : '入力済みの収集順を保存して閉じました') + saturdayNote;
+  }
   clearTimeout(collectionOrderRenderTimer);
   draftCollectionOrders = { ...committedCollectionOrders };
   collectionOrderUndoStack = [];
@@ -4927,7 +4940,7 @@ document.getElementById('collectionOrderSaveExit').addEventListener('click', () 
   syncCheckboxes();
   renderTable();
   saveState();
-  showToast('画面を閉じました');
+  showToast(closeMessage || '画面を閉じました');
 });
 
 document.getElementById('collectionOrderCommit').addEventListener('click', () => {

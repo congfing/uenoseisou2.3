@@ -1196,6 +1196,7 @@ document.getElementById('districtPickerClear').addEventListener('click', () => {
   saveEffDistrict();
   districtPicker.hidden = true;
   render();
+  toast('順番を未決定に戻しました');
 });
 document.getElementById('districtPickerClose').addEventListener('click', () => { districtPicker.hidden = true; });
 districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
@@ -1301,6 +1302,11 @@ function setCellOverride(ov) {
   if (ov) nyCellOverrides[cellOverrideKey(e, iso)] = ov;
   else delete nyCellOverrides[cellOverrideKey(e, iso)];
   saveCellOverrides();
+  toast(!ov ? '手動入力を取り消しました'
+    : ov.t === 'last' ? '最終を保存しました'
+    : ov.t === 'start' ? '開始を保存しました'
+    : ov.t === 'blank' ? '空白を保存しました'
+    : `${ov.s}を保存しました`);
   cellEditorEl.hidden = true;
   render();
 }
