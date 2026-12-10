@@ -45,6 +45,8 @@
   .order-change.registered { color:#c62828; }
   td.name .name-text { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   td.keiryo { text-align:center; }
+  td.gyoshu { font-size:12px; text-overflow:ellipsis; }
+  table.fit td.gyoshu { font-size:11px; }
   .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; }
   table.fit th, table.fit td { padding:4px 3px; }
   table.fit .order-input { width:48px; }
@@ -1106,6 +1108,7 @@ function buildEntries() {
   const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
   const keiryoCol = headers.findIndex(h => String(h || '').trim() === '計量');
   const registrationCol = headers.findIndex(h => String(h || '').trim() === '登録番号');
+  const gyoshuCol = headers.findIndex(h => String(h || '').trim() === '業種');
   const weekdayCols = {};
   ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'].forEach((name, i) => {
     const idx = headers.findIndex(h => String(h || '').trim() === name);
@@ -1138,6 +1141,7 @@ function buildEntries() {
     });
     const keiryo = keiryoCol >= 0 && String(row[keiryoCol] || '').trim() !== '' && !!keiryoEntryName(property);
     const registration = registrationCol >= 0 ? String(row[registrationCol] || '').trim() : '';
+    const gyoshu = gyoshuCol >= 0 ? String(row[gyoshuCol] || '').replace(/\s+/g, ' ').trim() : '';
     let effLast = d.last || '';
     let effStart = d.start || '';
     const pkB = propKey(district, property);
@@ -1151,7 +1155,7 @@ function buildEntries() {
     });
     if (ovLasts.length) effLast = ovLasts.sort().slice(-1)[0];
     if (ovStarts.length) effStart = ovStarts.sort()[0];
-    entries.push({ district, property, ri, last: effLast, start: effStart, staffByWeekday, keiryo, registration });
+    entries.push({ district, property, ri, last: effLast, start: effStart, staffByWeekday, keiryo, registration, gyoshu });
   });
   const appearance = [];
   entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
@@ -1362,12 +1366,13 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     table.classList.add('fit');
     const fixed = [48, 60, 104, 44, 44];
     const dateW = 88;
-    const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - dateW * days.length);
-    widths = fixed.concat([nameW], days.map(() => dateW));
+    const gyoshuW = 64;
+    const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - gyoshuW - dateW * days.length);
+    widths = fixed.concat([nameW, gyoshuW], days.map(() => dateW));
     table.style.width = fitWidth + 'px';
   } else {
-    widths = [56, 76, 124, 48, 48, 220].concat(days.map(() => 72));
-    table.style.width = (572 + days.length * 72) + 'px';
+    widths = [56, 76, 124, 48, 48, 220, 84].concat(days.map(() => 72));
+    table.style.width = (656 + days.length * 72) + 'px';
   }
   widths.forEach(w => {
     const c = document.createElement('col');
@@ -1377,7 +1382,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   table.appendChild(cg);
   const thead = document.createElement('thead');
   const htr = document.createElement('tr');
-  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['map', 'geo'], ['計量', 'keiryo'], ['物件名', 'name']].forEach(([label, cls]) => {
+  [['地区順', 'num'], ['地区名', 'district'], ['収集順', 'order'], ['map', 'geo'], ['計量', 'keiryo'], ['物件名', 'name'], ['業種', 'gyoshu']].forEach(([label, cls]) => {
     const th = document.createElement('th');
     th.textContent = label;
     th.className = cls;
@@ -1502,6 +1507,11 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     tdName.appendChild(nameText);
     tdName.addEventListener('click', () => openNameDialog(e));
     tr.appendChild(tdName);
+    const tdGyoshu = document.createElement('td');
+    tdGyoshu.className = 'gyoshu';
+    tdGyoshu.textContent = e.gyoshu || '';
+    tdGyoshu.title = e.gyoshu || '';
+    tr.appendChild(tdGyoshu);
 
     days.forEach((d, di) => {
       const iso = isoOf(d);
@@ -1668,9 +1678,9 @@ function makeExcelBlob() {
     const q = normSearchText(searchQuery);
     entries = entries.filter(e => normSearchText(e.property).includes(q));
   }
-  const aoa = [['地区', '物件名', ...days.map(d => `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`)]];
+  const aoa = [['地区', '物件名', '業種', ...days.map(d => `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`)]];
   entries.forEach(e => {
-    const row = [e.district, e.property];
+    const row = [e.district, e.property, e.gyoshu || ''];
     days.forEach(d => {
       const it = itemOf(e, isoOf(d));
       row.push(it === ITEM_BLANK ? '' : it);
@@ -1678,7 +1688,7 @@ function makeExcelBlob() {
     aoa.push(row);
   });
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{ wch: 10 }, { wch: 34 }, ...days.map(() => ({ wch: 7 }))];
+  ws['!cols'] = [{ wch: 10 }, { wch: 34 }, { wch: 10 }, ...days.map(() => ({ wch: 7 }))];
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, '年間収集予定表');
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
