@@ -504,7 +504,8 @@ function itemOf(e, iso) {
   const kind = dayKind(iso, e.last, e.start);
   if (kind === 'last') return '最終';
   if (kind === 'start') return '開始';
-  if (kind === 'off') return '-';
+  /* 最終日〜開始日の間は「休み」にする（項目の絞り込みで拾えるように）。最終日だけ・開始日だけの物件の範囲外は '-' のまま */
+  if (kind === 'off') return (e.last && e.start && iso > e.last && iso < e.start) ? '休み' : '-';
   if (isHolidayClosed(e, iso)) return '休み';
   const d = parseIsoDate(iso);
   const wd = d ? d.getDay() : 0;
@@ -1485,6 +1486,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       }
       else if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
+      else if (e.last && e.start && iso > e.last && iso < e.start) { td.classList.add('off'); td.textContent = '休み'; }
       else if (picked) {
         td.classList.add('picked');
         const wd = d.getDay();
