@@ -1190,8 +1190,22 @@ function newYearDateText(iso) {
 function getNewYearDate(key, field) {
   const entry = newYearDates[key];
   if (entry && typeof entry[field] === 'string' && entry[field]) return entry[field];
-  const shared = (window.NEWYEAR_SHARED_DATES || {})[key];
-  return shared && typeof shared[field] === 'string' ? shared[field] : '';
+  const sharedAll = window.NEWYEAR_SHARED_DATES || {};
+  const shared = sharedAll[key];
+  if (shared && typeof shared[field] === 'string' && shared[field]) return shared[field];
+  /* 予定メールは報告した担当・曜日の分しか届かないため、同じ物件（地区＋物件名）の
+     別の担当・曜日の共有分があれば、その日付をこの画面にも表示する */
+  const parts = String(key).split('||');
+  if (parts.length >= 4) {
+    const dp = parts[2] + '||' + parts.slice(3).join('||');
+    for (const k of Object.keys(sharedAll)) {
+      const p = k.split('||');
+      if (p.length < 4 || p[2] + '||' + p.slice(3).join('||') !== dp) continue;
+      const v = sharedAll[k];
+      if (v && typeof v[field] === 'string' && v[field]) return v[field];
+    }
+  }
+  return '';
 }
 function getDeviceNewYearDate(key, field) {
   const entry = newYearDates[key];
