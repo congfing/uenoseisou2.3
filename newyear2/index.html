@@ -63,10 +63,10 @@
   tr.district-first td { border-top:1px dashed #555; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #nameDialog, #cellEditor, #datePicker, #mailSubjectDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden], #mailSubjectDialog[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box, #mailSubjectDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3, #mailSubjectDialog h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #gyoshuFilter, #nameDialog, #cellEditor, #datePicker, #mailSubjectDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #gyoshuFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden], #mailSubjectDialog[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #gyoshuFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box, #mailSubjectDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #gyoshuFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3, #mailSubjectDialog h3 { margin:0 0 10px; font-size:15px; }
   #mailSubjectList { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
   #mailSubjectList button { padding:10px; font-size:14px; text-align:left; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
@@ -87,10 +87,10 @@
   #districtPicker .nums button.used { background:#ffe3e3; }
   .picker-row { display:flex; gap:8px; margin-top:10px; }
   .picker-row button { flex:1; padding:8px 0; cursor:pointer; }
-  #dayPickerList, #districtFilterList, #datePickerList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
-  #dayPickerList label, #districtFilterList label, #datePickerList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
-  #dayPickerList label:last-child, #districtFilterList label:last-child, #datePickerList label:last-child { border-bottom:none; }
-  #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"], #datePickerList input[type="checkbox"] { width:20px; height:20px; flex:none; }
+  #dayPickerList, #districtFilterList, #gyoshuFilterList, #datePickerList { max-height:56vh; overflow-y:auto; border:1px solid #999; }
+  #dayPickerList label, #districtFilterList label, #gyoshuFilterList label, #datePickerList label { display:flex; align-items:center; gap:8px; padding:7px 8px; font-size:13px; border-bottom:1px solid #ddd; cursor:pointer; }
+  #dayPickerList label:last-child, #districtFilterList label:last-child, #gyoshuFilterList label:last-child, #datePickerList label:last-child { border-bottom:none; }
+  #dayPickerList input[type="checkbox"], #districtFilterList input[type="checkbox"], #gyoshuFilterList input[type="checkbox"], #datePickerList input[type="checkbox"] { width:20px; height:20px; flex:none; }
   .cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
   .cal-nav button { padding:5px 10px; font-size:13px; cursor:pointer; }
   #calTitle { font-weight:700; font-size:15px; }
@@ -107,7 +107,7 @@
   .cal-day.in-period { background:#eee; }
   .cal-day.selected { background:#ec407a; border-color:#ec407a; color:#fff; font-weight:700; }
   .cal-note { margin:8px 0 0; font-size:12px; color:#666; }
-  #dayPickerList .pick-meta, #districtFilterList .pick-meta { color:#666; font-size:11px; }
+  #dayPickerList .pick-meta, #districtFilterList .pick-meta, #gyoshuFilterList .pick-meta { color:#666; font-size:11px; }
   .sort-row { display:flex; gap:8px; align-items:center; margin-bottom:10px; }
   .sort-row .ctl-label { font-size:13px; }
   .sort-row button { flex:1; padding:7px 0; cursor:pointer; }
@@ -234,6 +234,23 @@
       <button type="button" id="districtFilterAll">全て選択</button>
       <button type="button" id="districtFilterNone">全て解除</button>
       <button type="button" id="districtFilterClose">閉じる</button>
+    </div>
+  </div>
+</div>
+<div id="gyoshuFilter" hidden>
+  <div class="box">
+    <h3>業種の選択</h3>
+    <div class="sort-row">
+      <span class="ctl-label">並び替え</span>
+      <button type="button" id="gfSortAsc">昇順</button>
+      <button type="button" id="gfSortDesc">降順</button>
+      <button type="button" id="gfSortNone">通常</button>
+    </div>
+    <div id="gyoshuFilterList"></div>
+    <div class="picker-row">
+      <button type="button" id="gyoshuFilterAll">全て選択</button>
+      <button type="button" id="gyoshuFilterNone">全て解除</button>
+      <button type="button" id="gyoshuFilterClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -649,6 +666,7 @@ document.getElementById('districtFilterNone').addEventListener('click', () => {
 document.getElementById('districtFilterClose').addEventListener('click', () => { districtFilterEl.hidden = true; });
 function applyDistrictSort(mode) {
   districtSortMode = mode;
+  if (mode) gyoshuSortMode = 0;
   districtFilterEl.hidden = true;
   render();
   toast(mode === 1 ? '地区名の昇順で表示します' : mode === 2 ? '地区名の降順で表示します' : '通常の順番に戻しました');
@@ -657,6 +675,91 @@ document.getElementById('dfSortAsc').addEventListener('click', () => applyDistri
 document.getElementById('dfSortDesc').addEventListener('click', () => applyDistrictSort(2));
 document.getElementById('dfSortNone').addEventListener('click', () => applyDistrictSort(0));
 districtFilterEl.addEventListener('click', e => { if (e.target === districtFilterEl) districtFilterEl.hidden = true; });
+
+/* ===== 業種の並び替え・絞り込み（業種の見出しをタップ。地区名と同じ操作） =====
+   並び替えは表示だけ（地区名の並び替えとはどちらか一方）。絞り込みは「非表示の業種」の一覧を端末に保存 */
+const GYOSHU_KEY = 'newyear2_gyoshu_hidden_v1';
+let gyoshuSortMode = 0;
+let gyoshuHidden = new Set();
+try {
+  const saved = JSON.parse(localStorage.getItem(GYOSHU_KEY) || '[]');
+  if (Array.isArray(saved)) gyoshuHidden = new Set(saved);
+} catch (e) {}
+function saveGyoshuHidden() {
+  try { localStorage.setItem(GYOSHU_KEY, JSON.stringify([...gyoshuHidden])); } catch (e) {}
+}
+function sortByGyoshu(list) {
+  if (!gyoshuSortMode) return list;
+  const dir = gyoshuSortMode === 1 ? 1 : -1;
+  return list.slice().sort((a, b) => {
+    const ga = a.gyoshu || '', gb = b.gyoshu || '';
+    if (!ga !== !gb) return ga ? -1 : 1;
+    return dir * ga.localeCompare(gb, 'ja');
+  });
+}
+function filterByGyoshu(list) {
+  return gyoshuHidden.size ? list.filter(e => !gyoshuHidden.has(e.gyoshu || '')) : list;
+}
+const gyoshuFilterEl = document.getElementById('gyoshuFilter');
+const gyoshuFilterList = document.getElementById('gyoshuFilterList');
+let gyoshuFilterEntries = [];
+function openGyoshuFilter(entries) {
+  gyoshuFilterEntries = entries;
+  document.getElementById('gfSortAsc').className = gyoshuSortMode === 1 ? 'current' : '';
+  document.getElementById('gfSortDesc').className = gyoshuSortMode === 2 ? 'current' : '';
+  document.getElementById('gfSortNone').className = gyoshuSortMode === 0 ? 'current' : '';
+  gyoshuFilterList.innerHTML = '';
+  const order = [];
+  const counts = new Map();
+  entries.forEach(e => {
+    const g = e.gyoshu || '';
+    if (!counts.has(g)) { counts.set(g, 0); order.push(g); }
+    counts.set(g, counts.get(g) + 1);
+  });
+  order.forEach(g => {
+    const labelEl = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !gyoshuHidden.has(g);
+    cb.addEventListener('change', () => {
+      if (cb.checked) gyoshuHidden.delete(g); else gyoshuHidden.add(g);
+      saveGyoshuHidden();
+      render();
+    });
+    const name = document.createElement('span');
+    name.textContent = g || '（空欄）';
+    const meta = document.createElement('span');
+    meta.className = 'pick-meta';
+    meta.textContent = `${counts.get(g)}件`;
+    labelEl.append(cb, name, meta);
+    gyoshuFilterList.appendChild(labelEl);
+  });
+  gyoshuFilterEl.hidden = false;
+}
+document.getElementById('gyoshuFilterAll').addEventListener('click', () => {
+  gyoshuHidden.clear();
+  saveGyoshuHidden();
+  openGyoshuFilter(gyoshuFilterEntries);
+  render();
+});
+document.getElementById('gyoshuFilterNone').addEventListener('click', () => {
+  gyoshuFilterEntries.forEach(e => gyoshuHidden.add(e.gyoshu || ''));
+  saveGyoshuHidden();
+  openGyoshuFilter(gyoshuFilterEntries);
+  render();
+});
+document.getElementById('gyoshuFilterClose').addEventListener('click', () => { gyoshuFilterEl.hidden = true; });
+function applyGyoshuSort(mode) {
+  gyoshuSortMode = mode;
+  if (mode) districtSortMode = 0;
+  gyoshuFilterEl.hidden = true;
+  render();
+  toast(mode === 1 ? '業種の昇順で表示します' : mode === 2 ? '業種の降順で表示します' : '通常の順番に戻しました');
+}
+document.getElementById('gfSortAsc').addEventListener('click', () => applyGyoshuSort(1));
+document.getElementById('gfSortDesc').addEventListener('click', () => applyGyoshuSort(2));
+document.getElementById('gfSortNone').addEventListener('click', () => applyGyoshuSort(0));
+gyoshuFilterEl.addEventListener('click', e => { if (e.target === gyoshuFilterEl) gyoshuFilterEl.hidden = true; });
 
 /* ===== 表示する日付の選択（複数選択可・未選択なら全日表示） ===== */
 const SELDATES_KEY = 'newyear2_selected_dates_v1';
@@ -1396,6 +1499,13 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     if (cls === 'geo') {
       wireGeoHead(th);
     }
+    if (cls === 'gyoshu') {
+      if (gyoshuSortMode === 1) th.textContent = '業種 ▲';
+      if (gyoshuSortMode === 2) th.textContent = '業種 ▼';
+      th.title = 'タップで業種の選択・並び替え';
+      th.style.cursor = 'pointer';
+      th.addEventListener('click', () => openGyoshuFilter(allEntries));
+    }
     htr.appendChild(th);
   });
   days.forEach(d => {
@@ -1573,6 +1683,7 @@ function render() {
       ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
       (a.ri - b.ri));
   }
+  entries = sortByGyoshu(entries);
   const allEntries = entries;
   const totalCount = entries.length;
   const withDates = entries.filter(e => e.last || e.start).length;
@@ -1584,6 +1695,10 @@ function render() {
   if (districtHidden.size) {
     entries = entries.filter(e => !districtHidden.has(e.district));
     filterNote += `／ 地区で絞り込み中（${entries.length}件表示）`;
+  }
+  if (gyoshuHidden.size) {
+    entries = filterByGyoshu(entries);
+    filterNote += `／ 業種で絞り込み中（${entries.length}件表示）`;
   }
   if (filterDateIso && filterDateIso !== todayOnlyIso && filterDateIso !== singleViewIso && !(datesSelectionActive && selectedDates.has(filterDateIso)) && !allDays.some(d => isoOf(d) === filterDateIso)) setFilterDate('');
   if (filterDateIso) {
@@ -1669,7 +1784,9 @@ function makeExcelBlob() {
       ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
       (a.ri - b.ri));
   }
+  entries = sortByGyoshu(entries);
   if (districtHidden.size) entries = entries.filter(e => !districtHidden.has(e.district));
+  entries = filterByGyoshu(entries);
   if (filterDateIso) {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
