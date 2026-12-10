@@ -166,6 +166,7 @@
   <div class="ctl-row">
     <button type="button" class="act" id="initOrderBtn">収集順を初期化</button>
     <button type="button" class="act" id="shareBtn">共有</button>
+    <button type="button" class="act" id="excelBtn">エクセル送信</button>
     <button type="button" class="act" id="mailBtn">メール送信</button>
     <button type="button" class="act" id="saveBtn">保存</button>
     <span id="status"></span>
@@ -1608,6 +1609,63 @@ document.getElementById('shareBtn').addEventListener('click', async () => {
     document.getElementById('shotPreview').hidden = false;
   }
 });
+/* ===== エクセル送信（表示中の表をそのままExcelにする） ===== */
+function makeExcelBlob() {
+  if (typeof XLSX === 'undefined') return null;
+  /* render()と同じ並び・絞り込みで、表示中の表の内容を作る */
+  const days = currentDisplayDays();
+  const built = buildEntries();
+  let entries = built.entries;
+  if (districtSortMode > 0) {
+    const dir = districtSortMode === 1 ? 1 : -1;
+    entries = entries.slice().sort((a, b) =>
+      dir * a.district.localeCompare(b.district, 'ja') ||
+      (a.districtNo - b.districtNo) ||
+      (a.appearanceIdx - b.appearanceIdx) ||
+      ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
+      (a.ri - b.ri));
+  }
+  if (districtHidden.size) entries = entries.filter(e => !districtHidden.has(e.district));
+  if (filterDateIso) {
+    const checked = checkedItems(filterDateIso, entries);
+    entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
+  }
+  if (searchQuery.trim()) {
+    const q = normSearchText(searchQuery);
+    entries = entries.filter(e => normSearchText(e.property).includes(q));
+  }
+  const aoa = [['地区', '物件名', ...days.map(d => `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`)]];
+  entries.forEach(e => {
+    const row = [e.district, e.property];
+    days.forEach(d => {
+      const it = itemOf(e, isoOf(d));
+      row.push(it === ITEM_BLANK ? '' : it);
+    });
+    aoa.push(row);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{ wch: 10 }, { wch: 34 }, ...days.map(() => ({ wch: 7 }))];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '年間収集予定表');
+  const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+document.getElementById('excelBtn').addEventListener('click', async () => {
+  if (!headers.length) { toast('物件表の読み込み中です'); return; }
+  toast('エクセルを作成中…');
+  const blob = makeExcelBlob();
+  if (!blob) { toast('エクセルを作成できませんでした'); return; }
+  const file = new File([blob], '年間収集予定表.xlsx', { type: blob.type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); } catch (e) {}
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '年間収集予定表.xlsx';
+    a.click();
+  }
+});
+
 document.getElementById('shotShareBtn').addEventListener('click', async () => {
   if (!shotBlob) return;
   const file = new File([shotBlob], '年間収集予定表.png', { type: 'image/png' });
