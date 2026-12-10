@@ -5397,8 +5397,11 @@ const saveDialog    = document.getElementById('saveDialog');
 const sdlgFilename  = document.getElementById('saveDialogFilename');
 const sdlgNewName   = document.getElementById('sdlgNewName');
 
-document.getElementById('btnSave').addEventListener('click', () => {
+document.getElementById('btnSave').addEventListener('click', async () => {
   if (!headers.length) { showToast('⚠️ ファイルを読み込んでください'); return; }
+  captureVisibleCollectionOrderInputs();
+  if (hasUncommittedCollectionOrders()
+    && !await propertyConfirm('保存されていない収集順の変更があります。\nこのままでは、いまの変更はエクセルに入りません。\n先に「保存して反映」を押してください。\n\nこのまま送信画面を開きますか？')) return;
   const fn = currentFilename || '物件表.xlsx';
   sdlgFilename.textContent = fn;
   sdlgNewName.textContent  = '別名: ' + makeTimestampedName(fn);
