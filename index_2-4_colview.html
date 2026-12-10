@@ -5052,6 +5052,28 @@ function storeNewYearHistory(list) {
 }
 
 /* 「祝日を保存」：表示中の行について、前回の保存から変わった日付を履歴へ追加する */
+/* 「最終、開始、祝日を保存」がまだ押されていない変更の件数（保存ボタンと同じ差分計算） */
+function pendingNewYearHistoryCount() {
+  const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
+  const latest = {};
+  loadNewYearHistory().forEach(en => { latest[en.key] = en; });
+  let count = 0;
+  displayedAssignmentRows.forEach(item => {
+    const last = getDeviceNewYearDate(item.key, 'last');
+    const start = getDeviceNewYearDate(item.key, 'start');
+    const property = propertyCol >= 0 ? String(item.row[propertyCol] || '').trim() : '';
+    const holiday = property && isHolidayClosed(property) ? '休み' : '';
+    const prev = latest[item.key];
+    const prevLast = prev ? prev.last : '';
+    const prevStart = prev ? prev.start : '';
+    const prevHoliday = prev ? (prev.holiday || '') : '';
+    if (last === prevLast && start === prevStart && holiday === prevHoliday) return;
+    if (!last && !start && !holiday && !prev) return;
+    count++;
+  });
+  return count;
+}
+
 document.getElementById('newYearSave').addEventListener('click', () => {
   const districtCol = headers.findIndex(h => ['地区', '地区名'].includes(String(h || '').trim()));
   const propertyCol = headers.findIndex(h => ['契約物件', '物件名', '名前'].includes(String(h || '').trim()));
@@ -5141,7 +5163,9 @@ function renderNewYearHistory() {
   }
   if (showSent && sent.length) addSection('送信済み', sent);
 }
-document.getElementById('newYearHistoryOpen').addEventListener('click', () => {
+document.getElementById('newYearHistoryOpen').addEventListener('click', async () => {
+  const pending = pendingNewYearHistoryCount();
+  if (pending > 0 && !await propertyConfirm(`保存されていない変更が${pending}件あります。\nこのままでは、いまの変更はメールに入りません。\n先に「最終、開始、祝日を保存」を押してください。\n\nこのまま送信画面を開きますか？`)) return;
   renderNewYearHistory();
   newYearHistoryDialog.hidden = false;
 });
