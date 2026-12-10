@@ -423,7 +423,7 @@ function confirmIfDirty(actionLabel) {
 function cellOverrideKey(e, iso) { return propKey(e.district, e.property) + '||' + iso; }
 function cellOverrideOf(e, iso) { return nyCellOverrides[cellOverrideKey(e, iso)] || null; }
 function staffSymbolList() {
-  const base = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙（土）-', '金属-', '段紙-', 'ガラ-', 'オムツ-', '休み'];
+  const base = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙（土）-', '金属-', '段紙-', 'ガラ-', 'オムツ-', '休み', '休出'];
   let custom = [];
   try { const v = JSON.parse(localStorage.getItem('colview_assignment_staff_v1') || '[]'); if (Array.isArray(v)) custom = v; } catch (e) {}
   const out = [];
