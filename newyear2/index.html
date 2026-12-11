@@ -9,11 +9,13 @@
 <style>
   * { box-sizing: border-box; }
   html, body { margin:0; padding:0; background:#fff; color:#111; font-family: sans-serif; }
-  header { display:flex; align-items:center; gap:6px; padding:10px; border-bottom:1px solid #999; flex-wrap:nowrap; }
+  body { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+  #appShrink { display:flex; flex-direction:column; flex:1; min-height:0; }
+  header { display:flex; align-items:center; gap:6px; padding:10px; border-bottom:1px solid #999; flex-wrap:nowrap; flex:none; }
   header h1 { margin:0; font-size:16px; white-space:nowrap; }
   header button { padding:6px 8px; cursor:pointer; font-size:13px; white-space:nowrap; flex:none; }
   header .spacer { flex:1; }
-  #opPanel { padding:8px 10px; border-bottom:1px solid #ccc; }
+  #opPanel { padding:8px 10px; border-bottom:1px solid #ccc; flex:none; }
   #opPanel[hidden] { display:none; }
   .ctl-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
   .ctl-row:last-child { margin-bottom:0; }
@@ -23,7 +25,7 @@
   .ctl-row select { font-size:14px; padding:5px 22px 5px 5px; border:1px solid #555; border-radius:0; background-color:#fff; -webkit-appearance:none; appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%23111' fill='none' stroke-width='1.5'/></svg>"); background-repeat:no-repeat; background-position:right 7px center; }
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
   #status { font-size:13px; color:#333; }
-  #tableWrap { border:1px solid #888; background:#fff; height:calc(100vh - 120px); overflow:auto; -webkit-overflow-scrolling:touch; }
+  #tableWrap { border:1px solid #888; background:#fff; flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; }
   button { border:1px solid #555; background:#fff; border-radius:0; color:#111; }
   table { border-collapse:separate; border-spacing:0; white-space:nowrap; background:#fff; table-layout:fixed; }
   th, td { border-right:1px solid #999; border-bottom:1px solid #999; padding:4px 6px; font-size:13px; background:#fff; overflow:hidden; }
