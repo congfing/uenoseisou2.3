@@ -170,7 +170,7 @@
     <button type="button" class="act" id="shareBtn">共有</button>
     <button type="button" class="act" id="excelBtn">エクセルを送信</button>
     <button type="button" class="act" id="mailBtn">編集をメール送信</button>
-    <button type="button" class="act" id="saveBtn">保存</button>
+    <button type="button" class="act" id="saveBtn">編集を保存</button>
     <span id="status"></span>
   </div>
 </div>
@@ -416,7 +416,7 @@ function clearDirty() {
 /* 送信・共有の前に、未保存の変更があれば警告する。通過したら true */
 function confirmIfDirty(actionLabel) {
   if (!nyDirty) return true;
-  if (!confirm(`保存されていない変更があります。\n先に「保存」を押してから${actionLabel}するのがおすすめです。\n\nこのまま${actionLabel}しますか？`)) return false;
+  if (!confirm(`保存されていない変更があります。\n先に「編集を保存」を押してから${actionLabel}するのがおすすめです。\n\nこのまま${actionLabel}しますか？`)) return false;
   clearDirty();
   return true;
 }
