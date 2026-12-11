@@ -164,7 +164,7 @@
   </div>
   <div class="ctl-row">
     <span class="ctl-label">物件検索</span>
-    <input type="text" id="searchInput" placeholder="物件名の一部を入力">
+    <input type="text" id="searchInput" placeholder="物件名・最終・開始・休みなど">
     <button type="button" class="act" id="searchClearBtn">検索クリア</button>
   </div>
   <div class="ctl-row">
@@ -995,11 +995,21 @@ document.getElementById('datePickerNone').addEventListener('click', () => {
 document.getElementById('datePickerClose').addEventListener('click', () => { datePickerEl.hidden = true; });
 datePickerEl.addEventListener('click', e => { if (e.target === datePickerEl) datePickerEl.hidden = true; });
 
-/* ===== 物件検索（物件名の部分一致・開いている間だけ有効） ===== */
+/* ===== 検索（物件名と、表示中の期間のセルの値の部分一致・開いている間だけ有効） ===== */
 let searchQuery = '';
 const searchInput = document.getElementById('searchInput');
 function normSearchText(t) { return String(t || '').replace(/\s+/g, '').toLowerCase(); }
 searchInput.addEventListener('input', () => { searchQuery = searchInput.value; render(); });
+/* 検索の対象: 物件名に加えて、表示中の期間のセルの値（最終・開始・休み・担当記号など）。
+   どれか1つのセルに検索語が入っている物件を残す */
+function entryMatchesSearch(e, q, days) {
+  if (normSearchText(e.property).includes(q)) return true;
+  for (const d of days) {
+    const it = itemOf(e, isoOf(d));
+    if (it && it !== ITEM_BLANK && normSearchText(it).includes(q)) return true;
+  }
+  return false;
+}
 document.getElementById('searchClearBtn').addEventListener('click', () => {
   searchInput.value = '';
   searchQuery = '';
@@ -1720,7 +1730,7 @@ function render() {
   }
   if (searchQuery.trim()) {
     const q = normSearchText(searchQuery);
-    entries = entries.filter(e => normSearchText(e.property).includes(q));
+    entries = entries.filter(e => entryMatchesSearch(e, q, days));
     filterNote += `／ 検索「${searchQuery.trim()}」で絞り込み中（${entries.length}件表示）`;
   }
   status.textContent = `全${totalCount}件（日付入力済み ${withDates}件）` + (todayOnlyIso ? `／ ${fmtDate(todayOnlyIso)}（当日）だけ表示中` : singleViewIso ? `／ ${fmtDate(singleViewIso)}だけ表示中` : (datesSelectionActive ? (days.length === 0 ? '／ 表示する日付が選択されていません' : (days.length === 1 ? `／ ${fmtDate(isoOf(days[0]))}だけ表示中` : `／ 選択した${days.length}日だけ表示中`)) : '')) + filterNote;
@@ -1805,7 +1815,7 @@ function makeExcelBlob() {
   }
   if (searchQuery.trim()) {
     const q = normSearchText(searchQuery);
-    entries = entries.filter(e => normSearchText(e.property).includes(q));
+    entries = entries.filter(e => entryMatchesSearch(e, q, days));
   }
   const aoa = [['地区', '業種', '物件名', ...days.map(d => `${d.getMonth() + 1}/${d.getDate()}(${WD[d.getDay()]})`)]];
   entries.forEach(e => {
