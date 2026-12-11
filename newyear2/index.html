@@ -24,6 +24,7 @@
   #searchInput { font-size:14px; padding:5px; border:1px solid #555; border-radius:0; background:#fff; flex:1; min-width:120px; }
   .ctl-row select { font-size:14px; padding:5px 22px 5px 5px; border:1px solid #555; border-radius:0; background-color:#fff; -webkit-appearance:none; appearance:none; background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' stroke='%23111' fill='none' stroke-width='1.5'/></svg>"); background-repeat:no-repeat; background-position:right 7px center; }
   .ctl-row button.act { padding:6px 12px; cursor:pointer; font-size:14px; }
+  #unenteredBtn.on { background:#cfe6fb; font-weight:700; }
   #status { font-size:13px; color:#333; }
   #tableWrap { border:1px solid #888; background:#fff; flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; }
   button { border:1px solid #555; background:#fff; border-radius:0; color:#111; }
@@ -166,6 +167,7 @@
     <span class="ctl-label">物件検索</span>
     <input type="text" id="searchInput" placeholder="物件名・最終・開始・休みなど">
     <button type="button" class="act" id="searchClearBtn">検索クリア</button>
+    <button type="button" class="act" id="unenteredBtn">未記入だけ表示</button>
   </div>
   <div class="ctl-row">
     <button type="button" class="act" id="initOrderBtn">収集順を初期化</button>
@@ -1015,6 +1017,14 @@ document.getElementById('searchClearBtn').addEventListener('click', () => {
   searchQuery = '';
   render();
 });
+/* 未記入だけ表示: 最終日・開始日がどちらも入っていない物件だけを残す（開いている間だけ有効） */
+let unenteredOnly = false;
+const unenteredBtn = document.getElementById('unenteredBtn');
+unenteredBtn.addEventListener('click', () => {
+  unenteredOnly = !unenteredOnly;
+  unenteredBtn.classList.toggle('on', unenteredOnly);
+  render();
+});
 document.getElementById('initOrderBtn').addEventListener('click', () => {
   const rec = dayOrderRec();
   if (Object.keys(effOrderMap()).length === 0) { toast('収集順は登録されていません'); return; }
@@ -1728,6 +1738,10 @@ function render() {
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
     filterNote += `／ ${fmtDate(filterDateIso)}の項目で絞り込み中（${entries.length}件表示）`;
   }
+  if (unenteredOnly) {
+    entries = entries.filter(e => !e.last && !e.start);
+    filterNote += `／ 未記入だけ表示中（${entries.length}件表示）`;
+  }
   if (searchQuery.trim()) {
     const q = normSearchText(searchQuery);
     entries = entries.filter(e => entryMatchesSearch(e, q, days));
@@ -1812,6 +1826,9 @@ function makeExcelBlob() {
   if (filterDateIso) {
     const checked = checkedItems(filterDateIso, entries);
     entries = entries.filter(e => checked.has(itemOf(e, filterDateIso)));
+  }
+  if (unenteredOnly) {
+    entries = entries.filter(e => !e.last && !e.start);
   }
   if (searchQuery.trim()) {
     const q = normSearchText(searchQuery);
