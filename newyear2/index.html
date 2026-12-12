@@ -1674,7 +1674,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       if (ov) {
         if (ov.t === 'last') { td.classList.add('last'); td.textContent = '最終'; }
         else if (ov.t === 'start') { td.classList.add('start'); td.textContent = '開始'; }
-        else if (ov.t === 'collect') { td.classList.add('picked'); if (ov.s) td.textContent = ov.s; }
+        else if (ov.t === 'collect') { td.classList.add('picked'); if (ov.s === '休出') td.classList.add('start'); if (ov.s) td.textContent = ov.s; }
       }
       else if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
