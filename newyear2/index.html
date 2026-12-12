@@ -297,6 +297,7 @@
     <div id="mailSendList"></div>
     <div class="picker-row">
       <button type="button" id="mailSendDo">送信</button>
+      <button type="button" id="mailSendMarkAll">すべて送信済みにする</button>
       <button type="button" id="mailSendClose">閉じる</button>
     </div>
   </div>
@@ -1996,6 +1997,16 @@ function renderMailSendList() {
 document.getElementById('mailSendShowSent').addEventListener('change', renderMailSendList);
 document.getElementById('mailSendClose').addEventListener('click', () => { document.getElementById('mailSendDialog').hidden = true; });
 document.getElementById('mailSendDialog').addEventListener('click', ev => { if (ev.target === document.getElementById('mailSendDialog')) document.getElementById('mailSendDialog').hidden = true; });
+document.getElementById('mailSendMarkAll').addEventListener('click', () => {
+  if (!pendingMail || !pendingMail.datedItems.length) return;
+  if (!confirm('表示中の日付項目をすべて送信済みにしますか？（メールは送りません）')) return;
+  const sent = loadMailSent();
+  const sentAt = Date.now();
+  pendingMail.datedItems.forEach(it => { sent[it.key] = sentAt; });
+  storeMailSent(sent);
+  renderMailSendList();
+  toast('すべて送信済みにしました');
+});
 document.getElementById('mailSendDo').addEventListener('click', () => {
   if (!pendingMail) return;
   const sent = loadMailSent();
