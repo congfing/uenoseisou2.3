@@ -66,12 +66,10 @@
   tr.district-first td { border-top:1px dashed #555; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #gyoshuFilter, #nameDialog, #cellEditor, #datePicker, #mailSubjectDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #gyoshuFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden], #mailSubjectDialog[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #gyoshuFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box, #mailSubjectDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #gyoshuFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3, #mailSubjectDialog h3 { margin:0 0 10px; font-size:15px; }
-  #mailSubjectList { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
-  #mailSubjectList button { padding:10px; font-size:14px; text-align:left; }
+  #districtPicker, #dayPicker, #districtFilter, #gyoshuFilter, #nameDialog, #cellEditor, #datePicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #gyoshuFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #gyoshuFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #gyoshuFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3 { margin:0 0 10px; font-size:15px; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
   #cellEditor .type-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
@@ -283,16 +281,6 @@
     <div class="syms" id="cellEdSyms"></div>
     <div class="picker-row">
       <button type="button" id="cellEdClose">閉じる</button>
-    </div>
-  </div>
-</div>
-
-<div id="mailSubjectDialog" hidden>
-  <div class="box">
-    <h3>件名を選んでください</h3>
-    <div id="mailSubjectList"></div>
-    <div class="picker-row">
-      <button type="button" id="mailSubjectClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -1939,40 +1927,22 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     lines.push('');
   }
   if (!anyContent) { toast('送信する内容がありません'); return; }
-  pendingMailBody = lines.join('\n');
-  openMailSubjectDialog();
+  sendMail('年間収集予定表', lines.join('\n'));
 });
 
-/* ===== メール送信の件名の選択 ===== */
-const MAIL_SUBJECTS = ['年間収集予定表', '祝日収集予定', '祝日に休みになる会社'];
-let pendingMailBody = '';
-const mailSubjectDialogEl = document.getElementById('mailSubjectDialog');
-function openMailSubjectDialog() {
-  const list = document.getElementById('mailSubjectList');
-  list.innerHTML = '';
-  MAIL_SUBJECTS.forEach(sub => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = sub;
-    b.addEventListener('click', () => {
-      mailSubjectDialogEl.hidden = true;
-      const subject = encodeURIComponent(sub);
-      const body = encodeURIComponent(pendingMailBody);
-      const link = document.createElement('a');
-      link.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
-      link.target = '_top';
-      link.rel = 'noopener';
-      link.style.display = 'none';
-      document.body.appendChild(link);
-      link.click();
-      setTimeout(() => link.remove(), 1000);
-    });
-    list.appendChild(b);
-  });
-  mailSubjectDialogEl.hidden = false;
+/* ===== メール送信（件名は「年間収集予定表」で固定し、直接メールを開く） ===== */
+function sendMail(subjectText, bodyText) {
+  const subject = encodeURIComponent(subjectText);
+  const body = encodeURIComponent(bodyText);
+  const link = document.createElement('a');
+  link.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+  link.target = '_top';
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => link.remove(), 1000);
 }
-document.getElementById('mailSubjectClose').addEventListener('click', () => { mailSubjectDialogEl.hidden = true; });
-mailSubjectDialogEl.addEventListener('click', ev => { if (ev.target === mailSubjectDialogEl) mailSubjectDialogEl.hidden = true; });
 
 /* ===== 地図（map/navi）列（物件表と同じ仕組み） =====
    座標は、端末の保存（計量入力・物件表と共通の保存キー）と、共有の地点データ（登録番号）から引く。
