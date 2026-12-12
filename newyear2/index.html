@@ -66,10 +66,15 @@
   tr.district-first td { border-top:1px dashed #555; }
   .empty { padding:16px; font-size:14px; }
   .for-shot th, .for-shot td { position:static !important; }
-  #districtPicker, #dayPicker, #districtFilter, #gyoshuFilter, #nameDialog, #cellEditor, #datePicker { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
-  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #gyoshuFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden] { display:none; }
-  #districtPicker .box, #dayPicker .box, #districtFilter .box, #gyoshuFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
-  #districtPicker h3, #dayPicker h3, #districtFilter h3, #gyoshuFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3 { margin:0 0 10px; font-size:15px; }
+  #districtPicker, #dayPicker, #districtFilter, #gyoshuFilter, #nameDialog, #cellEditor, #datePicker, #mailSendDialog { position:fixed; inset:0; z-index:5000; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; }
+  #districtPicker[hidden], #dayPicker[hidden], #districtFilter[hidden], #gyoshuFilter[hidden], #nameDialog[hidden], #cellEditor[hidden], #datePicker[hidden], #mailSendDialog[hidden] { display:none; }
+  #districtPicker .box, #dayPicker .box, #districtFilter .box, #gyoshuFilter .box, #nameDialog .box, #cellEditor .box, #datePicker .box, #mailSendDialog .box { background:#fff; border:1px solid #666; padding:14px; width:min(92vw, 420px); }
+  #districtPicker h3, #dayPicker h3, #districtFilter h3, #gyoshuFilter h3, #nameDialog h3, #cellEditor h3, #datePicker h3, #mailSendDialog h3 { margin:0 0 10px; font-size:15px; }
+  #mailSendList { max-height:50vh; overflow:auto; margin-bottom:10px; }
+  .mail-send-section { font-weight:700; font-size:13px; margin:8px 0 4px; }
+  .mail-send-row { display:flex; align-items:center; gap:8px; padding:6px 2px; font-size:13px; }
+  .mail-send-row.sent { color:#888; }
+  .mail-send-note { font-size:12px; color:#555; margin-top:8px; }
   #nameDialogText { font-size:17px; font-weight:700; line-height:1.5; word-break:break-all; margin-bottom:6px; }
   #nameDialogDistrict { font-size:13px; color:#555; margin-bottom:10px; }
   #cellEditor .type-row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
@@ -281,6 +286,18 @@
     <div class="syms" id="cellEdSyms"></div>
     <div class="picker-row">
       <button type="button" id="cellEdClose">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<div id="mailSendDialog" hidden>
+  <div class="box">
+    <h3>送信する項目を選んでください</h3>
+    <label style="display:flex;align-items:center;gap:8px;padding:6px 0;"><input type="checkbox" id="mailSendShowSent"> 送信済みも表示</label>
+    <div id="mailSendList"></div>
+    <div class="picker-row">
+      <button type="button" id="mailSendDo">送信</button>
+      <button type="button" id="mailSendClose">閉じる</button>
     </div>
   </div>
 </div>
@@ -1875,13 +1892,20 @@ document.getElementById('shotCloseBtn').addEventListener('click', () => {
   document.getElementById('shotPreview').hidden = true;
 });
 
-/* ===== メール送信（日付入力済みの物件＋選択中の日付の収集物件） ===== */
+/* ===== メール送信（日付入力済みの物件＋選択中の日付の収集物件） =====
+   日付入力済みの物件は、送信済み・未送信の選択画面で選んで送る。
+   送信済みの記録は端末に残し、日付が変わった物件は新しい未送信として扱う。 */
+const MAIL_SENT_KEY = 'newyear2_mail_sent_v1';
+function loadMailSent() { try { return JSON.parse(localStorage.getItem(MAIL_SENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function storeMailSent(map) { try { localStorage.setItem(MAIL_SENT_KEY, JSON.stringify(map)); } catch (e) {} }
+function mailItemKey(e) { return propKey(e.district, e.property) + '||' + (e.last || '') + '||' + (e.start || ''); }
+let pendingMail = null;
 document.getElementById('mailBtn').addEventListener('click', () => {
   if (!headers.length) { toast('物件表の読み込み中です'); return; }
   if (!confirmIfDirty('送信')) return;
   const { entries } = buildEntries();
-  const lines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
-  let anyContent = false;
+  const headLines = [`期間: ${fmtDate(period.start)} ~ ${fmtDate(period.end)}`, ''];
+  let collectionCount = 0;
   const mailIsos = todayOnlyIso ? [todayOnlyIso] : singleViewIso ? [singleViewIso] : periodDays().map(d => isoOf(d)).filter(iso => selectedDates.has(iso));
   if (mailIsos.length) {
     mailIsos.forEach(iso => {
@@ -1890,23 +1914,19 @@ document.getElementById('mailBtn').addEventListener('click', () => {
         return it !== ITEM_BLANK && it !== '-' && it !== '休み' && isPicked(e, iso, entries);
       });
       if (chosen.length) {
-        anyContent = true;
-        lines.push(`${fmtDate(iso)}の収集物件（${chosen.length}件）`);
+        collectionCount += chosen.length;
+        headLines.push(`${fmtDate(iso)}の収集物件（${chosen.length}件）`);
         chosen.forEach(e => {
-          lines.push(`${e.district} ${e.property} ${itemOf(e, iso)}`);
+          headLines.push(`${e.district} ${e.property} ${itemOf(e, iso)}`);
         });
-        lines.push('');
+        headLines.push('');
       }
     });
   }
-  const dated = entries.filter(e => e.last || e.start);
-  if (dated.length) {
-    anyContent = true;
-    dated.forEach(e => {
-      lines.push(`${e.district} ${e.property} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`);
-    });
-    lines.push('');
-  }
+  const datedItems = entries.filter(e => e.last || e.start).map(e => ({
+    key: mailItemKey(e),
+    text: `${e.district} ${e.property} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`
+  }));
   const manual = [];
   entries.forEach(e => {
     const pk = propKey(e.district, e.property);
@@ -1920,14 +1940,82 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     });
   });
   manual.sort((a, b) => a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : 0);
+  const manualLines = [];
   if (manual.length) {
-    anyContent = true;
-    lines.push('手動入力');
-    manual.forEach(m => lines.push(m.text));
-    lines.push('');
+    manualLines.push('手動入力');
+    manual.forEach(m => manualLines.push(m.text));
+    manualLines.push('');
   }
-  if (!anyContent) { toast('送信する内容がありません'); return; }
+  if (!collectionCount && !datedItems.length && !manual.length) { toast('送信する内容がありません'); return; }
+  if (!datedItems.length) {
+    sendMail('年間収集予定表', headLines.concat(manualLines).join('\n'));
+    return;
+  }
+  pendingMail = { headLines, datedItems, manualLines, collectionCount, manualCount: manual.length };
+  renderMailSendList();
+  document.getElementById('mailSendDialog').hidden = false;
+});
+function renderMailSendList() {
+  const list = document.getElementById('mailSendList');
+  const sent = loadMailSent();
+  const showSent = document.getElementById('mailSendShowSent').checked;
+  const unsent = pendingMail.datedItems.filter(it => !sent[it.key]);
+  const sentItems = pendingMail.datedItems.filter(it => sent[it.key]);
+  list.innerHTML = '';
+  const addSection = (title, items, checked, isSent) => {
+    const h = document.createElement('div');
+    h.className = 'mail-send-section';
+    h.textContent = title;
+    list.appendChild(h);
+    items.forEach(it => {
+      const label = document.createElement('label');
+      label.className = 'mail-send-row' + (isSent ? ' sent' : '');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = it.key;
+      cb.checked = checked;
+      const span = document.createElement('span');
+      span.textContent = it.text + (isSent ? '（送信済み）' : '');
+      label.appendChild(cb);
+      label.appendChild(span);
+      list.appendChild(label);
+    });
+  };
+  addSection(`未送信（${unsent.length}件）`, unsent, true, false);
+  if (showSent && sentItems.length) addSection(`送信済み（${sentItems.length}件）`, sentItems, false, true);
+  const others = [];
+  if (pendingMail.collectionCount) others.push(`選択中の日の収集物件 ${pendingMail.collectionCount}件`);
+  if (pendingMail.manualCount) others.push(`手動入力 ${pendingMail.manualCount}件`);
+  if (others.length) {
+    const n = document.createElement('div');
+    n.className = 'mail-send-note';
+    n.textContent = others.join('・') + ' は、そのままメールに入ります';
+    list.appendChild(n);
+  }
+}
+document.getElementById('mailSendShowSent').addEventListener('change', renderMailSendList);
+document.getElementById('mailSendClose').addEventListener('click', () => { document.getElementById('mailSendDialog').hidden = true; });
+document.getElementById('mailSendDialog').addEventListener('click', ev => { if (ev.target === document.getElementById('mailSendDialog')) document.getElementById('mailSendDialog').hidden = true; });
+document.getElementById('mailSendDo').addEventListener('click', () => {
+  if (!pendingMail) return;
+  const sent = loadMailSent();
+  const checkedKeys = new Set([...document.querySelectorAll('#mailSendList input[type="checkbox"]:checked')].map(c => c.value));
+  const targets = pendingMail.datedItems.filter(it => checkedKeys.has(it.key) && !sent[it.key]);
+  const skippedSent = pendingMail.datedItems.filter(it => checkedKeys.has(it.key) && sent[it.key]).length;
+  if (!targets.length && !pendingMail.collectionCount && !pendingMail.manualCount) {
+    toast('送信する項目を選択してください（送信済みは再送できません）');
+    return;
+  }
+  const lines = pendingMail.headLines.slice();
+  targets.forEach(it => lines.push(it.text));
+  if (targets.length) lines.push('');
+  pendingMail.manualLines.forEach(l => lines.push(l));
   sendMail('年間収集予定表', lines.join('\n'));
+  const sentAt = Date.now();
+  targets.forEach(it => { sent[it.key] = sentAt; });
+  storeMailSent(sent);
+  document.getElementById('mailSendDialog').hidden = true;
+  toast('メール画面を開き、送信済みにしました' + (skippedSent ? `（送信済みの${skippedSent}件は送っていません）` : ''));
 });
 
 /* ===== メール送信（件名は「年間収集予定表」で固定し、直接メールを開く） ===== */
