@@ -335,6 +335,24 @@
   .saturday-add-actions button { border:2px solid #111; background:#fff; padding:9px 16px; font-weight:700; }
   #btnAssignment { font-weight:700; }
 
+  /* 起動時の選択パネル */
+  #startPanelDialog {
+    display:none; position:fixed; inset:0; z-index:300; padding:14px;
+    background:rgba(0,0,0,.38); align-items:center; justify-content:center;
+  }
+  #startPanelDialog.active { display:flex; }
+  #startPanel {
+    width:min(420px,100%); max-height:calc(100vh - 28px); overflow:auto;
+    background:#fff; border:1px solid #222; border-radius:6px; padding:16px;
+  }
+  #startPanel h2 { margin:0 0 12px; font-size:18px; }
+  .start-panel-btn {
+    display:block; width:100%; padding:14px 12px; margin:0 0 10px;
+    font:inherit; font-size:16px; font-weight:700; cursor:pointer;
+    border:1px solid #222; background:#fff; color:#111; text-align:left;
+  }
+  .start-panel-btn:last-child { margin-bottom:0; }
+
   /* 新規登録 */
   #newRecordDialog {
     display:none; position:fixed; inset:0; z-index:320; padding:14px;
@@ -872,6 +890,18 @@
       <button type="button" id="assignmentClear">選択解除</button>
       <button type="button" id="assignmentCancel">キャンセル</button>
     </div>
+  </div>
+</div>
+
+<div id="startPanelDialog" role="dialog" aria-modal="true" aria-labelledby="startPanelTitle">
+  <div id="startPanel">
+    <h2 id="startPanelTitle">物件表</h2>
+    <button type="button" class="start-panel-btn" id="startBtnTable">物件表</button>
+    <button type="button" class="start-panel-btn" id="startBtnAssignment">担当者曜日選択</button>
+    <button type="button" class="start-panel-btn" id="startBtnNewRecord">新規物件登録</button>
+    <button type="button" class="start-panel-btn" id="startBtnVisibility">物件非表示</button>
+    <button type="button" class="start-panel-btn" id="startBtnNewYear2">年間収集予定表</button>
+    <button type="button" class="start-panel-btn" id="startBtnGyomu">業務担当表作成</button>
   </div>
 </div>
 
@@ -1888,7 +1918,7 @@ function loadWorkbookData(buf, filename, sourcePath) {
     renderTable();
     saveState();
     showToast('✅ ' + filename + ' を読み込みました');
-    consumeOpenAssignmentFlag();
+    maybeShowStartPanel(consumeOpenAssignmentFlag());
   } catch(e) { updateStatus('⚠️ エラー: ' + e.message); }
 }
 
@@ -2071,7 +2101,21 @@ function consumeOpenAssignmentFlag() {
     flag = sessionStorage.getItem('ueno_open_assignment') || '';
     if (flag) sessionStorage.removeItem('ueno_open_assignment');
   } catch (e) {}
-  if (flag) openAssignmentDialog();
+  if (flag) { openAssignmentDialog(); return true; }
+  return false;
+}
+
+/* 起動時の選択パネル: 物件表を開いたら最初に表示し、タップで各機能へ進む。
+   ランチャーの「担当者 曜日選択」カードから開かれたときは出さない。
+   データの再読み込み（GITの最新を取得・ファイルを開く）では出し直さない。 */
+let startPanelShown = false;
+function maybeShowStartPanel(skip) {
+  if (startPanelShown) return;
+  startPanelShown = true;
+  if (!skip) document.getElementById('startPanelDialog').classList.add('active');
+}
+function closeStartPanel() {
+  document.getElementById('startPanelDialog').classList.remove('active');
 }
 
 document.getElementById('assignmentStaffAdd').addEventListener('click', () => {
@@ -4122,6 +4166,32 @@ function openNewYear2() {
   }
   location.href = 'newyear2/index.html';
 }
+
+/* 業務担当表作成を開く（年間収集予定表と同じ方式） */
+function openGyomuTantou() {
+  saveState();
+  if (window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'ueno-open-app', file: 'assignment/index.html', dir: 'forward' }, location.origin);
+      return;
+    } catch (e) {}
+  }
+  let win = null;
+  try { win = window.open('assignment/index.html', 'assignment'); } catch (e) { win = null; }
+  if (win) {
+    try { win.focus(); } catch (e) {}
+    showToast('業務担当表作成を別タブで開きました');
+    return;
+  }
+  location.href = 'assignment/index.html';
+}
+
+document.getElementById('startBtnTable').addEventListener('click', closeStartPanel);
+document.getElementById('startBtnAssignment').addEventListener('click', () => { closeStartPanel(); openAssignmentDialog(); });
+document.getElementById('startBtnNewRecord').addEventListener('click', () => { closeStartPanel(); openNewRecordDialog(); });
+document.getElementById('startBtnVisibility').addEventListener('click', () => { closeStartPanel(); openVisibilityDialog(); });
+document.getElementById('startBtnNewYear2').addEventListener('click', () => { closeStartPanel(); openNewYear2(); });
+document.getElementById('startBtnGyomu').addEventListener('click', () => { closeStartPanel(); openGyomuTantou(); });
 
 /* 別タブの計量データ入力で保存された内容を、物件表に戻ったときに反映する。
    表は作り直さないので、スクロール位置も開いている枠もそのまま。 */
