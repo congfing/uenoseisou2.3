@@ -902,6 +902,7 @@
     <button type="button" class="start-panel-btn" id="startBtnVisibility">物件非表示</button>
     <button type="button" class="start-panel-btn" id="startBtnNewYear2">年間収集予定表</button>
     <button type="button" class="start-panel-btn" id="startBtnGyomu">業務担当表作成</button>
+    <button type="button" class="start-panel-btn" id="startBtnClose">閉じる</button>
   </div>
 </div>
 
@@ -4192,6 +4193,7 @@ document.getElementById('startBtnNewRecord').addEventListener('click', () => { c
 document.getElementById('startBtnVisibility').addEventListener('click', () => { closeStartPanel(); openVisibilityDialog(); });
 document.getElementById('startBtnNewYear2').addEventListener('click', () => { closeStartPanel(); openNewYear2(); });
 document.getElementById('startBtnGyomu').addEventListener('click', () => { closeStartPanel(); openGyomuTantou(); });
+document.getElementById('startBtnClose').addEventListener('click', () => { closeApp(); });
 
 /* 別タブの計量データ入力で保存された内容を、物件表に戻ったときに反映する。
    表は作り直さないので、スクロール位置も開いている枠もそのまま。 */
