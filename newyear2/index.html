@@ -1958,7 +1958,14 @@ function openMailSubjectDialog() {
       mailSubjectDialogEl.hidden = true;
       const subject = encodeURIComponent(sub);
       const body = encodeURIComponent(pendingMailBody);
-      location.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+      const link = document.createElement('a');
+      link.href = `mailto:${MAIL_TO}?subject=${subject}&body=${body}`;
+      link.target = '_top';
+      link.rel = 'noopener';
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(() => link.remove(), 1000);
     });
     list.appendChild(b);
   });
