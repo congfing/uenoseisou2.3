@@ -3457,7 +3457,7 @@ function sendHistoryByMail(ri, event, resendMode){
     if(!dialog){
       dialog=document.createElement('dialog');dialog.id='historyResendDialog';
       dialog.setAttribute('aria-label','タップして選択');
-      dialog.innerHTML='<div class="resend-title">タップして選択</div><button type="button" data-mode="同じ内容です">同じ内容です</button><button type="button" data-mode="訂正メールです">訂正メールです</button><button type="button" data-cancel>キャンセル</button>';
+      dialog.innerHTML='<div class="resend-title">タップして選択</div><button type="button" data-mode="同じ内容です">同じ内容です</button><button type="button" data-mode="訂正メールです">訂正メールです</button><button type="button" data-mode="追加があります">追加があります</button><button type="button" data-cancel>キャンセル</button>';
       document.body.appendChild(dialog);
     }
     dialog.querySelectorAll('[data-mode]').forEach(button=>{
