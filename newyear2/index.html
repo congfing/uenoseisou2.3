@@ -1134,6 +1134,14 @@ function computeEffectiveRows() {
       : (propertyCol >= 0 && row ? String(row[propertyCol] ?? '').trim() : '');
     return 'name:' + normParen(d) + '||' + normParen(p);
   };
+  /* 非表示の再生は、端末の保存状態（hiddenPropertyRecords）にも残っている分だけに限る。
+     物件表側で復元・最新取得された物件を、古い非表示履歴で消してしまわないため */
+  const snapshotHiddenKeys = new Set();
+  if (st && Array.isArray(st.hiddenPropertyRecords)) {
+    st.hiddenPropertyRecords.forEach(rec => {
+      if (rec && Array.isArray(rec.row)) snapshotHiddenKeys.add(identityOf(rec.row));
+    });
+  }
   const items = colviewHistory()
     .filter(it => it && typeof it === 'object'
       && (!it.filename || it.filename === '許可物件表_Git.xlsx')
@@ -1146,6 +1154,7 @@ function computeEffectiveRows() {
       if (idx >= 0) rows[idx] = [...it.row]; else rows.push([...it.row]);
     } else if (it.type === 'hide' && Array.isArray(it.row)) {
       const key = identityOf(it.row, it.summary);
+      if (!snapshotHiddenKeys.has(key)) return;
       rows = rows.filter(r => identityOf(r) !== key);
     } else if (it.type === 'collection_order' && Array.isArray(it.changes)) {
       it.changes.forEach(ch => {
