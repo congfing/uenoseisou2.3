@@ -36,7 +36,7 @@
   thead th.sun { color:#d00; }
   thead th.day-head { cursor:pointer; font-size:12px; }
   thead th.name { left:0; z-index:6; }
-  th.filtered-date { background:#cfe6fb; }
+  th.filtered-date, th.filtered-head { background:#cfe6fb; }
   td { height:40px; }
   td.num, th.num { text-align:center; }
   td.num { font-weight:700; cursor:pointer; }
@@ -1530,6 +1530,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     if (cls === 'district') {
       if (districtSortMode === 1) th.textContent = '地区名 ▲';
       if (districtSortMode === 2) th.textContent = '地区名 ▼';
+      if (districtHidden.size || districtSortMode) th.classList.add('filtered-head');
       th.title = 'タップで地区の選択・並び替え';
       th.style.cursor = 'pointer';
       th.addEventListener('click', () => openDistrictFilter(allEntries));
@@ -1540,6 +1541,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
     if (cls === 'gyoshu') {
       if (gyoshuSortMode === 1) th.textContent = '業種 ▲';
       if (gyoshuSortMode === 2) th.textContent = '業種 ▼';
+      if (gyoshuHidden.size || gyoshuSortMode) th.classList.add('filtered-head');
       th.title = 'タップで業種の選択・並び替え';
       th.style.cursor = 'pointer';
       th.addEventListener('click', () => openGyoshuFilter(allEntries));
