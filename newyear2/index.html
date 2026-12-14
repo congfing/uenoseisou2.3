@@ -436,8 +436,13 @@ function cellOverrideKey(e, iso) { return propKey(e.district, e.property) + '||'
 let _sharedManual = null;
 function sharedManualMap() {
   if (_sharedManual) return _sharedManual;
-  _sharedManual = (window.NEWYEAR_SHARED_MANUAL && typeof window.NEWYEAR_SHARED_MANUAL === 'object') ? window.NEWYEAR_SHARED_MANUAL : {};
-  return _sharedManual;
+  /* 共有ファイルはこのスクリプトの後で読み込まれる。まだ届いていないときは
+     「無い」と覚え込まず、空を返すだけにする（届いた後の表示で効くように） */
+  if (window.NEWYEAR_SHARED_MANUAL && typeof window.NEWYEAR_SHARED_MANUAL === 'object') {
+    _sharedManual = window.NEWYEAR_SHARED_MANUAL;
+    return _sharedManual;
+  }
+  return {};
 }
 function cellOverrideOf(e, iso) {
   const own = nyCellOverrides[cellOverrideKey(e, iso)];
@@ -549,9 +554,12 @@ let _holidayClosedSet = null;
 function holidayClosedSet() {
   if (_holidayClosedSet) return _holidayClosedSet;
   const shared = Array.isArray(window.NEWYEAR_SHARED_HOLIDAY_CLOSED) ? window.NEWYEAR_SHARED_HOLIDAY_CLOSED : null;
-  const names = (shared && shared.length) ? shared : HOLIDAY_CLOSED_COMPANIES;
-  _holidayClosedSet = new Set(names.map(n => normSearchText(n)));
-  return _holidayClosedSet;
+  if (shared && shared.length) {
+    _holidayClosedSet = new Set(shared.map(n => normSearchText(n)));
+    return _holidayClosedSet;
+  }
+  /* 共有分がまだ届いていない間は内蔵一覧で代用するが、覚え込まない */
+  return new Set(HOLIDAY_CLOSED_COMPANIES.map(n => normSearchText(n)));
 }
 /* 日本の祝日・休日（2026・2027年は内閣府の公表、2028年は暦要項の推算） */
 const JP_HOLIDAYS = new Set([
