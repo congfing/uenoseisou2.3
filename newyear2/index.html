@@ -62,6 +62,7 @@
   td.off { background:#e0e0e0 !important; }
   td.last { background:#ffd966 !important; font-weight:700; text-align:center; }
   td.start { background:#b6d7a8 !important; font-weight:700; text-align:center; }
+  td.kyushutsu { background:#f9cb9c !important; font-weight:700; text-align:center; }
   td.picked { font-weight:700; text-align:center; }
   tr.district-first td { border-top:1px dashed #555; }
   .empty { padding:16px; font-size:14px; }
@@ -1698,7 +1699,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       if (ov) {
         if (ov.t === 'last') { td.classList.add('last'); td.textContent = '最終'; }
         else if (ov.t === 'start') { td.classList.add('start'); td.textContent = '開始'; }
-        else if (ov.t === 'collect') { td.classList.add('picked'); if (ov.s === '休出') td.classList.add('start'); if (ov.s) td.textContent = ov.s; }
+        else if (ov.t === 'collect') { td.classList.add('picked'); if (ov.s === '休出') td.classList.add('kyushutsu'); if (ov.s) td.textContent = ov.s; }
       }
       else if (kind === 'last') { td.classList.add('last'); td.textContent = '最終'; }
       else if (kind === 'start') { td.classList.add('start'); td.textContent = '開始'; }
