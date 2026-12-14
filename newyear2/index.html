@@ -13,6 +13,7 @@
   #appShrink { display:flex; flex-direction:column; flex:1; min-height:0; }
   header { display:flex; align-items:center; gap:6px; padding:10px; border-bottom:1px solid #999; flex-wrap:nowrap; flex:none; }
   header h1 { margin:0; font-size:16px; white-space:nowrap; }
+  header h1 .app-ver { font-size:12px; font-weight:400; color:#666; }
   header button { padding:6px 8px; cursor:pointer; font-size:13px; white-space:nowrap; flex:none; }
   header .spacer { flex:1; }
   #opPanel { padding:8px 10px; border-bottom:1px solid #ccc; flex:none; }
@@ -147,7 +148,7 @@
 </head>
 <body>
 <header>
-  <h1>年間収集予定表</h1>
+  <h1>年間収集予定表 <span class="app-ver">v25</span></h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
