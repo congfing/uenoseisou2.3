@@ -431,7 +431,20 @@ function confirmIfDirty(actionLabel) {
   return true;
 }
 function cellOverrideKey(e, iso) { return propKey(e.district, e.property) + '||' + iso; }
-function cellOverrideOf(e, iso) { return nyCellOverrides[cellOverrideKey(e, iso)] || null; }
+/* 共有の手動入力（newyear-dates.js の NEWYEAR_SHARED_MANUAL）。端末の手動入力が無いセルだけに効く */
+let _sharedManual = null;
+function sharedManualMap() {
+  if (_sharedManual) return _sharedManual;
+  _sharedManual = (window.NEWYEAR_SHARED_MANUAL && typeof window.NEWYEAR_SHARED_MANUAL === 'object') ? window.NEWYEAR_SHARED_MANUAL : {};
+  return _sharedManual;
+}
+function cellOverrideOf(e, iso) {
+  const own = nyCellOverrides[cellOverrideKey(e, iso)];
+  if (own) return own;
+  const sm = sharedManualMap()[propKey(e.district, e.property)];
+  if (sm && sm[iso]) return { t: 'collect', s: sm[iso] };
+  return null;
+}
 function staffSymbolList() {
   const base = ['N-', 'K-', 'M-', 'H-', '内-', '外-', '段紙（土）-', '金属-', '段紙-', 'ガラ-', 'オムツ-', '休み', '休出'];
   let custom = [];
