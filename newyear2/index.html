@@ -610,13 +610,22 @@ function columnItems(iso, entries) {
 }
 /* チェック済みの項目。未設定の日は全ての項目がチェック済み（Excelと同じ） */
 function checkedItems(iso, entries) {
-  if (Array.isArray(nyItems[iso])) return new Set(nyItems[iso]);
+  const saved = nyItems[iso];
+  if (saved && !Array.isArray(saved) && Array.isArray(saved.c) && Array.isArray(saved.k)) {
+    /* 保存した後に新しく出てきた項目（共有で追加された休出など）は、
+       外したのではなく当時は選択肢になかったものなので、表示する側に入れる */
+    const set = new Set(saved.c);
+    columnItems(iso, entries).forEach(({ item }) => { if (!saved.k.includes(item)) set.add(item); });
+    return set;
+  }
+  if (Array.isArray(saved)) return new Set(saved);
   const set = new Set();
   columnItems(iso, entries).forEach(({ item }) => set.add(item));
   return set;
 }
-function setCheckedItems(iso, set) {
-  nyItems[iso] = [...set];
+function setCheckedItems(iso, set, entries) {
+  const known = entries ? columnItems(iso, entries).map(({ item }) => item) : [...set];
+  nyItems[iso] = { c: [...set], k: known };
   saveItems();
 }
 function isPicked(e, iso, entries) {
@@ -1417,7 +1426,7 @@ function openDayPicker(iso, label, entries) {
     cb.addEventListener('change', () => {
       const cur = checkedItems(dayPickerIso, dayPickerEntries);
       if (cb.checked) cur.add(item); else cur.delete(item);
-      setCheckedItems(dayPickerIso, cur);
+      setCheckedItems(dayPickerIso, cur, dayPickerEntries);
       setFilterDate(dayPickerIso, dayPickerEntries);
       updateDayPickerCount();
       render();
@@ -1439,13 +1448,13 @@ function updateDayPickerCount() {
 }
 document.getElementById('dayPickerAll').addEventListener('click', () => {
   const set = new Set(columnItems(dayPickerIso, dayPickerEntries).map(({ item }) => item));
-  setCheckedItems(dayPickerIso, set);
+  setCheckedItems(dayPickerIso, set, dayPickerEntries);
   setFilterDate(dayPickerIso, dayPickerEntries);
   openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
   render();
 });
 document.getElementById('dayPickerNone').addEventListener('click', () => {
-  setCheckedItems(dayPickerIso, new Set());
+  setCheckedItems(dayPickerIso, new Set(), dayPickerEntries);
   setFilterDate(dayPickerIso, dayPickerEntries);
   openDayPicker(dayPickerIso, fmtDate(dayPickerIso), dayPickerEntries);
   render();
