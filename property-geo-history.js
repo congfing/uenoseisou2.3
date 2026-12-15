@@ -65,7 +65,7 @@
    if(!shown().length)list.textContent=showSent?'地点履歴はありません。':'未送信の地点履歴はありません。';updateCount();
  }
  window.openGeoPointHistory=()=>{
-   refreshEntries();selected=new Set();dateSelect.replaceChildren(new Option('すべての登録日',''));
+   refreshEntries();selected=new Set(entries.filter(item=>!statusOf(item).sentAt).map(item=>item.name));dateSelect.replaceChildren(new Option('すべての登録日',''));
    Array.from(new Set(entries.map(dateOf))).sort().reverse().forEach(date=>dateSelect.append(new Option(date,date)));
    render();fit();dialog.showModal();
  };
