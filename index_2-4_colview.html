@@ -84,6 +84,30 @@
     font-weight:700; cursor:pointer;
   }
   #searchInput:placeholder-shown + #searchClear { display:none; }
+  /* 担当者・曜日選択の画面で上の検索を使ったときに出す、物件表からの候補 */
+  #searchCandidates {
+    position:fixed; z-index:1500; background:#fff; color:#111;
+    border:1px solid #666; border-radius:6px; box-shadow:0 6px 18px rgba(0,0,0,.25);
+    max-height:46vh; overflow-y:auto; padding:4px 0; font-size:13px;
+  }
+  #searchCandidates .cand-head { padding:5px 10px; color:#555; font-size:12px; }
+  #searchCandidates .cand-item { padding:5px 10px; border-top:1px solid #e2e2e2; }
+  #searchCandidates .cand-name { font-weight:700; }
+  #searchCandidates .cand-sub { color:#444; font-size:12px; margin-top:1px; }
+  /* 担当者・曜日選択エリア内の検索窓 */
+  #collectionOrderActionItems .assignment-search { width:190px; flex:0 0 190px; align-self:center; }
+  #assignmentSearchInput {
+    box-sizing:border-box; width:100%; padding:4px 30px 4px 8px;
+    border:1px solid #999; border-radius:4px;
+    font-size:12px; font-family:inherit;
+  }
+  #collectionOrderActions #assignmentSearchClear {
+    position:absolute; top:50%; right:3px; transform:translateY(-50%);
+    width:24px; height:24px; min-height:0; padding:0; border:0; background:transparent;
+    color:#222; font-size:19px; line-height:24px; font-family:inherit;
+    font-weight:700; cursor:pointer;
+  }
+  #assignmentSearchInput:placeholder-shown + #assignmentSearchClear { display:none; }
   #gitFileSelector {
     padding:4px 8px; border:1px solid #999; border-radius:4px;
     font-size:12px; max-width:190px;
@@ -844,6 +868,8 @@
   </div>
 </div>
 
+<div id="searchCandidates" hidden></div>
+
 <div id="assignmentDialog" role="dialog" aria-modal="true" aria-labelledby="assignmentDialogTitle">
   <div id="assignmentPanel">
     <h2 class="assignment-screen-title" id="assignmentDialogTitle">担当者、曜日を選択</h2>
@@ -1032,6 +1058,10 @@
 
 <div id="collectionOrderActions" aria-label="収集順の変更操作">
   <div id="collectionOrderActionItems">
+  <div class="toolbar-search assignment-search">
+    <input type="text" id="assignmentSearchInput" placeholder="🔍 担当者・曜日選択内を検索">
+    <button type="button" id="assignmentSearchClear" aria-label="検索文字を消す" title="検索文字を消す">×</button>
+  </div>
   <button type="button" id="collectionOrderUndo">一つ戻る</button>
   <button type="button" id="collectionOrderReset">全て戻す</button>
   <button type="button" id="collectionOrderInitialize">収集順を初期設定に戻す</button>
@@ -1132,6 +1162,67 @@ const statusBar     = document.getElementById('statusBar');
 const currentSourceBadge = document.getElementById('currentSourceBadge');
 const colPanel      = document.getElementById('colPanel');
 const searchInput   = document.getElementById('searchInput');
+const assignmentSearchInput = document.getElementById('assignmentSearchInput');
+const searchCandidates = document.getElementById('searchCandidates');
+
+function assignmentSearchQuery() {
+  return assignmentSearchInput ? assignmentSearchInput.value.trim().toLowerCase() : '';
+}
+function clearAssignmentSearch() {
+  if (assignmentSearchInput) assignmentSearchInput.value = '';
+}
+function hideSearchCandidates() {
+  if (searchCandidates) searchCandidates.hidden = true;
+}
+/* 担当者・曜日選択の画面では、上の検索は画面を切り替えず物件表から候補を出す */
+function updateSearchCandidates() {
+  if (!searchCandidates) return;
+  const q = searchInput.value.trim().toLowerCase();
+  if (!assignmentFilter.active || !q) { hideSearchCandidates(); return; }
+  const propCol = findHeaderIndex(['契約物件', '物件名', '名前']);
+  const distCol = findHeaderIndex(['地区', '地区名']);
+  const dayCols = ['月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日']
+    .map(d => ({ d, ci: headers.findIndex(h => String(h || '').trim() === d) }))
+    .filter(x => x.ci >= 0);
+  const matches = dataArray.filter(row => row.some(c => String(c).toLowerCase().includes(q)));
+  searchCandidates.innerHTML = '';
+  const head = document.createElement('div');
+  head.className = 'cand-head';
+  head.textContent = matches.length ? `物件表から ${matches.length} 件` : '物件表に一致する物件がありません';
+  searchCandidates.appendChild(head);
+  matches.slice(0, 30).forEach(row => {
+    const item = document.createElement('div');
+    item.className = 'cand-item';
+    const name = propCol >= 0 ? String(row[propCol] || '').trim() : '';
+    const dist = distCol >= 0 ? String(row[distCol] || '').trim() : '';
+    const days = dayCols.map(({ d, ci }) => {
+      const v = String(row[ci] || '').trim();
+      return v ? `${d.slice(0, 1)} ${v}` : '';
+    }).filter(Boolean).join('・');
+    const title = document.createElement('div');
+    title.className = 'cand-name';
+    title.textContent = dist ? `${dist}｜${name}` : name;
+    item.appendChild(title);
+    if (days) {
+      const sub = document.createElement('div');
+      sub.className = 'cand-sub';
+      sub.textContent = days;
+      item.appendChild(sub);
+    }
+    searchCandidates.appendChild(item);
+  });
+  if (matches.length > 30) {
+    const more = document.createElement('div');
+    more.className = 'cand-head';
+    more.textContent = `ほか ${matches.length - 30} 件あります`;
+    searchCandidates.appendChild(more);
+  }
+  const rect = searchInput.getBoundingClientRect();
+  searchCandidates.style.left = Math.max(4, rect.left) + 'px';
+  searchCandidates.style.top = (rect.bottom + 4) + 'px';
+  searchCandidates.style.width = Math.min(Math.max(rect.width, 280), window.innerWidth - 16) + 'px';
+  searchCandidates.hidden = false;
+}
 const tableHead     = document.getElementById('tableHead');
 const tableBody     = document.getElementById('tableBody');
 const dataTable     = document.getElementById('dataTable');
@@ -1378,6 +1469,7 @@ function buildStateSnapshot() {
     },
     sortState:   { ...sortState },
     searchQuery: searchInput.value,
+    assignmentSearchQuery: assignmentSearchInput ? assignmentSearchInput.value : '',
     assignmentFilter: {
       active: assignmentFilter.active,
       staff: [...assignmentFilter.staff],
@@ -1646,6 +1738,7 @@ function applyRestoredState(saved) {
   if (saved.sortState) sortState = saved.sortState;
   // 検索
   if (saved.searchQuery) searchInput.value = saved.searchQuery;
+  if (saved.assignmentSearchQuery && assignmentSearchInput) assignmentSearchInput.value = saved.assignmentSearchQuery;
   if (saved.assignmentFilter) {
     assignmentFilter = {
       active: Boolean(saved.assignmentFilter.active),
@@ -2175,6 +2268,9 @@ document.getElementById('assignmentApply').addEventListener('click', () => {
     [...staff].every(value => assignmentFilter.staff.has(value)) &&
     [...days].every(value => assignmentFilter.days.has(value));
   assignmentFilter = { active:true, staff, days };
+  searchInput.value = '';
+  hideSearchCandidates();
+  if (!sameSelection) clearAssignmentSearch();
   if (!sameSelection) {
     draftCollectionOrders = { ...committedCollectionOrders };
     collectionOrderUndoStack = [];
@@ -3474,9 +3570,28 @@ function adjustWrapperHeight() {
 })();
 
 // 検索
-searchInput.addEventListener('input', () => { renderTable(); saveState(); });
+searchInput.addEventListener('input', () => {
+  if (assignmentFilter.active) { updateSearchCandidates(); saveState(); return; }
+  hideSearchCandidates();
+  renderTable(); saveState();
+});
+document.addEventListener('pointerdown', event => {
+  if (!searchCandidates || searchCandidates.hidden) return;
+  if (event.target === searchInput || searchCandidates.contains(event.target)) return;
+  hideSearchCandidates();
+});
+if (assignmentSearchInput) {
+  assignmentSearchInput.addEventListener('input', () => { renderTable(); saveState(); });
+  document.getElementById('assignmentSearchClear').addEventListener('click', () => {
+    assignmentSearchInput.value = '';
+    renderTable();
+    saveState();
+    assignmentSearchInput.focus();
+  });
+}
 document.getElementById('searchClear').addEventListener('click', () => {
   searchInput.value = '';
+  hideSearchCandidates();
   renderTable();
   saveState();
   requestAnimationFrame(() => {
@@ -4397,13 +4512,13 @@ function renderTable() {
         if (!filterState.selectedValues.has(v)) return false;
       }
     }
-    return !q || row.some(c => String(c).toLowerCase().includes(q));
+    return (assignmentFilter.active || !q) || row.some(c => String(c).toLowerCase().includes(q));
   });
 
   if (assignmentFilter.active) {
     const staffOrder = new Map(ASSIGNMENT_STAFF.map((v, i) => [v, i]));
     const dayOrder = new Map(ASSIGNMENT_DAYS.map((v, i) => [v, i]));
-    const assignments = [];
+    let assignments = [];
     rows.forEach((row, sourceIndex) => {
       assignmentFilter.days.forEach(day => {
         const dayCol = headers.findIndex(h => String(h || '').trim() === day);
@@ -4433,6 +4548,10 @@ function renderTable() {
       (a.order - b.order) ||
       (a.sourceIndex - b.sourceIndex)
     );
+    const aq = assignmentSearchQuery();
+    if (aq) {
+      assignments = assignments.filter(item => item.row.some(c => String(c).toLowerCase().includes(aq)));
+    }
     assignmentRows = assignments;
     rows = assignments.map(item => item.row);
   }
@@ -5032,6 +5151,8 @@ document.getElementById('collectionOrderSaveExit').addEventListener('click', asy
   draftCollectionOrders = { ...committedCollectionOrders };
   collectionOrderUndoStack = [];
   collectionOrderInitialResetGroups = new Set();
+  clearAssignmentSearch();
+  hideSearchCandidates();
   assignmentFilter = { active:false, staff:new Set(), days:new Set() };
   visibleCols = new Set(headers.map((_, i) => i));
   colPanel.classList.remove('active');
