@@ -29,7 +29,9 @@
   .day-title .holiday { font-size: 13px; font-weight: 700; margin-left: 8px; }
   col.c-del { width: 34px; } col.c-course { width: 19%; } col.c-staff { width: 13%; } col.c-note { width: 15%; } col.c-memo { width: auto; }
   .del-cell { text-align: center; }
-  .del-cell button { padding: 2px 7px; font-size: 15px; line-height: 1.2; }
+  .del-cell button { padding: 2px 7px; font-size: 15px; line-height: 1.2; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: none; }
+  .del-cell .mv-btn { display: block; margin: 1px auto; padding: 1px 9px; }
+  tr.moving-row td { background: #fff3b0; }
   .day-block input[type="text"] { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 2px; color: #000; }
   .day-block input[type="text"]:focus { outline: 1px solid #666; background: #fafafa; }
   .day-block select { width: 100%; font-size: 16px; border: none; background: transparent; padding: 4px 0; color: #000; }
@@ -302,6 +304,11 @@
 
   function render() {
     var mondayISO = isoOf(currentMonday);
+    if (moveTarget) {
+      var inWeek = false;
+      for (var wi = 0; wi < 6; wi++) if (isoOf(addDays(currentMonday, wi)) === moveTarget.iso) inWeek = true;
+      if (!inWeek) moveTarget = null;
+    }
     weekDateInput.value = mondayISO;
     var wk = weekData(mondayISO);
     weekView.innerHTML = '';
@@ -323,8 +330,10 @@
     var titleCls = isRedDay(date, info) ? 'day-title red' : 'day-title';
     html += '<tr><th class="' + titleCls + '"></th><th colspan="5" class="' + titleCls + '">' + title + '</th><th class="' + titleCls + '"></th></tr>';
     day.rows.forEach(function (row, idx) {
-      html += '<tr data-row="' + idx + '">'
-        + '<td class="del-cell"><button type="button" data-action="del" data-del-row="' + idx + '">−</button></td>'
+      html += '<tr data-row="' + idx + '"' + (moveTarget && moveTarget.iso === iso && moveTarget.idx === idx ? ' class="moving-row"' : '') + '>'
+        + (moveTarget && moveTarget.iso === iso && moveTarget.idx === idx
+          ? '<td class="del-cell"><button type="button" class="mv-btn" data-action="up">↑</button><button type="button" class="mv-btn" data-action="down">↓</button></td>'
+          : '<td class="del-cell"><button type="button" data-action="del" data-del-row="' + idx + '">−</button></td>')
         + '<td class="course-name"><select data-field="course">' + courseOptions(row.course) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s1">' + staffOptions(row.s1) + '</select></td>'
         + '<td class="staff-cell"><select data-field="s2">' + staffOptions(row.s2) + '</select></td>'
@@ -345,8 +354,25 @@
         + '<td></td><td class="memo-cell"><input type="text" data-memo-permit="1" value="' + escapeAttr(day.permitMemo || '') + '" placeholder="メモ"></td></tr>';
     }
     html += '</table>';
-    html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button> <button type="button" data-action="reset">戻す</button></div>';
+    html += '<div class="day-actions"><button type="button" data-action="add">＋ コース追加</button> <button type="button" data-action="reset">戻す</button>'
+      + (moveTarget && moveTarget.iso === iso ? ' <button type="button" data-action="moveend">移動を終わる</button>' : '') + '</div>';
     block.innerHTML = html;
+    block.querySelectorAll('button[data-action="del"]').forEach(function (btn) {
+      var timer = null;
+      btn.addEventListener('pointerdown', function () {
+        timer = setTimeout(function () {
+          timer = null;
+          delLongPressAt = Date.now();
+          moveTarget = { iso: iso, idx: +btn.getAttribute('data-del-row') };
+          render();
+          toast('移動モードです。↑↓で動かせます');
+        }, 550);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) {
+        btn.addEventListener(t, function () { if (timer) { clearTimeout(timer); timer = null; } });
+      });
+      btn.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+    });
     block.addEventListener('change', function (ev) { onEdit(ev, iso); });
     block.addEventListener('input', function (ev) { onEdit(ev, iso); });
     block.addEventListener('click', function (ev) {
@@ -355,7 +381,20 @@
       var action = btn.getAttribute('data-action');
       var wk = weekData(isoOf(currentMonday));
       var d = wk.days[iso];
-      if (action === 'del') {
+      if (action === 'up' || action === 'down') {
+        if (!moveTarget || moveTarget.iso !== iso) return;
+        var mi = moveTarget.idx;
+        var ni = action === 'up' ? mi - 1 : mi + 1;
+        if (ni < 0 || ni >= d.rows.length) return;
+        var tmp = d.rows[mi]; d.rows[mi] = d.rows[ni]; d.rows[ni] = tmp;
+        if (d.rowMemos) { var tm = d.rowMemos[mi]; d.rowMemos[mi] = d.rowMemos[ni]; d.rowMemos[ni] = tm; }
+        moveTarget.idx = ni;
+        save(); render();
+      } else if (action === 'moveend') {
+        moveTarget = null;
+        render();
+      } else if (action === 'del') {
+        if (Date.now() - delLongPressAt < 800) return;
         var di = +btn.getAttribute('data-del-row');
         var drow = d.rows[di];
         if (!drow) return;
@@ -692,6 +731,10 @@
     window.print();
   });
   window.addEventListener('beforeprint', renderPrint);
+
+  // ===== 行の移動（削除ボタンの長押し） =====
+  var moveTarget = null; // { iso, idx }
+  var delLongPressAt = 0;
 
   // ===== LINE送信用の画像化 =====
   var shareFile = null;
