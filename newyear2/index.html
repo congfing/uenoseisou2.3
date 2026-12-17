@@ -148,7 +148,7 @@
 </head>
 <body>
 <header>
-  <h1>年間収集予定表 <span class="app-ver">v25</span></h1>
+  <h1>年間収集予定表 <span class="app-ver">v26</span></h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
@@ -1327,16 +1327,19 @@ function buildEntries() {
     let effLast = d.last || '';
     let effStart = d.start || '';
     const pkB = propKey(district, property);
-    const ovLasts = [], ovStarts = [];
+    const ovLasts = [], ovStarts = [], ovBlanks = [];
     Object.keys(nyCellOverrides).forEach(k => {
       if (!k.startsWith(pkB + '||')) return;
       const ovv = nyCellOverrides[k];
       const isoK = k.slice(pkB.length + 2);
       if (ovv.t === 'last') ovLasts.push(isoK);
       if (ovv.t === 'start') ovStarts.push(isoK);
+      if (ovv.t === 'blank') ovBlanks.push(isoK);
     });
     if (ovLasts.length) effLast = ovLasts.sort().slice(-1)[0];
     if (ovStarts.length) effStart = ovStarts.sort()[0];
+    if (!ovLasts.length && effLast && ovBlanks.includes(effLast)) effLast = '';
+    if (!ovStarts.length && effStart && ovBlanks.includes(effStart)) effStart = '';
     entries.push({ district, property, ri, last: effLast, start: effStart, staffByWeekday, keiryo, registration, gyoshu });
   });
   const appearance = [];
@@ -1512,6 +1515,13 @@ function openCellEditor(e, iso) {
 function setCellOverride(ov) {
   if (!cellEdTarget) return;
   const { e, iso } = cellEdTarget;
+  if (ov && (ov.t === 'last' || ov.t === 'start')) {
+    const pk = propKey(e.district, e.property) + '||';
+    const selfKey = cellOverrideKey(e, iso);
+    Object.keys(nyCellOverrides).forEach(k => {
+      if (k.startsWith(pk) && k !== selfKey && nyCellOverrides[k] && nyCellOverrides[k].t === ov.t) delete nyCellOverrides[k];
+    });
+  }
   if (ov) nyCellOverrides[cellOverrideKey(e, iso)] = ov;
   else delete nyCellOverrides[cellOverrideKey(e, iso)];
   saveCellOverrides();
@@ -1938,7 +1948,9 @@ document.getElementById('shotCloseBtn').addEventListener('click', () => {
 
 /* ===== メール送信（日付入力済みの物件＋選択中の日付の収集物件） =====
    日付入力済みの物件は、送信済み・未送信の選択画面で選んで送る。
-   送信済みの記録は端末に残し、日付が変わった物件は新しい未送信として扱う。 */
+   送信済みの記録は端末に残し、日付が変わった物件は新しい未送信として扱う。
+   最終・開始を付け直すと前の指定は消える。最終のセルを空白にすると最終日が消え、
+   開始も同様。両方を消した物件は「未設定」の項目として選択画面に出す（送信済みの記録がある物件のみ）。 */
 const MAIL_SENT_KEY = 'newyear2_mail_sent_v1';
 function loadMailSent() { try { return JSON.parse(localStorage.getItem(MAIL_SENT_KEY) || '{}') || {}; } catch (e) { return {}; } }
 function storeMailSent(map) { try { localStorage.setItem(MAIL_SENT_KEY, JSON.stringify(map)); } catch (e) {} }
@@ -1971,6 +1983,14 @@ document.getElementById('mailBtn').addEventListener('click', () => {
     key: mailItemKey(e),
     text: `${e.district} ${e.property} 最終日:${e.last ? fmtDate(e.last) : '未設定'} 開始日:${e.start ? fmtDate(e.start) : '未設定'}`
   }));
+  const sentMapForCleared = loadMailSent();
+  entries.forEach(e => {
+    if (e.last || e.start) return;
+    const pk = propKey(e.district, e.property);
+    if (Object.keys(sentMapForCleared).some(k => k.startsWith(pk + '||'))) {
+      datedItems.push({ key: pk + '||||', text: `${e.district} ${e.property} 最終日:未設定 開始日:未設定` });
+    }
+  });
   const manual = [];
   entries.forEach(e => {
     const pk = propKey(e.district, e.property);
