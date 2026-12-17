@@ -148,7 +148,7 @@
 </head>
 <body>
 <header>
-  <h1>年間収集予定表 <span class="app-ver">v26</span></h1>
+  <h1>年間収集予定表 <span class="app-ver">v27</span></h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
@@ -270,6 +270,7 @@
     <div id="nameDialogText"></div>
     <div id="nameDialogDistrict"></div>
     <div class="picker-row">
+      <button type="button" id="nameDialogUndo">変更を元に戻す</button>
       <button type="button" id="nameDialogClose">閉じる</button>
     </div>
   </div>
@@ -1540,11 +1541,26 @@ document.getElementById('cellEdReset').addEventListener('click', () => setCellOv
 document.getElementById('cellEdClose').addEventListener('click', () => { cellEditorEl.hidden = true; });
 cellEditorEl.addEventListener('click', ev => { if (ev.target === cellEditorEl) cellEditorEl.hidden = true; });
 
+let nameDialogTarget = null;
 function openNameDialog(e) {
+  nameDialogTarget = e;
   document.getElementById('nameDialogText').textContent = e.property;
   document.getElementById('nameDialogDistrict').textContent = e.district ? `地区：${e.district}` : '';
   nameDialogEl.hidden = false;
 }
+document.getElementById('nameDialogUndo').addEventListener('click', () => {
+  if (!nameDialogTarget) return;
+  const e = nameDialogTarget;
+  const pk = propKey(e.district, e.property) + '||';
+  const keys = Object.keys(nyCellOverrides).filter(k => k.startsWith(pk));
+  if (!keys.length) { toast('この物件に、年間で変更した内容はありません'); return; }
+  if (!confirm(`${e.property} の変更（最終・開始・手動入力 ${keys.length}件）を全て元に戻しますか？`)) return;
+  keys.forEach(k => delete nyCellOverrides[k]);
+  saveCellOverrides();
+  nameDialogEl.hidden = true;
+  render();
+  toast('変更を元に戻しました');
+});
 document.getElementById('nameDialogClose').addEventListener('click', () => { nameDialogEl.hidden = true; });
 nameDialogEl.addEventListener('click', e => { if (e.target === nameDialogEl) nameDialogEl.hidden = true; });
 
