@@ -1218,7 +1218,8 @@ function updateSearchCandidates() {
     searchCandidates.appendChild(more);
   }
   const rect = searchInput.getBoundingClientRect();
-  searchCandidates.style.left = Math.max(4, rect.left) + 'px';
+  /* 候補パネルは画面の左端に固定する（検索窓が右端にあると右側が見切れるため） */
+  searchCandidates.style.left = '8px';
   searchCandidates.style.top = (rect.bottom + 4) + 'px';
   searchCandidates.style.width = Math.min(Math.max(rect.width, 280), window.innerWidth - 16) + 'px';
   searchCandidates.hidden = false;
