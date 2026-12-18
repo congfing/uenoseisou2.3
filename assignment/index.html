@@ -115,6 +115,12 @@
   <div style="margin-top:8px;">
     <button type="button" id="calendarClearBtn">読み込んだカレンダーを取り消す</button>
   </div>
+  <p style="margin-top:14px;">内蔵カレンダーの年度を切り替えます。来年度のデータ（courses-data-next.js）がある場合だけ、来年度へ切り替えできます。</p>
+  <div style="margin-top:8px;">
+    <button type="button" id="yearCurrentBtn">今年度</button>
+    <button type="button" id="yearNextBtn">来年度</button>
+  </div>
+  <div id="yearStatus" style="font-size:13px;margin-top:6px;"></div>
 </div>
 
 <main id="weekView"></main>
@@ -122,6 +128,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="courses-data.js"></script>
+<script src="courses-data-next.js"></script>
 <script>
 (function () {
   'use strict';
@@ -214,9 +221,17 @@
     });
     return html;
   }
+  function yearData() {
+    var cur = (typeof COURSE_DATA !== 'undefined') ? COURSE_DATA : {};
+    var nxt = (typeof COURSE_DATA_NEXT !== 'undefined') ? COURSE_DATA_NEXT : null;
+    if (store.courseYear === 'next' && nxt) return { main: nxt, sub: cur };
+    return { main: cur, sub: nxt };
+  }
   function courseInfo(iso) {
     if (store.calendar && store.calendar.data && store.calendar.data[iso]) return store.calendar.data[iso];
-    if (typeof COURSE_DATA !== 'undefined' && COURSE_DATA[iso]) return COURSE_DATA[iso];
+    var yd = yearData();
+    if (yd.main && yd.main[iso]) return yd.main[iso];
+    if (yd.sub && yd.sub[iso]) return yd.sub[iso];
     return { courses: [], holiday: null };
   }
   // 赤文字にする日: 祝日、または第1・第3・第5土曜日（休日。休日出勤あり）
@@ -553,10 +568,13 @@
     if (!el) return;
     if (store.calendar) {
       el.textContent = '使用中: ' + store.calendar.name + '（' + Object.keys(store.calendar.data).length + '日分）';
+    } else if (store.courseYear === 'next' && typeof COURSE_DATA_NEXT !== 'undefined') {
+      el.textContent = '使用中: 内蔵カレンダー（来年度）';
     } else {
-      el.textContent = '使用中: 内蔵カレンダー（令和8年度）';
+      el.textContent = '使用中: 内蔵カレンダー（今年度）';
     }
     document.getElementById('calendarClearBtn').style.display = store.calendar ? '' : 'none';
+    updateYearUI();
   }
   function parseCalendarSheet(rows) {
     function cellStr(v) { return v == null ? '' : String(v).replace(/[０-９]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }); }
@@ -654,6 +672,32 @@
     if (!window.confirm('読み込んだカレンダーを取り消して、内蔵カレンダーに戻しますか？')) return;
     delete store.calendar;
     save();
+    updateCalendarStatus();
+    render();
+  });
+
+  // ===== 年度切り替え（内蔵カレンダー） =====
+  function updateYearUI() {
+    var hasNext = (typeof COURSE_DATA_NEXT !== 'undefined');
+    var next = hasNext && store.courseYear === 'next';
+    var bC = document.getElementById('yearCurrentBtn');
+    var bN = document.getElementById('yearNextBtn');
+    var st = document.getElementById('yearStatus');
+    if (bC) bC.style.fontWeight = next ? '' : '700';
+    if (bN) {
+      bN.style.fontWeight = next ? '700' : '';
+      bN.disabled = !hasNext;
+    }
+    if (st) st.textContent = hasNext ? ('来年度データ: ' + Object.keys(COURSE_DATA_NEXT).length + '日分あります') : '来年度データ: ありません';
+  }
+  document.getElementById('yearCurrentBtn').addEventListener('click', function () {
+    if (store.courseYear !== 'current') { store.courseYear = 'current'; save(); }
+    updateCalendarStatus();
+    render();
+  });
+  document.getElementById('yearNextBtn').addEventListener('click', function () {
+    if (typeof COURSE_DATA_NEXT === 'undefined') return;
+    if (store.courseYear !== 'next') { store.courseYear = 'next'; save(); }
     updateCalendarStatus();
     render();
   });
