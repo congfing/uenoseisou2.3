@@ -713,7 +713,7 @@
       if (date.getDay() !== 6) {
       html += '<tr><td class="p-permit-label">許可</td><td class="p-staff">' + escapeHtml(permitNames[0] || '') + '</td>'
         + '<td class="p-staff">' + escapeHtml(permitNames[1] || '') + '</td>'
-        + '<td class="p-staff" colspan="2" style="text-align:left;">' + escapeHtml(permitNames[2] || '') + '</td>'
+        + '<td class="p-staff">' + escapeHtml(permitNames[2] || '') + '</td><td></td>'
         + '<td class="p-memo">' + escapeHtml(day.permitMemo || '') + '</td></tr>';
       }
       html += '</table></div>';
@@ -850,7 +850,7 @@
       drawCellText(ctx, '許可', colX[0], py, colX[1] - colX[0], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, permitNames[0] || '', colX[1], py, colX[2] - colX[1], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, permitNames[1] || '', colX[2], py, colX[3] - colX[2], rowH, { size: 28, align: 'center' });
-      drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[5] - colX[3], rowH, { size: 28 });
+      drawCellText(ctx, permitNames[2] || '', colX[3], py, colX[4] - colX[3], rowH, { size: 28, align: 'center' });
       drawCellText(ctx, d.day.permitMemo || '', colX[5], py, colX[6] - colX[5], rowH, { size: 22 });
       }
       y += d.blockH + dayGap;
