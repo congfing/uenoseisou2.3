@@ -1,0 +1,3147 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="生定数カレンダー">
+<meta name="format-detection" content="telephone=no">
+<title>生定数・火曜土曜運勢カレンダー</title>
+<style>
+  :root {
+    --bg: #F3F5F9;
+    --surface: #FFFFFF;
+    --surface-sub: #F8FAFC;
+    --primary: #2F5084;
+    --primary-dark: #1E3A63;
+    --primary-soft: #EBF1FA;
+    --text: #18212F;
+    --text-sub: #5A677A;
+    --text-muted: #8C98A9;
+    --border: #E2E8F0;
+    --tue-bg: #FFE8DC;
+    --tue-text: #B9380B;
+    --tue-border: #FBC7AC;
+    --sat-bg: #DCEBFF;
+    --sat-text: #1649A8;
+    --sat-border: #B3D1FF;
+    --yak-bg: #FEF2F2;
+    --yak-text: #B91C1C;
+    --yak-border: #FECACA;
+    --ok-bg: #ECFDF5;
+    --ok-text: #047857;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.08);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --tab-h: 64px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  /* Header */
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: #fff;
+    padding: calc(var(--safe-top) + 12px) 16px 12px;
+    box-shadow: 0 2px 12px rgba(20, 40, 80, 0.18);
+  }
+  .header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+  .header-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .header-sub {
+    font-size: 11px;
+    opacity: 0.82;
+    margin-top: 2px;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn-add-top {
+    border: none;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-add-top.lock-btn {
+    background: rgba(15, 23, 42, 0.24);
+    border-color: rgba(255, 255, 255, 0.25);
+  }
+  .btn-add-top:active {
+    background: rgba(255, 255, 255, 0.3);
+    transform: scale(0.97);
+  }
+
+  /* Main Container */
+  .main-wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px 12px calc(var(--tab-h) + var(--safe-bottom) + 22px);
+  }
+
+  .tab-panel {
+    display: none;
+  }
+  .tab-panel.active {
+    display: block;
+    animation: fadeIn 0.18s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Controls & Inputs */
+  .control-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .search-box {
+    flex: 1 1 180px;
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    height: 44px;
+    padding: 0 36px 0 36px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    font-size: 16px;
+    color: var(--text);
+    outline: none;
+    box-shadow: var(--shadow-sm);
+  }
+  .search-box input:focus {
+    border-color: var(--primary);
+  }
+  .search-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 15px;
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: #E2E8F0;
+    color: #475569;
+    font-size: 14px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-clear.show { display: flex; }
+
+  .select-pill {
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+    outline: none;
+  }
+
+  .seg-control {
+    display: flex;
+    background: #E5EAF2;
+    border-radius: 12px;
+    padding: 3px;
+    gap: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    min-height: 38px;
+    transition: all 0.15s;
+  }
+  .seg-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+  }
+
+  /* Summary Stats */
+  .stats-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    padding: 0 2px;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  /* Person Card */
+  .person-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  @media (min-width: 720px) {
+    .person-list {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  .person-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 0.15s;
+  }
+  .person-card.is-yak {
+    border-color: #FCA5A5;
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .person-name {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .person-bday {
+    font-size: 13px;
+    color: var(--text-sub);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .yak-alert-pill {
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--yak-bg);
+    color: var(--yak-text);
+    border: 1px solid var(--yak-border);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+
+  .num-badges {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .num-box {
+    min-width: 50px;
+    padding: 5px 7px;
+    border-radius: 10px;
+    text-align: center;
+    background: var(--primary-soft);
+    border: 1px solid #D3E0F4;
+  }
+  .num-box.nenun {
+    background: #F3EEFF;
+    border-color: #DDD0FE;
+  }
+  .num-box .lbl {
+    display: block;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-sub);
+    line-height: 1.1;
+  }
+  .num-box .val {
+    display: block;
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--primary);
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .num-box.nenun .val {
+    color: #5B21B6;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--surface-sub);
+    border: 1px solid #EDF2F7;
+    border-radius: 10px;
+    padding: 8px 6px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .meta-item .k {
+    display: block;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .meta-item .v {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  /* Date Pills */
+  .dates-section {
+    margin-bottom: 8px;
+  }
+  .dates-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pill-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .date-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .date-pill.tue {
+    background: var(--tue-bg);
+    color: var(--tue-text);
+    border: 1px solid var(--tue-border);
+  }
+  .date-pill.sat {
+    background: var(--sat-bg);
+    color: var(--sat-text);
+    border: 1px solid var(--sat-border);
+  }
+  .date-pill.none {
+    background: #F1F5F9;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .date-pill.birth {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FDE68A;
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #EDF2F7;
+  }
+  .btn-card {
+    flex: 1;
+    min-height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .btn-card.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .btn-card.icon-only {
+    flex: 0 0 38px;
+    padding: 0;
+  }
+  .btn-card:active {
+    transform: scale(0.97);
+  }
+
+  .card-expand {
+    display: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+  }
+  .card-expand.open {
+    display: block;
+  }
+  .yak-years-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 5px;
+  }
+  .yak-yr {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: #F1F5F9;
+    color: var(--text-sub);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+  .yak-yr.now {
+    background: var(--yak-text);
+    color: #fff;
+    font-weight: 700;
+  }
+  .yak-yr.birth {
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+  }
+  .yak-yr.near {
+    background: var(--yak-bg);
+    color: var(--yak-text);
+    border: 1px solid var(--yak-border);
+    font-weight: 700;
+  }
+
+  /* Compact Table Mode for Tab 1 */
+  .table-scroll {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+  }
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .data-table th {
+    background: var(--primary);
+    color: #fff;
+    padding: 9px 8px;
+    text-align: center;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .data-table td {
+    padding: 8px 8px;
+    border-bottom: 1px solid #EDF2F7;
+    text-align: center;
+  }
+  .data-table th.sticky-col,
+  .data-table td.sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    text-align: left;
+    box-shadow: 2px 0 4px rgba(0,0,0,0.04);
+  }
+  .data-table th.sticky-col {
+    z-index: 4;
+    background: var(--primary-dark);
+  }
+  .data-table td.sticky-col {
+    background: var(--surface);
+    font-weight: 700;
+  }
+  .data-table tr:nth-child(even) td { background: #FAFBFD; }
+  .data-table tr:nth-child(even) td.sticky-col { background: #FAFBFD; }
+
+  /* Person Selector Strip (Tab 2) */
+  .person-chips-wrap {
+    display: flex;
+    gap: 7px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 2px 10px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .person-chips-wrap::-webkit-scrollbar { display: none; }
+  .p-chip {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    min-height: 38px;
+    box-shadow: var(--shadow-sm);
+    transition: all 0.15s;
+  }
+  .p-chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  /* Selected Person Hero Banner */
+  .hero-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hero-name {
+    font-size: 19px;
+    font-weight: 800;
+  }
+  .hero-sub {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 2px;
+  }
+  .next-fortune-box {
+    background: linear-gradient(135deg, #F8FAFC, #EFF6FF);
+    border: 1px solid #DBEAFE;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .next-fortune-box.tue {
+    background: linear-gradient(135deg, #FFF7F2, #FFE8DC);
+    border-color: var(--tue-border);
+  }
+  .next-fortune-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+  .next-fortune-date {
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .next-fortune-days {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--primary);
+    white-space: nowrap;
+  }
+
+  /* Year Selector Chips */
+  .year-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 2px 8px;
+    margin-bottom: 8px;
+    scrollbar-width: none;
+  }
+  .year-chips::-webkit-scrollbar { display: none; }
+  .yr-chip {
+    flex: 0 0 auto;
+    min-width: 74px;
+    padding: 7px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+  }
+  .yr-chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .yr-chip.yak-year {
+    border-color: #F87171;
+  }
+  .yr-chip .y-num {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+  }
+  .yr-chip .y-cnt {
+    display: block;
+    font-size: 10px;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+
+  /* 12-Month Grid for Selected Year */
+  .months-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (min-width: 600px) {
+    .months-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 840px) {
+    .months-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  .month-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 11px;
+    box-shadow: var(--shadow-sm);
+  }
+  .month-card.tue {
+    background: var(--tue-bg);
+    border-color: var(--tue-border);
+  }
+  .month-card.sat {
+    background: var(--sat-bg);
+    border-color: var(--sat-border);
+  }
+  .month-card .m-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-sub);
+    margin-bottom: 4px;
+  }
+  .month-card.tue .m-head { color: var(--tue-text); }
+  .month-card.sat .m-head { color: var(--sat-text); }
+  .month-card .m-val {
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .month-card .m-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .m-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.7);
+    font-weight: 800;
+  }
+
+  /* 11-Year Matrix Table (Exact Sheet Reproduction) */
+  .matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .matrix-table th, .matrix-table td {
+    padding: 8px 7px;
+    border: 1px solid #E2E8F0;
+    text-align: center;
+  }
+  .matrix-table thead th {
+    background: #3C5F90;
+    color: #fff;
+    font-weight: 700;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .matrix-table thead th.yak-col {
+    background: #991B1B;
+  }
+  .matrix-table th.col-month,
+  .matrix-table td.col-month {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    min-width: 48px;
+    font-weight: 800;
+  }
+  .matrix-table thead th.col-month {
+    z-index: 4;
+    background: #274269;
+  }
+  .matrix-table tbody td.col-month {
+    background: #F8FAFC;
+    color: var(--primary-dark);
+  }
+  .matrix-table td.cell-tue {
+    background: #FFE2D4;
+    color: #B9380B;
+    font-weight: 700;
+  }
+  .matrix-table td.cell-sat {
+    background: #D0E2FF;
+    color: #1649A8;
+    font-weight: 700;
+  }
+  .matrix-table td.cell-birth {
+    background: #FEF9C3;
+    color: #854D0E;
+    font-weight: 700;
+  }
+  .matrix-table tr.sum-row td {
+    font-weight: 800;
+    background: #F8FAFC;
+  }
+  .matrix-table tr.sum-row.tue-sum td {
+    color: var(--tue-text);
+  }
+  .matrix-table tr.sum-row.sat-sum td {
+    color: var(--sat-text);
+  }
+  .matrix-table tr.sum-row.total-sum td {
+    background: #ECECF4;
+    color: var(--text);
+  }
+
+  /* All-People Visual Monthly Calendar */
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .cal-nav-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-sub);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--primary);
+    cursor: pointer;
+  }
+  .cal-nav-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 12px;
+  }
+  .cal-dow {
+    text-align: center;
+    padding: 8px 2px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #F1F5F9;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-sub);
+  }
+  .cal-dow.sun { color: #DC2626; }
+  .cal-dow.tue { color: var(--tue-text); background: #FFF2EC; }
+  .cal-dow.sat { color: var(--sat-text); background: #EDF5FF; }
+  .cal-cell {
+    min-height: 60px;
+    padding: 4px 3px;
+    border-right: 1px solid #F1F5F9;
+    border-bottom: 1px solid #F1F5F9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    position: relative;
+  }
+  .cal-cell:nth-child(7n) { border-right: none; }
+  .cal-cell.empty { background: #FAFBFD; cursor: default; }
+  .cal-cell.tue-hit { background: #FFF4EE; }
+  .cal-cell.sat-hit { background: #EEF5FF; }
+  .cal-cell.selected { outline: 2px solid var(--primary); outline-offset: -2px; z-index: 1; }
+  .cal-day-num {
+    font-size: 12px;
+    font-weight: 700;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  .cal-cell.today .cal-day-num {
+    background: var(--primary);
+    color: #fff;
+  }
+  .cal-hit-badge {
+    margin-top: 3px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 999px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cal-hit-badge.tue { background: var(--tue-bg); color: var(--tue-text); }
+  .cal-hit-badge.sat { background: var(--sat-bg); color: var(--sat-text); }
+
+  .day-detail-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px;
+    box-shadow: var(--shadow-sm);
+  }
+  .day-detail-title {
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .day-person-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--surface-sub);
+    border: 1px solid #EDF2F7;
+    margin-bottom: 6px;
+    cursor: pointer;
+  }
+  .day-person-item:last-child { margin-bottom: 0; }
+
+  /* Form / Tab 3 */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow-sm);
+  }
+  .form-card h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-sub);
+    margin-bottom: 5px;
+  }
+  .field input {
+    width: 100%;
+    height: 46px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+  }
+  .field input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(47, 80, 132, 0.12);
+  }
+  .bday-dual {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field-hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .preview-box {
+    background: #F8FAFC;
+    border: 1px solid #DBEAFE;
+    border-radius: 12px;
+    padding: 12px;
+    margin: 12px 0;
+  }
+  .preview-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .btn-submit {
+    width: 100%;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+    color: #fff;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(47, 80, 132, 0.28);
+  }
+  .btn-submit:active { transform: scale(0.98); }
+
+  .btn-secondary-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .btn-outline {
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: var(--surface-sub);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .btn-outline.danger {
+    color: #B91C1C;
+    border-color: #FECACA;
+    background: #FEF2F2;
+  }
+
+  /* Bottom Tab Bar (iPhone Native Style) */
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border);
+    padding: 6px 8px calc(var(--safe-bottom) + 6px);
+    display: flex;
+    justify-content: space-around;
+  }
+  .nav-btn {
+    flex: 1;
+    max-width: 160px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .nav-btn .ico {
+    font-size: 21px;
+    line-height: 1.1;
+  }
+  .nav-btn.active {
+    color: var(--primary);
+  }
+
+  /* Modal (Edit Person) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 100;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  @media (min-width: 640px) {
+    .modal-backdrop { align-items: center; }
+  }
+  .modal-sheet {
+    width: 100%;
+    max-width: 480px;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 18px 16px calc(var(--safe-bottom) + 18px);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.18);
+  }
+  @media (min-width: 640px) {
+    .modal-sheet { border-radius: 20px; padding: 20px; }
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .modal-head h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .modal-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: #F1F5F9;
+    font-size: 18px;
+    cursor: pointer;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--tab-h) + var(--safe-bottom) + 16px);
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(24, 33, 47, 0.94);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .notice-banner {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+    border-radius: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    margin-bottom: 12px;
+    display: none;
+  }
+  .notice-banner.show { display: block; }
+
+  /* Password & Visibility Manager Styles */
+  .modal-sheet.tall {
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .modal-scroll-body {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex: 1 1 auto;
+    padding-right: 2px;
+  }
+  .modal-desc {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.5;
+  }
+  .form-error {
+    color: #DC2626;
+    background: #FEF2F2;
+    border: 1px solid #FECACA;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    display: none;
+  }
+  .form-error.show { display: block; }
+  .pw-input-wrap {
+    position: relative;
+  }
+  .pw-input-wrap input {
+    padding-right: 44px;
+  }
+  .pw-toggle {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    cursor: pointer;
+    color: var(--text-sub);
+  }
+  .vis-summary {
+    background: var(--primary-soft);
+    border: 1px solid #D3E0F4;
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-dark);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .vis-bulk-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .vis-list {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .vis-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #EDF2F7;
+  }
+  .vis-row:last-child { border-bottom: none; }
+  .vis-row.is-hidden { background: #F8FAFC; }
+  .vis-row.is-hidden .vis-name { color: var(--text-muted); text-decoration: line-through; }
+  .vis-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .vis-bday {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  /* iOS Switch */
+  .ios-switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .ios-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .ios-slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background: #CBD5E1;
+    border-radius: 999px;
+    transition: background 0.2s;
+  }
+  .ios-slider::before {
+    content: "";
+    position: absolute;
+    height: 22px;
+    width: 22px;
+    left: 3px;
+    bottom: 3px;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.22);
+    transition: transform 0.2s;
+  }
+  .ios-switch input:checked + .ios-slider {
+    background: var(--primary);
+  }
+  .ios-switch input:checked + .ios-slider::before {
+    transform: translateX(20px);
+  }
+  .local-pill {
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--ok-bg);
+    color: var(--ok-text);
+    border: 1px solid #A7F3D0;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .empty-state {
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-lg);
+    text-align: center;
+    padding: 28px 16px;
+    color: var(--text-sub);
+  }
+  .empty-state p {
+    margin: 0 0 12px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-row">
+    <div>
+      <h1 class="header-title"><span>🔮</span>生定数・火曜土曜運勢</h1>
+      <div class="header-sub" id="headerSub">登録人数 17名 ・ 対象年 2026年</div>
+    </div>
+    <div class="header-actions">
+      <button class="btn-add-top lock-btn" id="btnManageVisibility" type="button">🔒 表示管理</button>
+      <button class="btn-add-top" id="btnQuickAdd" type="button">＋ 新規登録</button>
+    </div>
+  </div>
+</header>
+
+<main class="main-wrap">
+  <div class="notice-banner" id="storageNotice">
+    ※ プレビュー環境のため保存機能（localStorage）が制限されています。iPhoneの「Safariで開く」または「ホーム画面に追加」で開くと新規登録データが自動保存されます。
+  </div>
+
+  <!-- TAB 1: 生定数一覧 -->
+  <section class="tab-panel active" id="tab-list">
+    <div class="control-bar">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="名前・誕生日で検索..." autocomplete="off">
+        <button class="search-clear" id="searchClear" type="button">×</button>
+      </div>
+      <select class="select-pill" id="baseYearSelect" aria-label="対象年"></select>
+    </div>
+
+    <div class="seg-control">
+      <button class="seg-btn active" data-list-mode="card" type="button">カード表示</button>
+      <button class="seg-btn" data-list-mode="table" type="button">一覧表表示</button>
+    </div>
+
+    <div class="stats-row">
+      <span id="listCountLabel">17名を表示中</span>
+      <span><span style="color:var(--tue-text);font-weight:700;">■ 火曜</span> / <span style="color:var(--sat-text);font-weight:700;">■ 土曜</span></span>
+    </div>
+
+    <div id="personCardContainer" class="person-list"></div>
+    <div id="personTableContainer" class="table-scroll" style="display:none;"></div>
+  </section>
+
+  <!-- TAB 2: 火曜・土曜運勢カレンダー -->
+  <section class="tab-panel" id="tab-calendar">
+    <div class="seg-control">
+      <button class="seg-btn active" data-cal-mode="year" type="button">年別(月ごと)</button>
+      <button class="seg-btn" data-cal-mode="matrix" type="button">11年判定表</button>
+      <button class="seg-btn" data-cal-mode="allcal" type="button">全員カレンダー</button>
+    </div>
+
+    <!-- Single-person selector (shown in year & matrix modes) -->
+    <div id="singlePersonArea">
+      <div class="person-chips-wrap" id="personChips"></div>
+      <div class="hero-banner" id="selectedHero"></div>
+    </div>
+
+    <!-- Subview A: Year-by-month cards -->
+    <div id="calViewYear">
+      <div class="year-chips" id="yearChips"></div>
+      <div id="yearSummaryBar" class="stats-row"></div>
+      <div class="months-grid" id="monthsGrid"></div>
+    </div>
+
+    <!-- Subview B: Exact 11-year Matrix -->
+    <div id="calViewMatrix" style="display:none;">
+      <div class="stats-row">
+        <span>← 横スクロールで2026〜2036年を確認</span>
+        <span style="color:#991B1B;font-weight:700;">赤見出し＝厄年</span>
+      </div>
+      <div class="table-scroll" id="matrixTableWrap"></div>
+    </div>
+
+    <!-- Subview C: All People Monthly Calendar -->
+    <div id="calViewAll" style="display:none;">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" id="calPrevMonth" type="button">◀</button>
+        <div class="cal-nav-title" id="calMonthTitle">2026年 12月</div>
+        <button class="cal-nav-btn" id="calNextMonth" type="button">▶</button>
+      </div>
+      <div class="cal-grid" id="allCalGrid"></div>
+      <div class="day-detail-card" id="allCalDetail"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 新規登録 & データ管理 -->
+  <section class="tab-panel" id="tab-register">
+    <div class="form-card">
+      <h2>✨ 新規登録</h2>
+      <form id="registerForm" novalidate>
+        <div class="field">
+          <label for="regName">名前</label>
+          <input type="text" id="regName" placeholder="例：山田 太郎" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label>誕生日（カレンダー選択 または 8桁入力）</label>
+          <div class="bday-dual">
+            <input type="date" id="regDatePicker" aria-label="誕生日カレンダー">
+            <input type="text" id="regDateDigits" inputmode="numeric" maxlength="8" placeholder="19890423" aria-label="誕生日8桁">
+          </div>
+          <div class="field-hint">どちらに入力しても自動連動します（例：19890423 → 1989/04/23）</div>
+        </div>
+
+        <div class="preview-box" id="regPreview" style="display:none;">
+          <div class="preview-title">自動計算プレビュー</div>
+          <div id="regPreviewBody"></div>
+        </div>
+
+        <button class="btn-submit" type="submit">この内容で登録する</button>
+      </form>
+    </div>
+
+    <div class="form-card">
+      <h2>🔒 既存登録者の表示・非表示管理</h2>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--text-sub);">
+        既存登録者（初期17名）のリストからの非表示・再表示はパスワードで管理されます。この端末で新規登録した人はパスワードなしでいつでも追加・編集・削除できます。
+      </p>
+      <div class="btn-secondary-row" style="margin-top:0;">
+        <button class="btn-outline" id="btnOpenVisFromTab3" type="button">🔒 表示・非表示を管理</button>
+        <button class="btn-outline" id="btnOpenChangePw" type="button">🔑 パスワード変更</button>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h2>💾 データ管理・バックアップ</h2>
+      <p style="margin:0 0 10px;font-size:12px;color:var(--text-sub);">
+        新規登録データはこの端末（ブラウザ）に自動保存されます。機種変更やGoogleスプレッドシートへの転記には下の出力機能をご利用ください。
+      </p>
+      <div class="btn-secondary-row">
+        <button class="btn-outline" id="btnExportCsv" type="button">📊 CSV出力</button>
+        <button class="btn-outline" id="btnExportJson" type="button">📥 バックアップ保存</button>
+      </div>
+      <div class="btn-secondary-row">
+        <button class="btn-outline" id="btnImportJson" type="button">📤 バックアップ復元</button>
+        <button class="btn-outline danger" id="btnResetDefault" type="button">↺ 初期17名を復元</button>
+      </div>
+      <input type="file" id="importFileInput" accept=".json" style="display:none;">
+    </div>
+  </section>
+</main>
+
+<!-- Bottom Navigation -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="list" type="button">
+    <span class="ico">📋</span>
+    <span>生定数一覧</span>
+  </button>
+  <button class="nav-btn" data-tab="calendar" type="button">
+    <span class="ico">📅</span>
+    <span>火土カレンダー</span>
+  </button>
+  <button class="nav-btn" data-tab="register" type="button">
+    <span class="ico">➕</span>
+    <span>新規登録</span>
+  </button>
+</nav>
+
+<!-- Edit Modal -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>登録内容の編集</h3>
+      <button class="modal-close" id="editModalClose" type="button">×</button>
+    </div>
+    <form id="editForm" novalidate>
+      <input type="hidden" id="editId">
+      <div class="field">
+        <label for="editName">名前</label>
+        <input type="text" id="editName" required>
+      </div>
+      <div class="field">
+        <label>誕生日（カレンダー選択 または 8桁入力）</label>
+        <div class="bday-dual">
+          <input type="date" id="editDatePicker">
+          <input type="text" id="editDateDigits" inputmode="numeric" maxlength="8" placeholder="YYYYMMDD">
+        </div>
+      </div>
+      <button class="btn-submit" type="submit">変更を保存する</button>
+      <div style="margin-top:8px;" id="editHideWrap" hidden>
+        <button class="btn-outline" id="btnHideInModal" type="button" style="width:100%;">🙈 リストから非表示にする（要パスワード）</button>
+      </div>
+      <div style="margin-top:8px;" id="editDeleteWrap">
+        <button class="btn-outline danger" id="btnDeleteInModal" type="button" style="width:100%;">この人を削除する</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- First-Launch Password Setup Modal -->
+<div class="modal-backdrop" id="setupPwModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>🔐 初回パスワード設定</h3>
+    </div>
+    <p class="modal-desc">
+      現在登録されている17名（既存登録者）の<strong>非表示・再表示</strong>を管理するパスワードを設定してください。<br>
+      <span style="font-size:12px;color:var(--text-muted);">※ ご自身で新規登録するデータはパスワード不要でそのまま使えます。</span>
+    </p>
+    <div class="form-error" id="setupPwError"></div>
+    <form id="setupPwForm" novalidate>
+      <div class="field">
+        <label for="setupPw1">パスワード（4文字以上）</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="setupPw1" placeholder="例：1234" autocomplete="new-password" required>
+          <button class="pw-toggle" type="button" data-toggle-pw="setupPw1" aria-label="表示切替">👁</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="setupPw2">パスワード（確認用）</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="setupPw2" placeholder="もう一度入力" autocomplete="new-password" required>
+          <button class="pw-toggle" type="button" data-toggle-pw="setupPw2" aria-label="表示切替">👁</button>
+        </div>
+      </div>
+      <button class="btn-submit" type="submit">パスワードを設定して開始</button>
+    </form>
+  </div>
+</div>
+
+<!-- Password Verification Prompt Modal -->
+<div class="modal-backdrop" id="pwPromptModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="pwPromptTitle">🔒 パスワードを入力</h3>
+      <button class="modal-close" id="pwPromptClose" type="button">×</button>
+    </div>
+    <p class="modal-desc" id="pwPromptDesc">既存登録者の表示・非表示を変更するにはパスワードが必要です。</p>
+    <div class="form-error" id="pwPromptError"></div>
+    <form id="pwPromptForm" novalidate>
+      <div class="field">
+        <label for="pwPromptInput">パスワード</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="pwPromptInput" placeholder="パスワードを入力" autocomplete="current-password" required>
+          <button class="pw-toggle" type="button" data-toggle-pw="pwPromptInput" aria-label="表示切替">👁</button>
+        </div>
+      </div>
+      <button class="btn-submit" type="submit">ロックを解除</button>
+    </form>
+  </div>
+</div>
+
+<!-- Visibility Management Modal (Unlocked via Password) -->
+<div class="modal-backdrop" id="visibilityModal">
+  <div class="modal-sheet tall">
+    <div class="modal-head">
+      <h3>👁 既存登録者の表示・非表示</h3>
+      <button class="modal-close" id="visModalClose" type="button">×</button>
+    </div>
+    <div class="vis-summary" id="visSummary"></div>
+    <div class="vis-bulk-row">
+      <button class="btn-outline" id="btnHideAllDefault" type="button">🙈 全員を非表示</button>
+      <button class="btn-outline" id="btnShowAllDefault" type="button">👁 全員を再表示</button>
+    </div>
+    <div class="modal-scroll-body">
+      <div class="vis-list" id="visList"></div>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn-submit" id="btnVisDone" type="button">完了してロック</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Password Modal -->
+<div class="modal-backdrop" id="changePwModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>🔑 パスワードの変更</h3>
+      <button class="modal-close" id="changePwClose" type="button">×</button>
+    </div>
+    <div class="form-error" id="changePwError"></div>
+    <form id="changePwForm" novalidate>
+      <div class="field">
+        <label for="chgPwCurrent">現在のパスワード</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="chgPwCurrent" autocomplete="current-password" required>
+          <button class="pw-toggle" type="button" data-toggle-pw="chgPwCurrent" aria-label="表示切替">👁</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="chgPwNew1">新しいパスワード（4文字以上）</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="chgPwNew1" autocomplete="new-password" required>
+          <button class="pw-toggle" type="button" data-toggle-pw="chgPwNew1" aria-label="表示切替">👁</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="chgPwNew2">新しいパスワード（確認用）</label>
+        <div class="pw-input-wrap">
+          <input type="password" id="chgPwNew2" autocomplete="new-password" required>
+          <button class="pw-toggle" type="button" data-toggle-pw="chgPwNew2" aria-label="表示切替">👁</button>
+        </div>
+      </div>
+      <button class="btn-submit" type="submit">パスワードを変更する</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. 初期データ（生定数計算表.xlsx 2026/12/22版 全17名）
+  // =========================================================================
+  const DEFAULT_PEOPLE = [
+    { id: 'p01', name: '田中慎二', birthday: '19560305', isDefault: true },
+    { id: 'p02', name: '伸一', birthday: '19551101', isDefault: true },
+    { id: 'p03', name: 'Saki', birthday: '20020331', isDefault: true },
+    { id: 'p04', name: 'K kun', birthday: '19871217', isDefault: true },
+    { id: 'p05', name: '藤井聡', birthday: '19681015', isDefault: true },
+    { id: 'p06', name: '美代子', birthday: '19350128', isDefault: true },
+    { id: 'p07', name: '渋野日向子', birthday: '19981115', isDefault: true },
+    { id: 'p08', name: '高市早苗', birthday: '19610307', isDefault: true },
+    { id: 'p09', name: '谷本', birthday: '19871224', isDefault: true },
+    { id: 'p10', name: '千歳　奥さん', birthday: '19890423', isDefault: true },
+    { id: 'p11', name: '池口　隼', birthday: '19870313', isDefault: true },
+    { id: 'p12', name: '田中　勲', birthday: '19580530', isDefault: true },
+    { id: 'p13', name: 'Jiima', birthday: '19900708', isDefault: true },
+    { id: 'p14', name: '高橋洋一', birthday: '19550912', isDefault: true },
+    { id: 'p15', name: '稲田', birthday: '19551012', isDefault: true },
+    { id: 'p16', name: '後藤仁志', birthday: '19551105', isDefault: true },
+    { id: 'p17', name: '南', birthday: '19880323', isDefault: true }
+  ];
+  const DEFAULT_ID_SET = new Set(DEFAULT_PEOPLE.map(x => x.id));
+
+  const STORAGE_KEY = 'seishisuu_fortune_app_v1';
+  const SECURITY_KEY = 'seishisuu_fortune_security_v1';
+  const WEEKDAYS_FULL = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
+  const WEEKDAYS_SHORT = ['日', '月', '火', '水', '木', '金', '土'];
+
+  const NOW = new Date();
+  const TODAY_YEAR = NOW.getFullYear();
+  const TODAY_MONTH = NOW.getMonth() + 1;
+  const TODAY_DAY = NOW.getDate();
+
+  // State
+  let storageAvailable = true;
+  let people = [];
+  let security = {
+    passwordHash: '',
+    hiddenIds: []
+  };
+  let hiddenIdSet = new Set();
+  let pendingPwCallback = null;
+  let state = {
+    activeTab: 'list',
+    listMode: 'card',       // 'card' | 'table'
+    calMode: 'year',        // 'year' | 'matrix' | 'allcal'
+    baseYear: TODAY_YEAR,   // default current year (e.g., 2026)
+    searchQuery: '',
+    selectedPersonId: 'p10', // Default matches sheet selection (千歳　奥さん) or first visible person
+    selectedCalYear: TODAY_YEAR,
+    allCalYear: TODAY_YEAR,
+    allCalMonth: TODAY_MONTH,
+    allCalSelectedDay: TODAY_DAY,
+    expandedIds: new Set()
+  };
+
+  // =========================================================================
+  // 1.5 パスワードハッシュ（file://環境でも動作する純JS SHA-256）
+  // =========================================================================
+  function sha256Hex(ascii) {
+    const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
+    const maxWord = Math.pow(2, 32);
+    let result = '';
+    const words = [];
+    const utf8 = unescape(encodeURIComponent(ascii));
+    const asciiBitLength = utf8.length * 8;
+    const hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    const k = [
+      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ];
+    let msg = utf8 + '\x80';
+    while ((msg.length % 64) - 56) msg += '\x00';
+    for (let i = 0; i < msg.length; i++) {
+      words[i >> 2] |= msg.charCodeAt(i) << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, j += 16);
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        const w15 = w[i - 15], w2 = w[i - 2];
+        const a = hash[0], e = hash[4];
+        const temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+            w[i - 16]
+            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+            + w[i - 7]
+            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+          ) | 0);
+        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+    }
+    for (let i = 0; i < 8; i++) {
+      for (let j = 3; j + 1; j--) {
+        const b = (hash[i] >> (j * 8)) & 255;
+        result += (b < 16 ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function hashPassword(pw) {
+    return sha256Hex('seishisuu_pw_salt_v1::' + String(pw));
+  }
+
+  function isDefaultPerson(p) {
+    return Boolean(p && (p.isDefault === true || DEFAULT_ID_SET.has(p.id)));
+  }
+
+  function isPersonVisible(p) {
+    return !(isDefaultPerson(p) && hiddenIdSet.has(p.id));
+  }
+
+  function getVisiblePeople() {
+    return people.filter(isPersonVisible);
+  }
+
+  function getDefaultPeopleList() {
+    return people.filter(isDefaultPerson);
+  }
+
+  // =========================================================================
+  // 2. 計算ロジック（生定数計算表の数式と完全一致）
+  // =========================================================================
+  function sumDigits(val) {
+    return String(val).replace(/\D/g, '').split('').reduce((acc, ch) => acc + Number(ch), 0);
+  }
+
+  function parseBirthday(bdayStr) {
+    const clean = String(bdayStr || '').replace(/\D/g, '');
+    if (clean.length !== 8) return null;
+    const y = parseInt(clean.slice(0, 4), 10);
+    const m = parseInt(clean.slice(4, 6), 10);
+    const d = parseInt(clean.slice(6, 8), 10);
+    if (y < 1873 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null;
+    const dt = new Date(y, m - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return null;
+    return { y, m, d, str: clean, date: dt };
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function formatYMD(y, m, d) {
+    return `${y}/${pad2(m)}/${pad2(d)}`;
+  }
+
+  // 生定数: LET(x, sumDigits(B2), y, sumDigits(x), y)
+  function calcSeishisuu(bdayStr) {
+    const x = sumDigits(bdayStr);
+    return sumDigits(x);
+  }
+
+  // 年運数: LET(x, year + VALUE(RIGHT(B2,4)), y, sumDigits(x), IF(y>9, MOD(y-1,9)+1, y))
+  function calcNenunsuu(bdayStr, targetYear) {
+    const mmdd = parseInt(bdayStr.slice(4, 8), 10);
+    const x = targetYear + mmdd;
+    const y = sumDigits(x);
+    return y > 9 ? ((y - 1) % 9) + 1 : y;
+  }
+
+  // 厄年表コード (1..14 = 平年7種 + 閏年7種; 1873〜2072の全200年で一致検証済)
+  function isLeapYear(y) {
+    return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+  }
+
+  function getYakudoshiCode(y) {
+    const jan1Day = new Date(y, 0, 1).getDay(); // 0=日..6=土
+    return isLeapYear(y) ? jan1Day + 8 : jan1Day + 1;
+  }
+
+  function getYakudoshiYears(code, startYear = 1873, endYear = 2072) {
+    const list = [];
+    for (let y = startYear; y <= endYear; y++) {
+      if (getYakudoshiCode(y) === code) list.push(y);
+    }
+    return list;
+  }
+
+  // 指定年の火曜・土曜運勢日を取得（存在しない日: 2/30等 は自動除外）
+  function getTueSatForYear(year, birthDay) {
+    const items = [];
+    for (let m = 1; m <= 12; m++) {
+      const dt = new Date(year, m - 1, birthDay);
+      if (dt.getMonth() !== m - 1 || dt.getDate() !== birthDay) continue;
+      const wd = dt.getDay();
+      if (wd === 2 || wd === 6) {
+        const isTue = wd === 2;
+        items.push({
+          year,
+          month: m,
+          day: birthDay,
+          type: isTue ? 'tue' : 'sat',
+          wdChar: isTue ? '火' : '土',
+          date: dt,
+          label: `${formatYMD(year, m, birthDay)}(${isTue ? '火' : '土'})`
+        });
+      }
+    }
+    return items;
+  }
+
+  // 次の運勢日を探す（今日以降）
+  function getNextFortuneDay(birthDay) {
+    const todayStart = new Date(TODAY_YEAR, TODAY_MONTH - 1, TODAY_DAY);
+    for (let y = TODAY_YEAR; y <= TODAY_YEAR + 2; y++) {
+      const list = getTueSatForYear(y, birthDay);
+      for (const item of list) {
+        if (item.date >= todayStart) {
+          const diffDays = Math.round((item.date - todayStart) / 86400000);
+          return { ...item, diffDays };
+        }
+      }
+    }
+    return null;
+  }
+
+  // 年齢計算
+  function calcAge(parsed) {
+    let age = TODAY_YEAR - parsed.y;
+    if (TODAY_MONTH < parsed.m || (TODAY_MONTH === parsed.m && TODAY_DAY < parsed.d)) {
+      age--;
+    }
+    return age;
+  }
+
+  // 1人分の全算出結果
+  function computeProfile(person, targetYear) {
+    const p = parseBirthday(person.birthday);
+    if (!p) return null;
+    const seishisuu = calcSeishisuu(p.str);
+    const nenunsuu = calcNenunsuu(p.str, targetYear);
+    const birthWdIdx = p.date.getDay();
+    const janWdIdx = new Date(p.y, 0, p.d).getDay();
+    const yakCode = getYakudoshiCode(p.y);
+    const yakYears = getYakudoshiYears(yakCode);
+    const isYakThisYear = yakYears.includes(targetYear);
+    const thisYearAll = getTueSatForYear(targetYear, p.d);
+    const nextYearAll = getTueSatForYear(targetYear + 1, p.d);
+
+    return {
+      ...person,
+      parsed: p,
+      age: calcAge(p),
+      seishisuu,
+      nenunsuu,
+      birthWd: WEEKDAYS_FULL[birthWdIdx],
+      birthWdShort: WEEKDAYS_SHORT[birthWdIdx],
+      janWd: WEEKDAYS_FULL[janWdIdx],
+      janWdShort: WEEKDAYS_SHORT[janWdIdx],
+      yakCode,
+      yakYears,
+      isYakThisYear,
+      thisYearTue: thisYearAll.filter(x => x.type === 'tue'),
+      thisYearSat: thisYearAll.filter(x => x.type === 'sat'),
+      nextYearTue: nextYearAll.filter(x => x.type === 'tue'),
+      nextYearSat: nextYearAll.filter(x => x.type === 'sat'),
+      nextFortune: getNextFortuneDay(p.d)
+    };
+  }
+
+  // =========================================================================
+  // 3. 永続化 (localStorage + フォールバック)
+  // =========================================================================
+  function loadPeople() {
+    try {
+      const testKey = '__ls_test__';
+      localStorage.setItem(testKey, '1');
+      localStorage.removeItem(testKey);
+
+      const secRaw = localStorage.getItem(SECURITY_KEY);
+      if (secRaw) {
+        const secParsed = JSON.parse(secRaw);
+        if (secParsed && typeof secParsed === 'object') {
+          security.passwordHash = typeof secParsed.passwordHash === 'string' ? secParsed.passwordHash : '';
+          security.hiddenIds = Array.isArray(secParsed.hiddenIds) ? secParsed.hiddenIds.map(String) : [];
+          hiddenIdSet = new Set(security.hiddenIds);
+        }
+      }
+
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          people = parsed
+            .filter(x => x && x.name && parseBirthday(x.birthday))
+            .map(x => ({
+              ...x,
+              isDefault: x.isDefault === true || DEFAULT_ID_SET.has(x.id)
+            }));
+          if (people.length > 0) return;
+        }
+      }
+    } catch (e) {
+      storageAvailable = false;
+      document.getElementById('storageNotice').classList.add('show');
+    }
+    people = DEFAULT_PEOPLE.map(x => ({ ...x }));
+  }
+
+  function savePeople() {
+    if (!storageAvailable) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+    } catch (e) {
+      storageAvailable = false;
+      document.getElementById('storageNotice').classList.add('show');
+    }
+  }
+
+  function saveSecurity() {
+    security.hiddenIds = Array.from(hiddenIdSet);
+    if (!storageAvailable) return;
+    try {
+      localStorage.setItem(SECURITY_KEY, JSON.stringify(security));
+    } catch (e) {
+      storageAvailable = false;
+      document.getElementById('storageNotice').classList.add('show');
+    }
+  }
+
+  // =========================================================================
+  // 4. UI ヘルパー
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
+
+  function renderPills(items, type) {
+    if (!items || items.length === 0) {
+      return '<span class="date-pill none">該当なし</span>';
+    }
+    return items.map(it => `<span class="date-pill ${type}">${escapeHtml(it.label)}</span>`).join('');
+  }
+
+  // =========================================================================
+  // 5. レンダリング: ヘッダー & タブ1 (生定数一覧)
+  // =========================================================================
+  function updateHeader() {
+    const visibleCount = getVisiblePeople().length;
+    document.getElementById('headerSub').textContent =
+      `表示中 ${visibleCount}名 ・ 対象年 ${state.baseYear}年`;
+  }
+
+  function getFilteredProfiles() {
+    const q = state.searchQuery.trim().toLowerCase();
+    return getVisiblePeople()
+      .map(p => computeProfile(p, state.baseYear))
+      .filter(Boolean)
+      .filter(pr => {
+        if (!q) return true;
+        return pr.name.toLowerCase().includes(q) ||
+          pr.birthday.includes(q) ||
+          String(pr.seishisuu) === q;
+      });
+  }
+
+  function renderTabList() {
+    updateHeader();
+    const visibleAll = getVisiblePeople();
+    const list = getFilteredProfiles();
+    document.getElementById('listCountLabel').textContent =
+      state.searchQuery.trim()
+        ? `${list.length}名 / 表示中${visibleAll.length}名`
+        : `${list.length}名を表示中`;
+
+    const cardWrap = document.getElementById('personCardContainer');
+    const tableWrap = document.getElementById('personTableContainer');
+
+    if (state.listMode === 'card') {
+      cardWrap.style.display = 'grid';
+      tableWrap.style.display = 'none';
+      if (list.length === 0) {
+        if (visibleAll.length === 0) {
+          cardWrap.innerHTML = `
+            <div class="empty-state">
+              <p>表示中の登録者がいません。<br>新規登録（パスワード不要）からご自身やご家族を追加できます。</p>
+              <button class="btn-card primary" data-action="go-register" type="button" style="max-width:220px;margin:0 auto;">＋ 新規登録する</button>
+            </div>`;
+        } else {
+          cardWrap.innerHTML = `<div class="form-card" style="text-align:center;color:var(--text-muted);padding:32px 16px;">該当する登録データがありません</div>`;
+        }
+        return;
+      }
+      cardWrap.innerHTML = list.map(pr => {
+        const isOpen = state.expandedIds.has(pr.id);
+        const isLocal = !isDefaultPerson(pr);
+        const yakHtml = pr.yakYears.map(y => {
+          let cls = 'yak-yr';
+          if (y === state.baseYear) cls += ' now';
+          else if (y === pr.parsed.y) cls += ' birth';
+          else if (y > state.baseYear && y <= state.baseYear + 10) cls += ' near';
+          return `<span class="${cls}">${y}</span>`;
+        }).join('');
+
+        return `
+          <article class="person-card ${pr.isYakThisYear ? 'is-yak' : ''}" data-id="${escapeHtml(pr.id)}">
+            <div class="card-top">
+              <div>
+                <div class="person-name">
+                  ${escapeHtml(pr.name)}
+                  ${isLocal ? `<span class="local-pill">端末登録</span>` : ''}
+                  ${pr.isYakThisYear ? `<span class="yak-alert-pill">${state.baseYear}年 厄年</span>` : ''}
+                </div>
+                <div class="person-bday">${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}（${pr.age}歳）</div>
+              </div>
+              <div class="num-badges">
+                <div class="num-box">
+                  <span class="lbl">生定数</span>
+                  <span class="val">${pr.seishisuu}</span>
+                </div>
+                <div class="num-box nenun">
+                  <span class="lbl">${state.baseYear}年運</span>
+                  <span class="val">${pr.nenunsuu}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-item">
+                <span class="k">生日運</span>
+                <span class="v">${pr.birthWd}</span>
+              </div>
+              <div class="meta-item">
+                <span class="k">1月運</span>
+                <span class="v">${pr.janWd}</span>
+              </div>
+              <div class="meta-item">
+                <span class="k">厄年表(本厄)</span>
+                <span class="v">No.${pr.yakCode}</span>
+              </div>
+            </div>
+
+            <div class="dates-section">
+              <div class="dates-label"><span>${state.baseYear}年（火曜日）</span><span>${pr.thisYearTue.length}回</span></div>
+              <div class="pill-wrap">${renderPills(pr.thisYearTue, 'tue')}</div>
+            </div>
+            <div class="dates-section">
+              <div class="dates-label"><span>${state.baseYear}年（土曜日）</span><span>${pr.thisYearSat.length}回</span></div>
+              <div class="pill-wrap">${renderPills(pr.thisYearSat, 'sat')}</div>
+            </div>
+
+            <div class="card-expand ${isOpen ? 'open' : ''}">
+              <div class="dates-section">
+                <div class="dates-label"><span>${state.baseYear + 1}年（火曜日）</span><span>${pr.nextYearTue.length}回</span></div>
+                <div class="pill-wrap">${renderPills(pr.nextYearTue, 'tue')}</div>
+              </div>
+              <div class="dates-section">
+                <div class="dates-label"><span>${state.baseYear + 1}年（土曜日）</span><span>${pr.nextYearSat.length}回</span></div>
+                <div class="pill-wrap">${renderPills(pr.nextYearSat, 'sat')}</div>
+              </div>
+              <div class="dates-section" style="margin-bottom:0;">
+                <div class="dates-label"><span>厄年（すべて / 1873〜2072）</span><span>計${pr.yakYears.length}回</span></div>
+                <div class="yak-years-box">${yakHtml}</div>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button class="btn-card primary" data-action="open-cal" data-id="${escapeHtml(pr.id)}" type="button">📅 カレンダーを見る</button>
+              <button class="btn-card" data-action="toggle-more" data-id="${escapeHtml(pr.id)}" type="button">${isOpen ? '▲ 閉じる' : '▼ 来年・厄年'}</button>
+              <button class="btn-card icon-only" data-action="edit" data-id="${escapeHtml(pr.id)}" type="button" aria-label="編集">✏️</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    } else {
+      cardWrap.style.display = 'none';
+      tableWrap.style.display = 'block';
+      const rows = list.map(pr => `
+        <tr>
+          <td class="sticky-col" style="cursor:pointer;color:var(--primary);" data-action="open-cal" data-id="${escapeHtml(pr.id)}">${escapeHtml(pr.name)}</td>
+          <td>${pr.birthday}</td>
+          <td style="font-weight:800;color:var(--primary);">${pr.seishisuu}</td>
+          <td style="font-weight:800;color:#5B21B6;">${pr.nenunsuu}</td>
+          <td>${pr.birthWd}</td>
+          <td>${pr.janWd}</td>
+          <td>${pr.yakCode}${pr.isYakThisYear ? ' <span style="color:#DC2626;font-weight:800;">★</span>' : ''}</td>
+          <td style="text-align:left;">${pr.thisYearTue.map(x => x.label).join(', ') || '該当なし'}</td>
+          <td style="text-align:left;">${pr.thisYearSat.map(x => x.label).join(', ') || '該当なし'}</td>
+          <td style="text-align:left;">${pr.nextYearTue.map(x => x.label).join(', ') || '該当なし'}</td>
+          <td style="text-align:left;">${pr.nextYearSat.map(x => x.label).join(', ') || '該当なし'}</td>
+        </tr>
+      `).join('');
+
+      tableWrap.innerHTML = `
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="sticky-col">名前</th>
+              <th>誕生日</th>
+              <th>生定数</th>
+              <th>${state.baseYear}年運</th>
+              <th>生日運</th>
+              <th>1月運</th>
+              <th>本厄</th>
+              <th>${state.baseYear}年（火曜）</th>
+              <th>${state.baseYear}年（土曜）</th>
+              <th>${state.baseYear + 1}年（火曜）</th>
+              <th>${state.baseYear + 1}年（土曜）</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 6. レンダリング: タブ2 (火曜・土曜運勢カレンダー)
+  // =========================================================================
+  function ensureValidSelection() {
+    const visible = getVisiblePeople();
+    if (!visible.some(p => p.id === state.selectedPersonId)) {
+      state.selectedPersonId = visible.length > 0 ? visible[0].id : null;
+    }
+  }
+
+  function renderTabCalendar() {
+    ensureValidSelection();
+    const visible = getVisiblePeople();
+    const singleArea = document.getElementById('singlePersonArea');
+    const viewYear = document.getElementById('calViewYear');
+    const viewMatrix = document.getElementById('calViewMatrix');
+    const viewAll = document.getElementById('calViewAll');
+
+    if (state.calMode === 'allcal') {
+      singleArea.style.display = 'none';
+      viewYear.style.display = 'none';
+      viewMatrix.style.display = 'none';
+      viewAll.style.display = 'block';
+      renderAllPeopleCalendar();
+      return;
+    }
+
+    singleArea.style.display = 'block';
+    viewAll.style.display = 'none';
+
+    // Person chips (visible only)
+    const chipsEl = document.getElementById('personChips');
+    chipsEl.innerHTML = visible.map(p => `
+      <button class="p-chip ${p.id === state.selectedPersonId ? 'active' : ''}" data-select-person="${escapeHtml(p.id)}" type="button">
+        ${escapeHtml(p.name)}
+      </button>
+    `).join('');
+
+    const selected = visible.find(p => p.id === state.selectedPersonId);
+    if (!selected) {
+      document.getElementById('selectedHero').innerHTML = `
+        <div class="empty-state" style="border:none;padding:18px 8px;">
+          <p>表示中の登録者がいません。<br>新規登録から追加するとカレンダーが表示されます。</p>
+          <button class="btn-card primary" data-action="go-register" type="button" style="max-width:220px;margin:0 auto;">＋ 新規登録する</button>
+        </div>`;
+      viewYear.style.display = 'none';
+      viewMatrix.style.display = 'none';
+      return;
+    }
+
+    const pr = computeProfile(selected, state.selectedCalYear);
+    const nf = pr.nextFortune;
+    const nfText = nf
+      ? (nf.diffDays === 0 ? '本日！' : `あと${nf.diffDays}日`)
+      : '';
+
+    document.getElementById('selectedHero').innerHTML = `
+      <div class="hero-top">
+        <div>
+          <div class="hero-name">
+            ${escapeHtml(pr.name)}
+            ${pr.isYakThisYear ? `<span class="yak-alert-pill">${state.selectedCalYear}年 厄年</span>` : ''}
+          </div>
+          <div class="hero-sub">
+            ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)} 生まれ（毎月 ${pr.parsed.d}日 判定）
+          </div>
+        </div>
+        <div class="num-badges">
+          <div class="num-box">
+            <span class="lbl">生定数</span>
+            <span class="val">${pr.seishisuu}</span>
+          </div>
+          <div class="num-box nenun">
+            <span class="lbl">${state.selectedCalYear}年運</span>
+            <span class="val">${pr.nenunsuu}</span>
+          </div>
+        </div>
+      </div>
+      <div class="meta-grid" style="margin-bottom:0;">
+        <div class="meta-item">
+          <span class="k">生日運 (${pr.parsed.y}/${pad2(pr.parsed.m)}/${pad2(pr.parsed.d)})</span>
+          <span class="v">${pr.birthWd}</span>
+        </div>
+        <div class="meta-item">
+          <span class="k">1月運 (${pr.parsed.y}/01/${pad2(pr.parsed.d)})</span>
+          <span class="v">${pr.janWd}</span>
+        </div>
+        <div class="meta-item">
+          <span class="k">厄年表(本厄)</span>
+          <span class="v">No.${pr.yakCode}</span>
+        </div>
+      </div>
+      ${nf ? `
+        <div class="next-fortune-box ${nf.type}">
+          <div>
+            <div class="next-fortune-title">直近の火曜・土曜運勢日</div>
+            <div class="next-fortune-date" style="color:${nf.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${nf.label}</div>
+          </div>
+          <span class="next-fortune-days">${nfText}</span>
+        </div>
+      ` : ''}
+    `;
+
+    if (state.calMode === 'year') {
+      viewYear.style.display = 'block';
+      viewMatrix.style.display = 'none';
+      renderSingleYearCalendar(pr);
+    } else {
+      viewYear.style.display = 'none';
+      viewMatrix.style.display = 'block';
+      renderMatrix11Years(pr);
+    }
+  }
+
+  function renderSingleYearCalendar(pr) {
+    const startYear = Math.min(TODAY_YEAR, 2026);
+    const years = [];
+    for (let y = startYear; y <= startYear + 10; y++) years.push(y);
+
+    const chipsEl = document.getElementById('yearChips');
+    chipsEl.innerHTML = years.map(y => {
+      const items = getTueSatForYear(y, pr.parsed.d);
+      const tueC = items.filter(x => x.type === 'tue').length;
+      const satC = items.filter(x => x.type === 'sat').length;
+      const isYak = pr.yakYears.includes(y);
+      return `
+        <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}" type="button">
+          <span class="y-num">${y}${isYak ? '⚠' : ''}</span>
+          <span class="y-cnt">火${tueC} 土${satC}</span>
+        </button>
+      `;
+    }).join('');
+
+    const yearItems = getTueSatForYear(state.selectedCalYear, pr.parsed.d);
+    const byMonth = {};
+    yearItems.forEach(it => { byMonth[it.month] = it; });
+
+    const tueCount = yearItems.filter(x => x.type === 'tue').length;
+    const satCount = yearItems.filter(x => x.type === 'sat').length;
+    document.getElementById('yearSummaryBar').innerHTML = `
+      <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日）</span>
+      <span><b style="color:var(--tue-text);">火 ${tueCount}回</b> ・ <b style="color:var(--sat-text);">土 ${satCount}回</b> ・ <b>計 ${tueCount + satCount}回</b></span>
+    `;
+
+    const gridEl = document.getElementById('monthsGrid');
+    let html = '';
+    for (let m = 1; m <= 12; m++) {
+      const hit = byMonth[m];
+      const dt = new Date(state.selectedCalYear, m - 1, pr.parsed.d);
+      const valid = dt.getMonth() === m - 1 && dt.getDate() === pr.parsed.d;
+      const isBirthMonth = (m === pr.parsed.m);
+      if (hit) {
+        html += `
+          <div class="month-card ${hit.type}">
+            <div class="m-head">
+              <span>${m}月${isBirthMonth ? ' 🎂' : ''}</span>
+              <span class="m-tag">${hit.wdChar}曜</span>
+            </div>
+            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label}</div>
+          </div>
+        `;
+      } else {
+        const wdLabel = valid ? `${formatYMD(state.selectedCalYear, m, pr.parsed.d)}(${WEEKDAYS_SHORT[dt.getDay()]})` : '該当なし（日なし）';
+        html += `
+          <div class="month-card">
+            <div class="m-head">
+              <span>${m}月${isBirthMonth ? ' 🎂' : ''}</span>
+            </div>
+            <div class="m-empty">${wdLabel}</div>
+          </div>
+        `;
+      }
+    }
+    gridEl.innerHTML = html;
+  }
+
+  function renderMatrix11Years(pr) {
+    const startYear = 2026;
+    const years = [];
+    for (let y = startYear; y <= startYear + 10; y++) years.push(y);
+
+    const by = pr.parsed.y;
+    const bm = pr.parsed.m;
+    const bd = pr.parsed.d;
+
+    const headCols = years.map(y => {
+      const isYak = pr.yakYears.includes(y);
+      return `<th class="${isYak ? 'yak-col' : ''}">${y}${isYak ? '厄' : ''}</th>`;
+    }).join('');
+
+    const tueCounts = {};
+    const satCounts = {};
+    years.forEach(y => { tueCounts[y] = 0; satCounts[y] = 0; });
+
+    let bodyRows = '';
+    for (let m = 1; m <= 12; m++) {
+      // Birth year column (1月 & 誕生月, exact match to sheet column E)
+      let birthCell = '<td></td>';
+      if (m === 1 || m === bm) {
+        const bdt = new Date(by, m - 1, bd);
+        if (bdt.getMonth() === m - 1 && bdt.getDate() === bd) {
+          const wd = bdt.getDay();
+          const txt = `${formatYMD(by, m, bd)}(${WEEKDAYS_SHORT[wd]})`;
+          let cls = 'cell-birth';
+          if (wd === 2) cls = 'cell-tue';
+          else if (wd === 6) cls = 'cell-sat';
+          birthCell = `<td class="${cls}">${txt}</td>`;
+        }
+      }
+
+      const yearCells = years.map(y => {
+        const dt = new Date(y, m - 1, bd);
+        if (dt.getMonth() !== m - 1 || dt.getDate() !== bd) return '<td></td>';
+        const wd = dt.getDay();
+        if (wd === 2) {
+          tueCounts[y]++;
+          return `<td class="cell-tue">${formatYMD(y, m, bd)}(火)</td>`;
+        }
+        if (wd === 6) {
+          satCounts[y]++;
+          return `<td class="cell-sat">${formatYMD(y, m, bd)}(土)</td>`;
+        }
+        return '<td></td>';
+      }).join('');
+
+      bodyRows += `<tr><td class="col-month">${m}月</td>${birthCell}${yearCells}</tr>`;
+    }
+
+    const tueRow = `<tr class="sum-row tue-sum"><td class="col-month">火曜</td><td>-</td>${years.map(y => `<td>${tueCounts[y]}</td>`).join('')}</tr>`;
+    const satRow = `<tr class="sum-row sat-sum"><td class="col-month">土曜</td><td>-</td>${years.map(y => `<td>${satCounts[y]}</td>`).join('')}</tr>`;
+    const totRow = `<tr class="sum-row total-sum"><td class="col-month">合計</td><td>-</td>${years.map(y => `<td>${tueCounts[y] + satCounts[y]}</td>`).join('')}</tr>`;
+
+    document.getElementById('matrixTableWrap').innerHTML = `
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th class="col-month">月</th>
+            <th>生年 ${by}</th>
+            ${headCols}
+          </tr>
+        </thead>
+        <tbody>
+          ${bodyRows}
+          ${tueRow}
+          ${satRow}
+          ${totRow}
+        </tbody>
+      </table>
+    `;
+  }
+
+  function renderAllPeopleCalendar() {
+    const y = state.allCalYear;
+    const m = state.allCalMonth;
+    document.getElementById('calMonthTitle').textContent = `${y}年 ${m}月`;
+
+    const firstDay = new Date(y, m - 1, 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const startDow = firstDay.getDay();
+
+    // Map day -> array of visible people whose birthday day matches AND day is Tue or Sat
+    const visiblePeople = getVisiblePeople();
+    const hitsByDay = {};
+    for (let d = 1; d <= daysInMonth; d++) {
+      const wd = new Date(y, m - 1, d).getDay();
+      if (wd === 2 || wd === 6) {
+        const matched = visiblePeople
+          .map(p => computeProfile(p, y))
+          .filter(pr => pr && pr.parsed.d === d);
+        if (matched.length > 0) {
+          hitsByDay[d] = { type: wd === 2 ? 'tue' : 'sat', wdChar: wd === 2 ? '火' : '土', list: matched };
+        }
+      }
+    }
+
+    // Ensure selected day is valid in month
+    if (state.allCalSelectedDay > daysInMonth) state.allCalSelectedDay = 1;
+
+    const dows = [
+      { ch: '日', cls: 'sun' }, { ch: '月', cls: '' }, { ch: '火', cls: 'tue' },
+      { ch: '水', cls: '' }, { ch: '木', cls: '' }, { ch: '金', cls: '' }, { ch: '土', cls: 'sat' }
+    ];
+    let gridHtml = dows.map(d => `<div class="cal-dow ${d.cls}">${d.ch}</div>`).join('');
+    for (let i = 0; i < startDow; i++) {
+      gridHtml += `<div class="cal-cell empty"></div>`;
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const hit = hitsByDay[d];
+      const isToday = (y === TODAY_YEAR && m === TODAY_MONTH && d === TODAY_DAY);
+      const isSel = (d === state.allCalSelectedDay);
+      let cls = 'cal-cell';
+      if (hit) cls += hit.type === 'tue' ? ' tue-hit' : ' sat-hit';
+      if (isToday) cls += ' today';
+      if (isSel) cls += ' selected';
+
+      const badge = hit
+        ? `<span class="cal-hit-badge ${hit.type}">${hit.list.length === 1 ? escapeHtml(hit.list[0].name.slice(0, 4)) : hit.list.length + '名'}</span>`
+        : '';
+
+      gridHtml += `
+        <div class="${cls}" data-allcal-day="${d}">
+          <span class="cal-day-num">${d}</span>
+          ${badge}
+        </div>
+      `;
+    }
+    document.getElementById('allCalGrid').innerHTML = gridHtml;
+
+    // Detail panel: show selected day, plus full month hit list below
+    const selDay = state.allCalSelectedDay;
+    const selHit = hitsByDay[selDay];
+    const selWd = WEEKDAYS_SHORT[new Date(y, m - 1, selDay).getDay()];
+
+    const monthHitDays = Object.keys(hitsByDay).map(Number).sort((a, b) => a - b);
+
+    let detailHtml = `
+      <div class="day-detail-title">
+        <span>${y}年${m}月${selDay}日（${selWd}）の該当者</span>
+        <span style="font-size:12px;color:var(--text-muted);">${selHit ? selHit.list.length + '名' : '該当なし'}</span>
+      </div>
+    `;
+    if (selHit) {
+      detailHtml += selHit.list.map(pr => `
+        <div class="day-person-item" data-action="open-cal" data-id="${escapeHtml(pr.id)}">
+          <div>
+            <div style="font-weight:800;font-size:14px;">${escapeHtml(pr.name)}</div>
+            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuu} / ${y}年運 ${pr.nenunsuu} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
+          </div>
+          <span class="date-pill ${selHit.type}">${selHit.wdChar}曜運勢</span>
+        </div>
+      `).join('');
+    } else {
+      detailHtml += `<div style="font-size:12px;color:var(--text-muted);padding:4px 0 10px;">この日に火曜・土曜運勢日が重なる登録者はいません。</div>`;
+    }
+
+    if (monthHitDays.length > 0) {
+      detailHtml += `
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);">
+          <div style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:6px;">${m}月の全該当スケジュール</div>
+          ${monthHitDays.map(d => {
+            const h = hitsByDay[d];
+            const names = h.list.map(p => escapeHtml(p.name)).join('、');
+            return `
+              <div style="display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px;cursor:pointer;" data-allcal-day="${d}">
+                <span class="date-pill ${h.type}">${pad2(m)}/${pad2(d)}(${h.wdChar})</span>
+                <span style="font-weight:600;color:var(--text);">${names}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    document.getElementById('allCalDetail').innerHTML = detailHtml;
+  }
+
+  // =========================================================================
+  // 7. 新規登録・編集・バックアップ
+  // =========================================================================
+  function syncDateInputs(pickerEl, digitsEl, source) {
+    if (source === 'picker') {
+      const v = pickerEl.value; // YYYY-MM-DD
+      if (v) digitsEl.value = v.replace(/-/g, '');
+    } else {
+      const clean = digitsEl.value.replace(/\D/g, '').slice(0, 8);
+      if (digitsEl.value !== clean) digitsEl.value = clean;
+      const p = parseBirthday(clean);
+      if (p) {
+        pickerEl.value = `${p.y}-${pad2(p.m)}-${pad2(p.d)}`;
+      }
+    }
+  }
+
+  function updateRegPreview() {
+    const digits = document.getElementById('regDateDigits').value.trim();
+    const box = document.getElementById('regPreview');
+    const body = document.getElementById('regPreviewBody');
+    const p = parseBirthday(digits);
+    if (!p) {
+      box.style.display = 'none';
+      return;
+    }
+    const pr = computeProfile({ id: 'tmp', name: 'プレビュー', birthday: p.str }, state.baseYear);
+    box.style.display = 'block';
+    body.innerHTML = `
+      <div class="meta-grid" style="margin-bottom:8px;">
+        <div class="meta-item"><span class="k">生定数</span><span class="v" style="font-size:18px;color:var(--primary);">${pr.seishisuu}</span></div>
+        <div class="meta-item"><span class="k">${state.baseYear}年運数</span><span class="v" style="font-size:18px;color:#5B21B6;">${pr.nenunsuu}</span></div>
+        <div class="meta-item"><span class="k">厄年表(本厄)</span><span class="v">No.${pr.yakCode}</span></div>
+      </div>
+      <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">
+        生日運: <b>${pr.birthWd}</b> ／ 1月運: <b>${pr.janWd}</b>
+        ${pr.isYakThisYear ? ' <span class="yak-alert-pill">今年は厄年</span>' : ''}
+      </div>
+      <div class="dates-label"><span>${state.baseYear}年の火曜・土曜</span></div>
+      <div class="pill-wrap">
+        ${pr.thisYearTue.map(x => `<span class="date-pill tue">${x.label}</span>`).join('')}
+        ${pr.thisYearSat.map(x => `<span class="date-pill sat">${x.label}</span>`).join('')}
+        ${(pr.thisYearTue.length + pr.thisYearSat.length === 0) ? '<span class="date-pill none">該当なし</span>' : ''}
+      </div>
+    `;
+  }
+
+  function switchTab(tabName) {
+    state.activeTab = tabName;
+    document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+    document.getElementById(`tab-${tabName}`).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    if (tabName === 'list') renderTabList();
+    else if (tabName === 'calendar') renderTabCalendar();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function openEditModal(id) {
+    const target = people.find(p => p.id === id);
+    if (!target) return;
+    const p = parseBirthday(target.birthday);
+    const isDef = isDefaultPerson(target);
+    document.getElementById('editId').value = target.id;
+    document.getElementById('editName').value = target.name;
+    document.getElementById('editDateDigits').value = target.birthday;
+    document.getElementById('editDatePicker').value = p ? `${p.y}-${pad2(p.m)}-${pad2(p.d)}` : '';
+    document.getElementById('editHideWrap').hidden = !isDef;
+    document.getElementById('editDeleteWrap').hidden = isDef;
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('editModal').classList.remove('open');
+  }
+
+  // =========================================================================
+  // 7.5 パスワード管理 & 既存登録者の表示・非表示管理
+  // =========================================================================
+  function showFormError(elId, msg) {
+    const el = document.getElementById(elId);
+    if (!msg) {
+      el.textContent = '';
+      el.classList.remove('show');
+    } else {
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+  }
+
+  function openSetupPwModal(onComplete) {
+    pendingPwCallback = typeof onComplete === 'function' ? onComplete : null;
+    document.getElementById('setupPw1').value = '';
+    document.getElementById('setupPw2').value = '';
+    showFormError('setupPwError', '');
+    document.getElementById('setupPwModal').classList.add('open');
+  }
+
+  function closeSetupPwModal() {
+    document.getElementById('setupPwModal').classList.remove('open');
+  }
+
+  function requestPassword(title, desc, onSuccess) {
+    if (!security.passwordHash) {
+      openSetupPwModal(onSuccess);
+      return;
+    }
+    pendingPwCallback = onSuccess;
+    document.getElementById('pwPromptTitle').textContent = title || '🔒 パスワードを入力';
+    document.getElementById('pwPromptDesc').textContent = desc || '既存登録者の表示・非表示を変更するにはパスワードが必要です。';
+    document.getElementById('pwPromptInput').value = '';
+    showFormError('pwPromptError', '');
+    document.getElementById('pwPromptModal').classList.add('open');
+    setTimeout(() => document.getElementById('pwPromptInput').focus(), 80);
+  }
+
+  function closePwPromptModal() {
+    document.getElementById('pwPromptModal').classList.remove('open');
+    document.getElementById('pwPromptInput').value = '';
+    pendingPwCallback = null;
+  }
+
+  function renderVisibilityManager() {
+    const defaults = getDefaultPeopleList();
+    const hiddenCnt = defaults.filter(p => hiddenIdSet.has(p.id)).length;
+    const shownCnt = defaults.length - hiddenCnt;
+    document.getElementById('visSummary').innerHTML = `
+      <span>既存登録者（${defaults.length}名）</span>
+      <span>表示 ${shownCnt}名 ／ 非表示 ${hiddenCnt}名</span>
+    `;
+    document.getElementById('visList').innerHTML = defaults.map(p => {
+      const isHidden = hiddenIdSet.has(p.id);
+      const parsed = parseBirthday(p.birthday);
+      const bdayFmt = parsed ? formatYMD(parsed.y, parsed.m, parsed.d) : p.birthday;
+      return `
+        <div class="vis-row ${isHidden ? 'is-hidden' : ''}">
+          <div>
+            <div class="vis-name">${escapeHtml(p.name)}</div>
+            <div class="vis-bday">${bdayFmt} ・ ${isHidden ? '非表示中' : '表示中'}</div>
+          </div>
+          <label class="ios-switch" aria-label="${escapeHtml(p.name)}の表示切替">
+            <input type="checkbox" data-vis-toggle="${escapeHtml(p.id)}" ${isHidden ? '' : 'checked'}>
+            <span class="ios-slider"></span>
+          </label>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openVisibilityModal() {
+    renderVisibilityManager();
+    document.getElementById('visibilityModal').classList.add('open');
+  }
+
+  function closeVisibilityModal() {
+    document.getElementById('visibilityModal').classList.remove('open');
+    refreshAllViews();
+  }
+
+  function openChangePwModal() {
+    if (!security.passwordHash) {
+      openSetupPwModal();
+      return;
+    }
+    document.getElementById('chgPwCurrent').value = '';
+    document.getElementById('chgPwNew1').value = '';
+    document.getElementById('chgPwNew2').value = '';
+    showFormError('changePwError', '');
+    document.getElementById('changePwModal').classList.add('open');
+    setTimeout(() => document.getElementById('chgPwCurrent').focus(), 80);
+  }
+
+  function closeChangePwModal() {
+    document.getElementById('changePwModal').classList.remove('open');
+  }
+
+  function refreshAllViews() {
+    renderTabList();
+    if (state.activeTab === 'calendar') renderTabCalendar();
+  }
+
+  function downloadBlob(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // =========================================================================
+  // 8. イベント配線 & 初期化
+  // =========================================================================
+  function initYearSelect() {
+    const sel = document.getElementById('baseYearSelect');
+    const minY = Math.min(TODAY_YEAR - 1, 2025);
+    const maxY = Math.max(TODAY_YEAR + 10, 2036);
+    let html = '';
+    for (let y = minY; y <= maxY; y++) {
+      html += `<option value="${y}" ${y === state.baseYear ? 'selected' : ''}>${y}年</option>`;
+    }
+    sel.innerHTML = html;
+  }
+
+  function bindEvents() {
+    // Bottom nav
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Quick add & Visibility manage in header
+    document.getElementById('btnQuickAdd').addEventListener('click', () => {
+      switchTab('register');
+      setTimeout(() => document.getElementById('regName').focus(), 100);
+    });
+    const openVisFlow = () => {
+      requestPassword(
+        '🔒 既存登録者の表示・非表示管理',
+        '現在登録されている17名の非表示・再表示を切り替えるにはパスワードを入力してください。',
+        () => openVisibilityModal()
+      );
+    };
+    document.getElementById('btnManageVisibility').addEventListener('click', openVisFlow);
+    document.getElementById('btnOpenVisFromTab3').addEventListener('click', openVisFlow);
+    document.getElementById('btnOpenChangePw').addEventListener('click', openChangePwModal);
+
+    // Password eye toggles (global)
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-toggle-pw]');
+      if (!btn) return;
+      const input = document.getElementById(btn.dataset.togglePw);
+      if (!input) return;
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+
+    // First-launch setup password submit
+    document.getElementById('setupPwForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pw1 = document.getElementById('setupPw1').value;
+      const pw2 = document.getElementById('setupPw2').value;
+      if (pw1.length < 4) {
+        showFormError('setupPwError', 'パスワードは4文字以上で設定してください。');
+        return;
+      }
+      if (pw1 !== pw2) {
+        showFormError('setupPwError', '確認用パスワードが一致しません。');
+        return;
+      }
+      security.passwordHash = hashPassword(pw1);
+      saveSecurity();
+      const cb = pendingPwCallback;
+      pendingPwCallback = null;
+      closeSetupPwModal();
+      showToast('パスワードを設定しました');
+      if (cb) cb();
+    });
+
+    // Password verification modal
+    document.getElementById('pwPromptClose').addEventListener('click', closePwPromptModal);
+    document.getElementById('pwPromptModal').addEventListener('click', (e) => {
+      if (e.target.id === 'pwPromptModal') closePwPromptModal();
+    });
+    document.getElementById('pwPromptForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = document.getElementById('pwPromptInput').value;
+      if (!entered) {
+        showFormError('pwPromptError', 'パスワードを入力してください。');
+        return;
+      }
+      if (hashPassword(entered) !== security.passwordHash) {
+        showFormError('pwPromptError', 'パスワードが正しくありません。');
+        document.getElementById('pwPromptInput').select();
+        return;
+      }
+      const cb = pendingPwCallback;
+      closePwPromptModal();
+      if (cb) cb();
+    });
+
+    // Visibility manager modal controls
+    document.getElementById('visModalClose').addEventListener('click', closeVisibilityModal);
+    document.getElementById('btnVisDone').addEventListener('click', () => {
+      closeVisibilityModal();
+      showToast('表示設定を保存してロックしました');
+    });
+    document.getElementById('visibilityModal').addEventListener('click', (e) => {
+      if (e.target.id === 'visibilityModal') closeVisibilityModal();
+    });
+    document.getElementById('visList').addEventListener('change', (e) => {
+      const cb = e.target.closest('[data-vis-toggle]');
+      if (!cb) return;
+      const id = cb.dataset.visToggle;
+      if (cb.checked) hiddenIdSet.delete(id);
+      else hiddenIdSet.add(id);
+      saveSecurity();
+      renderVisibilityManager();
+      refreshAllViews();
+    });
+    document.getElementById('btnHideAllDefault').addEventListener('click', () => {
+      getDefaultPeopleList().forEach(p => hiddenIdSet.add(p.id));
+      saveSecurity();
+      renderVisibilityManager();
+      refreshAllViews();
+      showToast('既存登録者を全員非表示にしました');
+    });
+    document.getElementById('btnShowAllDefault').addEventListener('click', () => {
+      hiddenIdSet.clear();
+      saveSecurity();
+      renderVisibilityManager();
+      refreshAllViews();
+      showToast('既存登録者を全員再表示しました');
+    });
+
+    // Change password modal
+    document.getElementById('changePwClose').addEventListener('click', closeChangePwModal);
+    document.getElementById('changePwModal').addEventListener('click', (e) => {
+      if (e.target.id === 'changePwModal') closeChangePwModal();
+    });
+    document.getElementById('changePwForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cur = document.getElementById('chgPwCurrent').value;
+      const n1 = document.getElementById('chgPwNew1').value;
+      const n2 = document.getElementById('chgPwNew2').value;
+      if (hashPassword(cur) !== security.passwordHash) {
+        showFormError('changePwError', '現在のパスワードが正しくありません。');
+        return;
+      }
+      if (n1.length < 4) {
+        showFormError('changePwError', '新しいパスワードは4文字以上で入力してください。');
+        return;
+      }
+      if (n1 !== n2) {
+        showFormError('changePwError', '確認用パスワードが一致しません。');
+        return;
+      }
+      security.passwordHash = hashPassword(n1);
+      saveSecurity();
+      closeChangePwModal();
+      showToast('パスワードを変更しました');
+    });
+
+    // Search
+    const searchInput = document.getElementById('searchInput');
+    const searchClear = document.getElementById('searchClear');
+    searchInput.addEventListener('input', () => {
+      state.searchQuery = searchInput.value;
+      searchClear.classList.toggle('show', state.searchQuery.length > 0);
+      renderTabList();
+    });
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      state.searchQuery = '';
+      searchClear.classList.remove('show');
+      renderTabList();
+    });
+
+    // Base year select
+    document.getElementById('baseYearSelect').addEventListener('change', (e) => {
+      state.baseYear = parseInt(e.target.value, 10);
+      state.selectedCalYear = state.baseYear;
+      renderTabList();
+      updateRegPreview();
+    });
+
+    // List mode segmented control
+    document.querySelectorAll('[data-list-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.listMode = btn.dataset.listMode;
+        document.querySelectorAll('[data-list-mode]').forEach(b => b.classList.toggle('active', b === btn));
+        renderTabList();
+      });
+    });
+
+    // Calendar mode segmented control
+    document.querySelectorAll('[data-cal-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.calMode = btn.dataset.calMode;
+        document.querySelectorAll('[data-cal-mode]').forEach(b => b.classList.toggle('active', b === btn));
+        renderTabCalendar();
+      });
+    });
+
+    // Delegated clicks inside main
+    document.querySelector('.main-wrap').addEventListener('click', (e) => {
+      const actionEl = e.target.closest('[data-action]');
+      if (actionEl) {
+        const act = actionEl.dataset.action;
+        const id = actionEl.dataset.id;
+        if (act === 'open-cal') {
+          state.selectedPersonId = id;
+          if (state.calMode === 'allcal') {
+            state.calMode = 'year';
+            document.querySelectorAll('[data-cal-mode]').forEach(b =>
+              b.classList.toggle('active', b.dataset.calMode === 'year')
+            );
+          }
+          switchTab('calendar');
+          return;
+        }
+        if (act === 'toggle-more') {
+          if (state.expandedIds.has(id)) state.expandedIds.delete(id);
+          else state.expandedIds.add(id);
+          renderTabList();
+          return;
+        }
+        if (act === 'edit') {
+          openEditModal(id);
+          return;
+        }
+        if (act === 'go-register') {
+          switchTab('register');
+          setTimeout(() => document.getElementById('regName').focus(), 100);
+          return;
+        }
+      }
+
+      const selPersonBtn = e.target.closest('[data-select-person]');
+      if (selPersonBtn) {
+        state.selectedPersonId = selPersonBtn.dataset.selectPerson;
+        renderTabCalendar();
+        return;
+      }
+
+      const calYearBtn = e.target.closest('[data-cal-year]');
+      if (calYearBtn) {
+        state.selectedCalYear = parseInt(calYearBtn.dataset.calYear, 10);
+        renderTabCalendar();
+        return;
+      }
+
+      const allCalDay = e.target.closest('[data-allcal-day]');
+      if (allCalDay) {
+        state.allCalSelectedDay = parseInt(allCalDay.dataset.allcalDay, 10);
+        renderAllPeopleCalendar();
+        return;
+      }
+    });
+
+    // All-people calendar month prev/next
+    document.getElementById('calPrevMonth').addEventListener('click', () => {
+      state.allCalMonth--;
+      if (state.allCalMonth < 1) { state.allCalMonth = 12; state.allCalYear--; }
+      state.allCalSelectedDay = 1;
+      renderAllPeopleCalendar();
+    });
+    document.getElementById('calNextMonth').addEventListener('click', () => {
+      state.allCalMonth++;
+      if (state.allCalMonth > 12) { state.allCalMonth = 1; state.allCalYear++; }
+      state.allCalSelectedDay = 1;
+      renderAllPeopleCalendar();
+    });
+
+    // Register form dual date sync
+    const regPicker = document.getElementById('regDatePicker');
+    const regDigits = document.getElementById('regDateDigits');
+    regPicker.addEventListener('change', () => { syncDateInputs(regPicker, regDigits, 'picker'); updateRegPreview(); });
+    regDigits.addEventListener('input', () => { syncDateInputs(regPicker, regDigits, 'digits'); updateRegPreview(); });
+
+    document.getElementById('registerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const digits = regDigits.value.trim();
+      if (!name) { showToast('名前を入力してください'); return; }
+      const p = parseBirthday(digits);
+      if (!p) { showToast('誕生日は正しい8桁（例: 19890423）で入力してください'); return; }
+
+      const newPerson = {
+        id: 'u_' + Date.now(),
+        name,
+        birthday: p.str,
+        isDefault: false
+      };
+      people.push(newPerson);
+      savePeople();
+      state.selectedPersonId = newPerson.id;
+      document.getElementById('regName').value = '';
+      regPicker.value = '';
+      regDigits.value = '';
+      document.getElementById('regPreview').style.display = 'none';
+      showToast(`「${name}」を登録しました`);
+      switchTab('calendar');
+    });
+
+    // Edit modal sync & submit
+    const editPicker = document.getElementById('editDatePicker');
+    const editDigits = document.getElementById('editDateDigits');
+    editPicker.addEventListener('change', () => syncDateInputs(editPicker, editDigits, 'picker'));
+    editDigits.addEventListener('input', () => syncDateInputs(editPicker, editDigits, 'digits'));
+
+    document.getElementById('editModalClose').addEventListener('click', closeEditModal);
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target.id === 'editModal') closeEditModal();
+    });
+
+    document.getElementById('editForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('editId').value;
+      const name = document.getElementById('editName').value.trim();
+      const p = parseBirthday(editDigits.value.trim());
+      if (!name) { showToast('名前を入力してください'); return; }
+      if (!p) { showToast('正しい誕生日を入力してください'); return; }
+      const target = people.find(x => x.id === id);
+      if (target) {
+        target.name = name;
+        target.birthday = p.str;
+        savePeople();
+        closeEditModal();
+        renderTabList();
+        if (state.activeTab === 'calendar') renderTabCalendar();
+        showToast('登録内容を更新しました');
+      }
+    });
+
+    document.getElementById('btnHideInModal').addEventListener('click', () => {
+      const id = document.getElementById('editId').value;
+      const target = people.find(x => x.id === id);
+      if (!target) return;
+      requestPassword(
+        '🙈 リストから非表示にする',
+        `「${target.name}」をリストから非表示にするにはパスワードを入力してください。`,
+        () => {
+          hiddenIdSet.add(target.id);
+          saveSecurity();
+          closeEditModal();
+          refreshAllViews();
+          showToast(`「${target.name}」を非表示にしました`);
+        }
+      );
+    });
+
+    document.getElementById('btnDeleteInModal').addEventListener('click', () => {
+      const id = document.getElementById('editId').value;
+      const target = people.find(x => x.id === id);
+      if (!target || isDefaultPerson(target)) return;
+      if (!confirm(`「${target.name}」を削除してもよろしいですか？`)) return;
+      people = people.filter(x => x.id !== id);
+      savePeople();
+      closeEditModal();
+      refreshAllViews();
+      showToast(`「${target.name}」を削除しました`);
+    });
+
+    // Export CSV (UTF-8 BOM - visible people only)
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const visible = getVisiblePeople();
+      const header = ['名前','誕生日','生定数',`${state.baseYear}年運数`,'生日運','1月運','厄年表(本厄)',`${state.baseYear}年(火曜)`,`${state.baseYear}年(土曜)`,`${state.baseYear+1}年(火曜)`,`${state.baseYear+1}年(土曜)`];
+      const rows = visible.map(p => {
+        const pr = computeProfile(p, state.baseYear);
+        return [
+          pr.name, pr.birthday, pr.seishisuu, pr.nenunsuu,
+          pr.birthWd, pr.janWd, pr.yakCode,
+          pr.thisYearTue.map(x => x.label).join(' / ') || '該当なし',
+          pr.thisYearSat.map(x => x.label).join(' / ') || '該当なし',
+          pr.nextYearTue.map(x => x.label).join(' / ') || '該当なし',
+          pr.nextYearSat.map(x => x.label).join(' / ') || '該当なし'
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+      });
+      const csv = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+      downloadBlob(`生定数一覧_${state.baseYear}.csv`, csv, 'text/csv;charset=utf-8');
+      showToast('表示中データのCSVを出力しました');
+    });
+
+    // Export JSON (visible people only)
+    document.getElementById('btnExportJson').addEventListener('click', () => {
+      const payload = JSON.stringify({ exportedAt: new Date().toISOString(), people: getVisiblePeople() }, null, 2);
+      downloadBlob(`生定数バックアップ_${TODAY_YEAR}${pad2(TODAY_MONTH)}${pad2(TODAY_DAY)}.json`, payload, 'application/json');
+      showToast('バックアップを保存しました');
+    });
+
+    // Import JSON (merges/adds as local entries without exposing hidden defaults)
+    const importInput = document.getElementById('importFileInput');
+    document.getElementById('btnImportJson').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          const arr = Array.isArray(data) ? data : data.people;
+          if (!Array.isArray(arr)) throw new Error('invalid');
+          const imported = arr.filter(x => x && x.name && parseBirthday(x.birthday))
+            .filter(x => !(x.isDefault === true || DEFAULT_ID_SET.has(x.id)))
+            .map((x, idx) => ({
+              id: (x.id && !DEFAULT_ID_SET.has(x.id)) ? String(x.id) : ('imp_' + Date.now() + '_' + idx),
+              name: String(x.name),
+              birthday: parseBirthday(x.birthday).str,
+              isDefault: false
+            }));
+          if (imported.length === 0) {
+            showToast('端末登録データが見つかりませんでした');
+            return;
+          }
+          const existingLocalIds = new Set(people.filter(p => !isDefaultPerson(p)).map(p => p.id));
+          let added = 0;
+          imported.forEach(item => {
+            if (!existingLocalIds.has(item.id)) {
+              people.push(item);
+              added++;
+            }
+          });
+          savePeople();
+          refreshAllViews();
+          showToast(`${added}名の端末登録データを読み込みました`);
+        } catch {
+          showToast('バックアップファイルの形式が正しくありません');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      importInput.value = '';
+    });
+
+    // Reset Default (password required, preserves local additions)
+    document.getElementById('btnResetDefault').addEventListener('click', () => {
+      requestPassword(
+        '↺ 初期17名を元の状態に復元',
+        '既存登録者（初期17名）を原本データに戻し再表示するにはパスワードを入力してください。※この端末で新規登録したデータは保持されます。',
+        () => {
+          const localOnly = people.filter(p => !isDefaultPerson(p));
+          people = [...DEFAULT_PEOPLE.map(x => ({ ...x })), ...localOnly];
+          hiddenIdSet.clear();
+          savePeople();
+          saveSecurity();
+          state.selectedPersonId = 'p10';
+          refreshAllViews();
+          showToast('初期17名を復元・再表示しました');
+        }
+      );
+    });
+  }
+
+  // Boot
+  loadPeople();
+  initYearSelect();
+  bindEvents();
+  renderTabList();
+  if (!security.passwordHash) {
+    openSetupPwModal();
+  }
+})();
+</script>
+</body>
+</html>
