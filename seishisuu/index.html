@@ -1301,6 +1301,59 @@
     margin: 0 0 12px;
     font-size: 13px;
   }
+  .sync-box {
+    border: 1px solid #CBD5E1;
+    border-radius: 11px;
+    padding: 9px 11px;
+    margin-bottom: 10px;
+    background: #F8FAFC;
+    font-size: 12px;
+  }
+  .sync-box.connected {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+    color: #065F46;
+  }
+  .sync-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sync-input-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 7px;
+  }
+  .sync-input-row input {
+    flex: 1;
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-size: 16px;
+    background: #fff;
+  }
+  .sync-btn-sm {
+    height: 38px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 9px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .sync-btn-sm.ghost {
+    height: 28px;
+    padding: 0 9px;
+    background: #fff;
+    color: #B91C1C;
+    border: 1px solid #FECACA;
+    font-size: 11px;
+  }
 </style>
 </head>
 <body>
@@ -1518,6 +1571,7 @@
       <h3>👁 既存登録者の表示・非表示</h3>
       <button class="modal-close" id="visModalClose" type="button">×</button>
     </div>
+    <div class="sync-box" id="syncStatusBox"></div>
     <div class="vis-summary" id="visSummary"></div>
     <div class="vis-bulk-row">
       <button class="btn-outline" id="btnHideAllDefault" type="button">🙈 全員を非表示</button>
@@ -1552,8 +1606,13 @@
 
   const LOCAL_STORAGE_KEY = 'seishisuu_fortune_local_v2';
   const OWNER_SHOWN_KEY = 'seishisuu_fortune_owner_shown_v2';
+  const ADMIN_SYNC_KEY = 'seishisuu_fortune_admin_sync_v3';
   const LEGACY_STORAGE_KEY = 'seishisuu_fortune_app_v1';
   const LEGACY_SECURITY_KEY = 'seishisuu_fortune_security_v1';
+
+  const GH_REPO = 'congfing/uenoseisou2.3';
+  const GH_ROSTER_PATH = 'seishisuu/public-roster.json';
+  const GH_BRANCH = 'main';
 
   const WEEKDAYS_FULL = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
   const WEEKDAYS_SHORT = ['日', '月', '火', '水', '木', '金', '土'];
@@ -1566,8 +1625,11 @@
   // State
   let storageAvailable = true;
   let localPeople = [];          // この端末で新規登録した人（パスワード不要・常時表示）
-  let ownerShownDefaults = [];   // 管理者パスワードで表示ONにした既存登録者のみ保持
+  let ownerShownDefaults = [];   // 全端末共有の表示中既存登録者（public-roster.json同期）
   let unlockedDefaults = null;   // 認証モーダル表示中のみメモリ上に復号保持（閉じたら破棄）
+  let unlockedOwnerKey = null;   // 認証中のみ保持する派生鍵（閉じたら破棄）
+  let unlockedAdminToken = '';   // 認証中のみ復号保持する管理者GitHubトークン（閉じたら破棄）
+  let isSyncingRemote = false;
   let pendingPwCallback = null;
   let state = {
     activeTab: 'list',
@@ -1701,30 +1763,186 @@
     return cur;
   }
 
+  function xorStreamWithKey(key, domain, dataBytes) {
+    const out = new Uint8Array(dataBytes.length);
+    const blocks = Math.ceil(dataBytes.length / 32);
+    for (let b = 0; b < blocks; b++) {
+      const ks = sha256Bytes(concatBytes(key, strToUtf8Bytes('::' + domain + '::' + b)));
+      const start = b * 32;
+      const end = Math.min(start + 32, dataBytes.length);
+      for (let j = start; j < end; j++) {
+        out[j] = dataBytes[j] ^ ks[j - start];
+      }
+    }
+    return out;
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  function encryptAdminToken(tokenStr, key) {
+    const plain = strToUtf8Bytes(tokenStr.trim());
+    const ct = xorStreamWithKey(key, 'admintok', plain);
+    const mac = bytesToHex(sha256Bytes(concatBytes(strToUtf8Bytes('tokmac::'), key, ct)));
+    return JSON.stringify({ ct: bytesToBase64(ct), mac });
+  }
+
+  function decryptAdminToken(rawJson, key) {
+    try {
+      const obj = JSON.parse(rawJson);
+      if (!obj || !obj.ct || !obj.mac) return '';
+      const ct = base64ToBytes(obj.ct);
+      const mac = bytesToHex(sha256Bytes(concatBytes(strToUtf8Bytes('tokmac::'), key, ct)));
+      if (mac !== obj.mac) return '';
+      return utf8BytesToStr(xorStreamWithKey(key, 'admintok', ct)).trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function loadDecryptedAdminToken(key) {
+    if (!storageAvailable || !key) return '';
+    try {
+      const raw = localStorage.getItem(ADMIN_SYNC_KEY);
+      return raw ? decryptAdminToken(raw, key) : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function saveEncryptedAdminToken(tokenStr, key) {
+    if (!storageAvailable || !key) return;
+    try {
+      if (!tokenStr) localStorage.removeItem(ADMIN_SYNC_KEY);
+      else localStorage.setItem(ADMIN_SYNC_KEY, encryptAdminToken(tokenStr, key));
+    } catch (_) {}
+  }
+
   function verifyAndDecryptOwnerVault(rawPw) {
     const key = deriveOwnerKey(rawPw);
     const ver = bytesToHex(sha256Bytes(concatBytes(strToUtf8Bytes('verify::'), key)));
     if (ver !== OWNER_VAULT.verifier) return null;
 
-    const binStr = atob(OWNER_VAULT.ct);
-    const ctBytes = new Uint8Array(binStr.length);
-    for (let i = 0; i < binStr.length; i++) ctBytes[i] = binStr.charCodeAt(i);
-
+    const ctBytes = base64ToBytes(OWNER_VAULT.ct);
     const mac = bytesToHex(sha256Bytes(concatBytes(strToUtf8Bytes('mac::'), key, ctBytes)));
     if (mac !== OWNER_VAULT.mac) return null;
 
-    const plainBytes = new Uint8Array(ctBytes.length);
-    const blocks = Math.ceil(ctBytes.length / 32);
-    for (let b = 0; b < blocks; b++) {
-      const ks = sha256Bytes(concatBytes(key, strToUtf8Bytes('::ctr::' + b)));
-      const start = b * 32;
-      const end = Math.min(start + 32, ctBytes.length);
-      for (let j = start; j < end; j++) {
-        plainBytes[j] = ctBytes[j] ^ ks[j - start];
+    const plainBytes = xorStreamWithKey(key, 'ctr', ctBytes);
+    const parsed = JSON.parse(utf8BytesToStr(plainBytes));
+    if (!Array.isArray(parsed)) return null;
+    return { list: parsed, key };
+  }
+
+  // 全端末向け 公開リスト同期（GitHub Contents API優先 → GitHub Pagesフォールバック）
+  async function fetchPublicRoster() {
+    if (location.protocol === 'file:') return;
+    const parsePayload = (data) => {
+      if (!data || !Array.isArray(data.people)) return null;
+      return data.people
+        .filter(x => x && x.name && parseBirthday(x.birthday) && DEFAULT_ID_SET.has(x.id))
+        .map(x => ({ id: String(x.id), name: String(x.name), birthday: parseBirthday(x.birthday).str, isDefault: true }));
+    };
+
+    let fetched = null;
+    try {
+      const apiUrl = `https://api.github.com/repos/${GH_REPO}/contents/${GH_ROSTER_PATH}?ref=${GH_BRANCH}&_=${Date.now()}`;
+      const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      if (res.ok) {
+        const meta = await res.json();
+        if (meta && meta.content) {
+          const jsonText = utf8BytesToStr(base64ToBytes(meta.content));
+          fetched = parsePayload(JSON.parse(jsonText));
+        }
+      }
+    } catch (_) {}
+
+    if (fetched === null) {
+      try {
+        const res2 = await fetch(`./public-roster.json?_=${Date.now()}`, { cache: 'no-store' });
+        if (res2.ok) fetched = parsePayload(await res2.json());
+      } catch (_) {}
+    }
+
+    if (fetched !== null) {
+      const prevSig = JSON.stringify(ownerShownDefaults);
+      const nextSig = JSON.stringify(fetched);
+      if (prevSig !== nextSig) {
+        ownerShownDefaults = fetched;
+        saveOwnerShownDefaults();
+        refreshAllViews();
       }
     }
-    const parsed = JSON.parse(utf8BytesToStr(plainBytes));
-    return Array.isArray(parsed) ? parsed : null;
+  }
+
+  async function verifyGitHubToken(token) {
+    const res = await fetch(`https://api.github.com/repos/${GH_REPO}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json'
+      },
+      cache: 'no-store'
+    });
+    if (!res.ok) return { ok: false, reason: `認証エラー (HTTP ${res.status})` };
+    const info = await res.json();
+    if (!info.permissions || !info.permissions.push) {
+      return { ok: false, reason: 'このトークンには書き込み権限がありません' };
+    }
+    return { ok: true };
+  }
+
+  async function publishRosterToGitHub(token, listToPublish) {
+    const url = `https://api.github.com/repos/${GH_REPO}/contents/${GH_ROSTER_PATH}`;
+    let sha = undefined;
+    const getRes = await fetch(`${url}?ref=${GH_BRANCH}&_=${Date.now()}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json'
+      },
+      cache: 'no-store'
+    });
+    if (getRes.ok) {
+      const meta = await getRes.json();
+      sha = meta.sha;
+    } else if (getRes.status !== 404) {
+      throw new Error(`読込失敗 (HTTP ${getRes.status})`);
+    }
+
+    const payloadObj = {
+      updatedAt: new Date().toISOString(),
+      people: listToPublish.map(p => ({ id: p.id, name: p.name, birthday: p.birthday, isDefault: true }))
+    };
+    const contentB64 = bytesToBase64(strToUtf8Bytes(JSON.stringify(payloadObj, null, 2) + '\n'));
+    const body = {
+      message: `生定数表示設定更新（表示 ${listToPublish.length}名）`,
+      content: contentB64,
+      branch: GH_BRANCH
+    };
+    if (sha) body.sha = sha;
+
+    const putRes = await fetch(url, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(body)
+    });
+    if (!putRes.ok) {
+      const errTxt = await putRes.text().catch(() => '');
+      throw new Error(`更新失敗 (HTTP ${putRes.status}) ${errTxt.slice(0, 80)}`);
+    }
+    return true;
   }
 
   function isDefaultPerson(p) {
@@ -2612,8 +2830,38 @@
     pendingPwCallback = null;
   }
 
+  function renderSyncStatusBox() {
+    const box = document.getElementById('syncStatusBox');
+    const doneBtn = document.getElementById('btnVisDone');
+    if (unlockedAdminToken) {
+      box.className = 'sync-box connected';
+      box.innerHTML = `
+        <div class="sync-row">
+          <span><b>🟢 全端末連動：接続済み</b>（他の人の携帯にも反映）</span>
+          <button class="sync-btn-sm ghost" id="btnDisconnectSync" type="button">解除</button>
+        </div>
+      `;
+      doneBtn.textContent = isSyncingRemote ? '☁️ 全端末へ反映中...' : '☁️ 全端末に反映してロック';
+      doneBtn.disabled = isSyncingRemote;
+    } else {
+      box.className = 'sync-box';
+      box.innerHTML = `
+        <div style="font-weight:700;color:var(--primary-dark);">☁️ 全端末連動（未接続・初回のみ設定）</div>
+        <div style="color:var(--text-sub);margin-top:2px;">他の人の携帯にも切り替えた表示を反映させるには、GitHubトークンをこの携帯に1度だけ保存してください。</div>
+        <div class="sync-input-row">
+          <input type="password" id="adminTokenInput" placeholder="ghp_... または github_pat_..." autocomplete="off">
+          <button class="sync-btn-sm" id="btnConnectSync" type="button">接続</button>
+        </div>
+        <div id="syncErrMsg" style="color:#DC2626;font-weight:700;margin-top:5px;display:none;"></div>
+      `;
+      doneBtn.textContent = 'この端末に保存してロック';
+      doneBtn.disabled = false;
+    }
+  }
+
   function renderVisibilityManager() {
     if (!Array.isArray(unlockedDefaults)) return;
+    renderSyncStatusBox();
     const shownSet = new Set(ownerShownDefaults.map(x => x.id));
     const shownCnt = unlockedDefaults.filter(p => shownSet.has(p.id)).length;
     const hiddenCnt = unlockedDefaults.length - shownCnt;
@@ -2640,15 +2888,20 @@
     }).join('');
   }
 
-  function openVisibilityModal(decryptedList) {
-    unlockedDefaults = decryptedList;
+  function openVisibilityModal(authResult) {
+    unlockedDefaults = authResult.list;
+    unlockedOwnerKey = authResult.key;
+    unlockedAdminToken = loadDecryptedAdminToken(authResult.key);
     renderVisibilityManager();
     document.getElementById('visibilityModal').classList.add('open');
   }
 
   function closeVisibilityModal() {
     document.getElementById('visibilityModal').classList.remove('open');
-    unlockedDefaults = null; // 閉じたら即座にメモリから破棄して再ロック
+    unlockedDefaults = null;   // 閉じたら即座にメモリから破棄して再ロック
+    unlockedOwnerKey = null;
+    unlockedAdminToken = '';
+    isSyncingRemote = false;
     refreshAllViews();
   }
 
@@ -2738,12 +2991,72 @@
 
     // Visibility manager modal controls
     document.getElementById('visModalClose').addEventListener('click', closeVisibilityModal);
-    document.getElementById('btnVisDone').addEventListener('click', () => {
-      closeVisibilityModal();
-      showToast('表示設定を保存してロックしました');
+    document.getElementById('syncStatusBox').addEventListener('click', async (e) => {
+      if (e.target.id === 'btnDisconnectSync') {
+        if (!confirm('この携帯の全端末連動（トークン保存）を解除しますか？')) return;
+        unlockedAdminToken = '';
+        saveEncryptedAdminToken('', unlockedOwnerKey);
+        renderSyncStatusBox();
+        showToast('全端末連動を解除しました');
+        return;
+      }
+      if (e.target.id === 'btnConnectSync') {
+        const inp = document.getElementById('adminTokenInput');
+        const err = document.getElementById('syncErrMsg');
+        const btn = e.target;
+        const tok = (inp.value || '').trim();
+        if (!tok) {
+          err.textContent = 'トークンを入力してください。';
+          err.style.display = 'block';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '確認中...';
+        err.style.display = 'none';
+        try {
+          const check = await verifyGitHubToken(tok);
+          if (!check.ok) {
+            err.textContent = check.reason;
+            err.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = '接続';
+            return;
+          }
+          unlockedAdminToken = tok;
+          saveEncryptedAdminToken(tok, unlockedOwnerKey);
+          renderSyncStatusBox();
+          showToast('🟢 全端末連動を接続しました');
+        } catch (ex) {
+          err.textContent = '通信エラーが発生しました。ネット接続を確認してください。';
+          err.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = '接続';
+        }
+      }
+    });
+
+    document.getElementById('btnVisDone').addEventListener('click', async () => {
+      if (unlockedAdminToken) {
+        if (isSyncingRemote) return;
+        isSyncingRemote = true;
+        renderSyncStatusBox();
+        try {
+          await publishRosterToGitHub(unlockedAdminToken, ownerShownDefaults);
+          const cnt = ownerShownDefaults.length;
+          closeVisibilityModal();
+          showToast(`☁️ 全端末に反映しました（表示 ${cnt}名）`);
+        } catch (ex) {
+          isSyncingRemote = false;
+          renderSyncStatusBox();
+          showToast('反映に失敗しました: ' + (ex.message || '通信エラー'));
+        }
+      } else {
+        closeVisibilityModal();
+        showToast('この端末の表示設定を保存してロックしました');
+      }
     });
     document.getElementById('visibilityModal').addEventListener('click', (e) => {
-      if (e.target.id === 'visibilityModal') closeVisibilityModal();
+      if (e.target.id === 'visibilityModal' && !isSyncingRemote) closeVisibilityModal();
     });
     document.getElementById('visList').addEventListener('change', (e) => {
       const cb = e.target.closest('[data-vis-toggle]');
@@ -2969,11 +3282,19 @@
       requestOwnerPassword(
         '🙈 リストから非表示にする',
         `「${target.name}」をリストから非表示にするには管理者パスワードを入力してください。`,
-        () => {
+        async (authResult) => {
           ownerShownDefaults = ownerShownDefaults.filter(x => x.id !== target.id);
           saveOwnerShownDefaults();
           closeEditModal();
           refreshAllViews();
+          const tok = loadDecryptedAdminToken(authResult.key);
+          if (tok) {
+            try {
+              await publishRosterToGitHub(tok, ownerShownDefaults);
+              showToast(`☁️「${target.name}」を全端末で非表示にしました`);
+              return;
+            } catch (_) {}
+          }
           showToast(`「${target.name}」を非表示にしました`);
         }
       );
@@ -3062,11 +3383,15 @@
     });
   }
 
-  // Boot (初期状態は既存17名を非表示・初回パスワード設定画面なし)
+  // Boot (初期状態は既存17名を非表示・オンライン時は全端末共有設定を自動取得)
   loadPeople();
   initYearSelect();
   bindEvents();
   renderTabList();
+  fetchPublicRoster();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') fetchPublicRoster();
+  });
 })();
 </script>
 </body>
