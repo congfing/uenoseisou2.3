@@ -1280,6 +1280,23 @@
   .ios-switch input:checked + .ios-slider::before {
     transform: translateX(20px);
   }
+  .vis-section-head {
+    background: #F1F5F9;
+    color: var(--primary-dark);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 6px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .shared-pill {
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid #BFDBFE;
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
   .local-pill {
     font-size: 10px;
     font-weight: 700;
@@ -1849,8 +1866,14 @@
     const parsePayload = (data) => {
       if (!data || !Array.isArray(data.people)) return null;
       return data.people
-        .filter(x => x && x.name && parseBirthday(x.birthday) && DEFAULT_ID_SET.has(x.id))
-        .map(x => ({ id: String(x.id), name: String(x.name), birthday: parseBirthday(x.birthday).str, isDefault: true }));
+        .filter(x => x && x.name && parseBirthday(x.birthday))
+        .map(x => ({
+          id: String(x.id),
+          name: String(x.name),
+          birthday: parseBirthday(x.birthday).str,
+          isDefault: DEFAULT_ID_SET.has(String(x.id)),
+          isShared: true
+        }));
     };
 
     let fetched = null;
@@ -1919,7 +1942,13 @@
 
     const payloadObj = {
       updatedAt: new Date().toISOString(),
-      people: listToPublish.map(p => ({ id: p.id, name: p.name, birthday: p.birthday, isDefault: true }))
+      people: listToPublish.map(p => ({
+        id: p.id,
+        name: p.name,
+        birthday: p.birthday,
+        isDefault: DEFAULT_ID_SET.has(p.id),
+        isShared: true
+      }))
     };
     const contentB64 = bytesToBase64(strToUtf8Bytes(JSON.stringify(payloadObj, null, 2) + '\n'));
     const body = {
@@ -1949,8 +1978,29 @@
     return Boolean(p && (p.isDefault === true || DEFAULT_ID_SET.has(p.id)));
   }
 
+  function isSharedPerson(p) {
+    return Boolean(p && (p.isShared === true || ownerShownDefaults.some(x => x.id === p.id)));
+  }
+
+  function isLocalOnlyPerson(p) {
+    return Boolean(p && localPeople.some(x => x.id === p.id));
+  }
+
   function getVisiblePeople() {
-    return [...ownerShownDefaults, ...localPeople];
+    const sharedIds = new Set(ownerShownDefaults.map(x => x.id));
+    const localRest = localPeople.filter(x => !sharedIds.has(x.id));
+    return [...ownerShownDefaults, ...localRest];
+  }
+
+  function getAdminExtraCandidates() {
+    const map = new Map();
+    ownerShownDefaults.forEach(p => {
+      if (!DEFAULT_ID_SET.has(p.id)) map.set(p.id, { ...p, isDefault: false });
+    });
+    localPeople.forEach(p => {
+      if (!DEFAULT_ID_SET.has(p.id)) map.set(p.id, { ...p, isDefault: false });
+    });
+    return Array.from(map.values());
   }
 
   // =========================================================================
@@ -2136,8 +2186,14 @@
         const parsed = JSON.parse(shownRaw);
         if (Array.isArray(parsed)) {
           ownerShownDefaults = parsed
-            .filter(x => x && x.name && parseBirthday(x.birthday) && DEFAULT_ID_SET.has(x.id))
-            .map(x => ({ id: String(x.id), name: String(x.name), birthday: parseBirthday(x.birthday).str, isDefault: true }));
+            .filter(x => x && x.name && parseBirthday(x.birthday))
+            .map(x => ({
+              id: String(x.id),
+              name: String(x.name),
+              birthday: parseBirthday(x.birthday).str,
+              isDefault: DEFAULT_ID_SET.has(String(x.id)),
+              isShared: true
+            }));
         }
       }
     } catch (e) {
@@ -2246,7 +2302,8 @@
       }
       cardWrap.innerHTML = list.map(pr => {
         const isOpen = state.expandedIds.has(pr.id);
-        const isLocal = !isDefaultPerson(pr);
+        const isSharedExtra = !DEFAULT_ID_SET.has(pr.id) && isSharedPerson(pr);
+        const isLocal = !DEFAULT_ID_SET.has(pr.id) && !isSharedExtra;
         const yakHtml = pr.yakYears.map(y => {
           let cls = 'yak-yr';
           if (y === state.baseYear) cls += ' now';
@@ -2261,6 +2318,7 @@
               <div>
                 <div class="person-name">
                   ${escapeHtml(pr.name)}
+                  ${isSharedExtra ? `<span class="shared-pill">全員公開</span>` : ''}
                   ${isLocal ? `<span class="local-pill">端末登録</span>` : ''}
                   ${pr.isYakThisYear ? `<span class="yak-alert-pill">${state.baseYear}年 厄年</span>` : ''}
                 </div>
@@ -2786,13 +2844,14 @@
     const target = getVisiblePeople().find(p => p.id === id);
     if (!target) return;
     const p = parseBirthday(target.birthday);
-    const isDef = isDefaultPerson(target);
+    const inShared = ownerShownDefaults.some(x => x.id === target.id);
+    const inLocal = localPeople.some(x => x.id === target.id);
     document.getElementById('editId').value = target.id;
     document.getElementById('editName').value = target.name;
     document.getElementById('editDateDigits').value = target.birthday;
     document.getElementById('editDatePicker').value = p ? `${p.y}-${pad2(p.m)}-${pad2(p.d)}` : '';
-    document.getElementById('editHideWrap').hidden = !isDef;
-    document.getElementById('editDeleteWrap').hidden = isDef;
+    document.getElementById('editHideWrap').hidden = !inShared;
+    document.getElementById('editDeleteWrap').hidden = !inLocal;
     document.getElementById('editModal').classList.add('open');
   }
 
@@ -2863,21 +2922,27 @@
     if (!Array.isArray(unlockedDefaults)) return;
     renderSyncStatusBox();
     const shownSet = new Set(ownerShownDefaults.map(x => x.id));
-    const shownCnt = unlockedDefaults.filter(p => shownSet.has(p.id)).length;
-    const hiddenCnt = unlockedDefaults.length - shownCnt;
+    const extras = getAdminExtraCandidates();
+    const allCandidates = [...unlockedDefaults, ...extras];
+    const shownCnt = allCandidates.filter(p => shownSet.has(p.id)).length;
+    const hiddenCnt = allCandidates.length - shownCnt;
     document.getElementById('visSummary').innerHTML = `
-      <span>既存登録者（${unlockedDefaults.length}名）</span>
-      <span>表示 ${shownCnt}名 ／ 非表示 ${hiddenCnt}名</span>
+      <span>管理対象（計${allCandidates.length}名）</span>
+      <span>公開 ${shownCnt}名 ／ 非公開 ${hiddenCnt}名</span>
     `;
-    document.getElementById('visList').innerHTML = unlockedDefaults.map(p => {
+
+    const buildRow = (p, isExtra) => {
       const isShown = shownSet.has(p.id);
       const parsed = parseBirthday(p.birthday);
       const bdayFmt = parsed ? formatYMD(parsed.y, parsed.m, parsed.d) : p.birthday;
+      const statusTxt = isExtra
+        ? (isShown ? '全員に公開中' : 'この端末のみ（非公開）')
+        : (isShown ? '表示中' : '非表示中');
       return `
         <div class="vis-row ${isShown ? '' : 'is-hidden'}">
           <div>
             <div class="vis-name">${escapeHtml(p.name)}</div>
-            <div class="vis-bday">${bdayFmt} ・ ${isShown ? '表示中' : '非表示中'}</div>
+            <div class="vis-bday">${bdayFmt} ・ ${statusTxt}</div>
           </div>
           <label class="ios-switch" aria-label="${escapeHtml(p.name)}の表示切替">
             <input type="checkbox" data-vis-toggle="${escapeHtml(p.id)}" ${isShown ? 'checked' : ''}>
@@ -2885,7 +2950,16 @@
           </label>
         </div>
       `;
-    }).join('');
+    };
+
+    let html = '';
+    if (extras.length > 0) {
+      html += `<div class="vis-section-head">新規登録メンバー（ONにすると全端末へ公開）</div>`;
+      html += extras.map(p => buildRow(p, true)).join('');
+    }
+    html += `<div class="vis-section-head">既存登録者（${unlockedDefaults.length}名）</div>`;
+    html += unlockedDefaults.map(p => buildRow(p, false)).join('');
+    document.getElementById('visList').innerHTML = html;
   }
 
   function openVisibilityModal(authResult) {
@@ -3062,13 +3136,16 @@
       const cb = e.target.closest('[data-vis-toggle]');
       if (!cb || !Array.isArray(unlockedDefaults)) return;
       const id = cb.dataset.visToggle;
+      const allCandidates = [...unlockedDefaults, ...getAdminExtraCandidates()];
       if (cb.checked) {
         if (!ownerShownDefaults.some(x => x.id === id)) {
-          const orig = unlockedDefaults.find(x => x.id === id);
+          const orig = allCandidates.find(x => x.id === id);
           if (orig) {
             const byId = new Map(ownerShownDefaults.map(x => [x.id, x]));
-            byId.set(orig.id, { ...orig });
-            ownerShownDefaults = unlockedDefaults.filter(x => byId.has(x.id)).map(x => byId.get(x.id));
+            byId.set(orig.id, { ...orig, isShared: true });
+            ownerShownDefaults = allCandidates
+              .filter(x => byId.has(x.id))
+              .map(x => ({ ...byId.get(x.id), isShared: true }));
           }
         }
       } else {
@@ -3083,15 +3160,19 @@
       saveOwnerShownDefaults();
       renderVisibilityManager();
       refreshAllViews();
-      showToast('既存登録者を全員非表示にしました');
+      showToast('全員公開リストをすべて非表示にしました');
     });
     document.getElementById('btnShowAllDefault').addEventListener('click', () => {
       if (!Array.isArray(unlockedDefaults)) return;
-      ownerShownDefaults = unlockedDefaults.map(x => ({ ...x }));
+      const extraShown = ownerShownDefaults.filter(x => !DEFAULT_ID_SET.has(x.id));
+      ownerShownDefaults = [
+        ...unlockedDefaults.map(x => ({ ...x, isShared: true })),
+        ...extraShown
+      ];
       saveOwnerShownDefaults();
       renderVisibilityManager();
       refreshAllViews();
-      showToast('既存登録者を全員再表示しました');
+      showToast('既存登録者17名を全員表示にしました');
     });
 
     // Search
