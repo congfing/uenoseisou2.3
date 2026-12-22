@@ -1309,7 +1309,7 @@
   <div class="header-row">
     <div>
       <h1 class="header-title"><span>🔮</span>生定数・火曜土曜運勢</h1>
-      <div class="header-sub" id="headerSub">登録人数 17名 ・ 対象年 2026年</div>
+      <div class="header-sub" id="headerSub">表示中 0名</div>
     </div>
     <div class="header-actions">
       <button class="btn-add-top lock-btn" id="btnManageVisibility" type="button">🔒 表示管理</button>
@@ -1340,7 +1340,7 @@
     </div>
 
     <div class="stats-row">
-      <span id="listCountLabel">17名を表示中</span>
+      <span id="listCountLabel">0名を表示中</span>
       <span><span style="color:var(--tue-text);font-weight:700;">■ 火曜</span> / <span style="color:var(--sat-text);font-weight:700;">■ 土曜</span></span>
     </div>
 
@@ -1403,9 +1403,9 @@
           <label>誕生日（カレンダー選択 または 8桁入力）</label>
           <div class="bday-dual">
             <input type="date" id="regDatePicker" aria-label="誕生日カレンダー">
-            <input type="text" id="regDateDigits" inputmode="numeric" maxlength="8" placeholder="19890423" aria-label="誕生日8桁">
+            <input type="text" id="regDateDigits" inputmode="numeric" maxlength="8" placeholder="19900101" aria-label="誕生日8桁">
           </div>
-          <div class="field-hint">どちらに入力しても自動連動します（例：19890423 → 1989/04/23）</div>
+          <div class="field-hint">どちらに入力しても自動連動します（例：19900101 → 1990/01/01）</div>
         </div>
 
         <div class="preview-box" id="regPreview" style="display:none;">
@@ -1418,14 +1418,11 @@
     </div>
 
     <div class="form-card">
-      <h2>🔒 既存登録者の表示・非表示管理</h2>
+      <h2>🔒 管理者メニュー（既存登録者の表示・非表示）</h2>
       <p style="margin:0 0 10px;font-size:12px;color:var(--text-sub);">
-        既存登録者（初期17名）のリストからの非表示・再表示はパスワードで管理されます。この端末で新規登録した人はパスワードなしでいつでも追加・編集・削除できます。
+        既存登録者（17名）の表示・非表示は管理者パスワードでのみ切り替えできます。初期状態では非表示です。この端末で新規登録したデータはパスワードなしでいつでも追加・編集・削除できます。
       </p>
-      <div class="btn-secondary-row" style="margin-top:0;">
-        <button class="btn-outline" id="btnOpenVisFromTab3" type="button">🔒 表示・非表示を管理</button>
-        <button class="btn-outline" id="btnOpenChangePw" type="button">🔑 パスワード変更</button>
-      </div>
+      <button class="btn-outline" id="btnOpenVisFromTab3" type="button" style="width:100%;">🔒 既存登録者の表示・非表示を管理（管理者用）</button>
     </div>
 
     <div class="form-card">
@@ -1437,9 +1434,8 @@
         <button class="btn-outline" id="btnExportCsv" type="button">📊 CSV出力</button>
         <button class="btn-outline" id="btnExportJson" type="button">📥 バックアップ保存</button>
       </div>
-      <div class="btn-secondary-row">
-        <button class="btn-outline" id="btnImportJson" type="button">📤 バックアップ復元</button>
-        <button class="btn-outline danger" id="btnResetDefault" type="button">↺ 初期17名を復元</button>
+      <div style="margin-top:8px;">
+        <button class="btn-outline" id="btnImportJson" type="button" style="width:100%;">📤 バックアップ復元（端末登録データ）</button>
       </div>
       <input type="file" id="importFileInput" accept=".json" style="display:none;">
     </div>
@@ -1493,45 +1489,14 @@
   </div>
 </div>
 
-<!-- First-Launch Password Setup Modal -->
-<div class="modal-backdrop" id="setupPwModal">
-  <div class="modal-sheet">
-    <div class="modal-head">
-      <h3>🔐 初回パスワード設定</h3>
-    </div>
-    <p class="modal-desc">
-      現在登録されている17名（既存登録者）の<strong>非表示・再表示</strong>を管理するパスワードを設定してください。<br>
-      <span style="font-size:12px;color:var(--text-muted);">※ ご自身で新規登録するデータはパスワード不要でそのまま使えます。</span>
-    </p>
-    <div class="form-error" id="setupPwError"></div>
-    <form id="setupPwForm" novalidate>
-      <div class="field">
-        <label for="setupPw1">パスワード（4文字以上）</label>
-        <div class="pw-input-wrap">
-          <input type="password" id="setupPw1" placeholder="例：1234" autocomplete="new-password" required>
-          <button class="pw-toggle" type="button" data-toggle-pw="setupPw1" aria-label="表示切替">👁</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="setupPw2">パスワード（確認用）</label>
-        <div class="pw-input-wrap">
-          <input type="password" id="setupPw2" placeholder="もう一度入力" autocomplete="new-password" required>
-          <button class="pw-toggle" type="button" data-toggle-pw="setupPw2" aria-label="表示切替">👁</button>
-        </div>
-      </div>
-      <button class="btn-submit" type="submit">パスワードを設定して開始</button>
-    </form>
-  </div>
-</div>
-
-<!-- Password Verification Prompt Modal -->
+<!-- Password Verification Prompt Modal (Owner Only) -->
 <div class="modal-backdrop" id="pwPromptModal">
   <div class="modal-sheet">
     <div class="modal-head">
-      <h3 id="pwPromptTitle">🔒 パスワードを入力</h3>
+      <h3 id="pwPromptTitle">🔒 管理者パスワード</h3>
       <button class="modal-close" id="pwPromptClose" type="button">×</button>
     </div>
-    <p class="modal-desc" id="pwPromptDesc">既存登録者の表示・非表示を変更するにはパスワードが必要です。</p>
+    <p class="modal-desc" id="pwPromptDesc">既存登録者の表示・非表示を変更するには管理者パスワードを入力してください。</p>
     <div class="form-error" id="pwPromptError"></div>
     <form id="pwPromptForm" novalidate>
       <div class="field">
@@ -1546,7 +1511,7 @@
   </div>
 </div>
 
-<!-- Visibility Management Modal (Unlocked via Password) -->
+<!-- Visibility Management Modal (Unlocked via Owner Password) -->
 <div class="modal-backdrop" id="visibilityModal">
   <div class="modal-sheet tall">
     <div class="modal-head">
@@ -1567,41 +1532,6 @@
   </div>
 </div>
 
-<!-- Change Password Modal -->
-<div class="modal-backdrop" id="changePwModal">
-  <div class="modal-sheet">
-    <div class="modal-head">
-      <h3>🔑 パスワードの変更</h3>
-      <button class="modal-close" id="changePwClose" type="button">×</button>
-    </div>
-    <div class="form-error" id="changePwError"></div>
-    <form id="changePwForm" novalidate>
-      <div class="field">
-        <label for="chgPwCurrent">現在のパスワード</label>
-        <div class="pw-input-wrap">
-          <input type="password" id="chgPwCurrent" autocomplete="current-password" required>
-          <button class="pw-toggle" type="button" data-toggle-pw="chgPwCurrent" aria-label="表示切替">👁</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="chgPwNew1">新しいパスワード（4文字以上）</label>
-        <div class="pw-input-wrap">
-          <input type="password" id="chgPwNew1" autocomplete="new-password" required>
-          <button class="pw-toggle" type="button" data-toggle-pw="chgPwNew1" aria-label="表示切替">👁</button>
-        </div>
-      </div>
-      <div class="field">
-        <label for="chgPwNew2">新しいパスワード（確認用）</label>
-        <div class="pw-input-wrap">
-          <input type="password" id="chgPwNew2" autocomplete="new-password" required>
-          <button class="pw-toggle" type="button" data-toggle-pw="chgPwNew2" aria-label="表示切替">👁</button>
-        </div>
-      </div>
-      <button class="btn-submit" type="submit">パスワードを変更する</button>
-    </form>
-  </div>
-</div>
-
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1609,31 +1539,22 @@
   'use strict';
 
   // =========================================================================
-  // 1. 初期データ（生定数計算表.xlsx 2026/12/22版 全17名）
+  // 1. 管理者専用 暗号化ボールト（既存17名・初期非表示・平文なし）
   // =========================================================================
-  const DEFAULT_PEOPLE = [
-    { id: 'p01', name: '田中慎二', birthday: '19560305', isDefault: true },
-    { id: 'p02', name: '伸一', birthday: '19551101', isDefault: true },
-    { id: 'p03', name: 'Saki', birthday: '20020331', isDefault: true },
-    { id: 'p04', name: 'K kun', birthday: '19871217', isDefault: true },
-    { id: 'p05', name: '藤井聡', birthday: '19681015', isDefault: true },
-    { id: 'p06', name: '美代子', birthday: '19350128', isDefault: true },
-    { id: 'p07', name: '渋野日向子', birthday: '19981115', isDefault: true },
-    { id: 'p08', name: '高市早苗', birthday: '19610307', isDefault: true },
-    { id: 'p09', name: '谷本', birthday: '19871224', isDefault: true },
-    { id: 'p10', name: '千歳　奥さん', birthday: '19890423', isDefault: true },
-    { id: 'p11', name: '池口　隼', birthday: '19870313', isDefault: true },
-    { id: 'p12', name: '田中　勲', birthday: '19580530', isDefault: true },
-    { id: 'p13', name: 'Jiima', birthday: '19900708', isDefault: true },
-    { id: 'p14', name: '高橋洋一', birthday: '19550912', isDefault: true },
-    { id: 'p15', name: '稲田', birthday: '19551012', isDefault: true },
-    { id: 'p16', name: '後藤仁志', birthday: '19551105', isDefault: true },
-    { id: 'p17', name: '南', birthday: '19880323', isDefault: true }
-  ];
-  const DEFAULT_ID_SET = new Set(DEFAULT_PEOPLE.map(x => x.id));
+  const OWNER_VAULT = {
+    salt: '4a701e4b78c3010a22272ac092470376',
+    rounds: 4000,
+    verifier: '51ee32c6686028edc8ab8dd7419094a003cfacd7de7cd2791162d6c79a242f13',
+    mac: '33c48fb3674d81f981a31a5cb6daba1973f448841fe2c60523cd880a3d73ebd5',
+    ct: 'KU7PssB3aFEMO1jfS0LmiWItpVhaNZfziJ+eMFZn+MU3RSOHJsFimFaDwdpw0/pJzUAQgPA889bkL95y58L46bfxicPmELysuP0TsEqbHwLNZJX0XERtt34twT6VnAgbncD1ArBNIIYrH8psJ1G8duKuN28mZ8t77xj32DgZqOz9NDeRQ7UWg1fqnxzafno7v941BUKFtYfvvmtf/G/2ICiCSQAlcXnEkiK5aNQ/wuO9+BsoGp6yt9Y1BXkw8UMNmg+Lyi9yMGVSBSXaW/EW/XgaADlIiGdJrnP6z4nVz5KD6GzOVzdAMW6jNdZXDqDahhKbHz+9CE/rZAWRBQOc1CqCt2IndnZDEi74za8BV4HN5Qotxjgjy86m//fsULnK8aLrd0ViKh2NFr6RtI+JiuprJ6NjGRJp159/wsvn/8ZoXDgQWuQRHzbk6YT2kTtinlnBTlG87g0E2y2KKxyaoWrnjhcY66Y2vyZytkB5LOo6xD4HHSuGwFOQrGHTAemHD0o3QqQFDFVVab3DIq1oUQw41M5T4GgPpUBzeFYfo9szfeuoGU3djSWEzsGVYvUz9LAZdVMlF11MfJ+7jeLamsOX0lssgXtT3a+bzlTw9mRGK5uruZHIB0v0gEt1/UZOEhP6a9HPPPINzHgxtAheZMbhFxSgQJcJM4LtsUGvoLox6pgcmlghkE68idzO1Cl3kULt0QbCUBcgzHdpJY4BWL0ArJhnHrquGtZRPNpMD/DytlLb5JCAwlaz3DmfavFvn0NFFxRE2xyjOD6y1WCpRrrLM+HM+MYWx2YcEsQFrhp/V4uTfC+m9RtznHhxQd34XM4Go5N4cOLMsL5aezQh366dmCeSBJQc2imYQcnEFOfbdpGxopSbGmNRFY/dgnr31rJfb95O0pWn0QQgQOwCq0VNAiF3gS2I63/nNuqvZLShtgndvyCRIIsn/7H/Ci+LExWczJpoHKRhx0s8FCGZM4Ou3+rD9BCYSgd4tFfZWg4VvsvgKTIVGv9AWbHDV91FEl3ADexgZtNWb4riaDvugf98sEc1BGWyPYvIRDrs8yiZtZRGhvPt3RPDkgSebhf2cX4fjl2OlxWScCJSEDBjaKzhxnshc8eDsjLjVnO8DUVf3MFJdO8Q6wLpF5MlwLIHctKZ5wKlryv3eZouXds0nbISydS5B9iPjr0IWTH9yMcn9LnVh20y8tNU62DF4a+0+13T3FnxkC35uPSRcWjb+nxtKkRcD5haJNhQANB9FUAaBBw1MMIclggYF3rzoJqtLYR5QAMqhEnqUu/XVvBYDyZIDSWI3u0007nhvORNYqwAIqXpijg9/7r5Ze7YfeLwMVsgXW4kpgF6gXM1TE3QwD0P67JNQu2DRjFeHlePq2kBGrcI9jJTLomFokO04NWaIEyIEGQIA3zD2MNJlpUgpgJLcxwdvEBQnAy+G+Ljz+jMVRYYQ+lAPL7isuI6yPljiTaoy4wQ46eTnc5Z8LucJN86+tZmfU+3gQJpHybWIJ35+u31fveoEF6615/vqzkfW9zSywFFx6bR92XlZuckbls6RlGb1oFgdL9oT8ENXvXFY2ScqITYTygXH0EhBvIKH59RJo4r6yKpFckReJqDFwpDnW5nmjhhay+qzcJT3EgQ8AGS8nRfGv+mK4HkDnezJ6zrxA+3nLcXuDI1iJrBwJKuyJzyOrgZP790lMG/FLJt0SzHe+Q7WQi8tBbpSKT9/DaFwBmeJZ4TZMa6hUU0pAN1lA86atheOM1LnOaStDUan1rmpHE1isrH+1L4/uifr0QDJA=='
+  };
+  const DEFAULT_ID_SET = new Set(Array.from({ length: 17 }, (_, i) => 'p' + String(i + 1).padStart(2, '0')));
 
-  const STORAGE_KEY = 'seishisuu_fortune_app_v1';
-  const SECURITY_KEY = 'seishisuu_fortune_security_v1';
+  const LOCAL_STORAGE_KEY = 'seishisuu_fortune_local_v2';
+  const OWNER_SHOWN_KEY = 'seishisuu_fortune_owner_shown_v2';
+  const LEGACY_STORAGE_KEY = 'seishisuu_fortune_app_v1';
+  const LEGACY_SECURITY_KEY = 'seishisuu_fortune_security_v1';
+
   const WEEKDAYS_FULL = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
   const WEEKDAYS_SHORT = ['日', '月', '火', '水', '木', '金', '土'];
 
@@ -1644,12 +1565,9 @@
 
   // State
   let storageAvailable = true;
-  let people = [];
-  let security = {
-    passwordHash: '',
-    hiddenIds: []
-  };
-  let hiddenIdSet = new Set();
+  let localPeople = [];          // この端末で新規登録した人（パスワード不要・常時表示）
+  let ownerShownDefaults = [];   // 管理者パスワードで表示ONにした既存登録者のみ保持
+  let unlockedDefaults = null;   // 認証モーダル表示中のみメモリ上に復号保持（閉じたら破棄）
   let pendingPwCallback = null;
   let state = {
     activeTab: 'list',
@@ -1657,7 +1575,7 @@
     calMode: 'year',        // 'year' | 'matrix' | 'allcal'
     baseYear: TODAY_YEAR,   // default current year (e.g., 2026)
     searchQuery: '',
-    selectedPersonId: 'p10', // Default matches sheet selection (千歳　奥さん) or first visible person
+    selectedPersonId: null,
     selectedCalYear: TODAY_YEAR,
     allCalYear: TODAY_YEAR,
     allCalMonth: TODAY_MONTH,
@@ -1666,84 +1584,155 @@
   };
 
   // =========================================================================
-  // 1.5 パスワードハッシュ（file://環境でも動作する純JS SHA-256）
+  // 1.5 純JS SHA-256（file://・https:// 両対応）& 管理者復号ロジック
   // =========================================================================
-  function sha256Hex(ascii) {
-    const rightRotate = (value, amount) => (value >>> amount) | (value << (32 - amount));
-    const maxWord = Math.pow(2, 32);
-    let result = '';
-    const words = [];
-    const utf8 = unescape(encodeURIComponent(ascii));
-    const asciiBitLength = utf8.length * 8;
-    const hash = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
-    const k = [
-      0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
-      0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
-      0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
-      0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
-      0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
-      0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
-      0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
-      0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
-    ];
-    let msg = utf8 + '\x80';
-    while ((msg.length % 64) - 56) msg += '\x00';
-    for (let i = 0; i < msg.length; i++) {
-      words[i >> 2] |= msg.charCodeAt(i) << (((3 - i) % 4) * 8);
-    }
-    words[words.length] = (asciiBitLength / maxWord) | 0;
-    words[words.length] = asciiBitLength;
-    for (let j = 0; j < words.length;) {
-      const w = words.slice(j, j += 16);
-      const oldHash = hash.slice(0);
-      for (let i = 0; i < 64; i++) {
+  const SHA256_K = [
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+  ];
+
+  function sha256Bytes(bytes) {
+    const len = bytes.length;
+    const bitLenHi = Math.floor((len * 8) / 0x100000000);
+    const bitLenLo = (len * 8) >>> 0;
+    const paddedLen = ((len + 9 + 63) >> 6) << 6;
+    const buf = new Uint8Array(paddedLen);
+    buf.set(bytes);
+    buf[len] = 0x80;
+    buf[paddedLen - 8] = (bitLenHi >>> 24) & 255;
+    buf[paddedLen - 7] = (bitLenHi >>> 16) & 255;
+    buf[paddedLen - 6] = (bitLenHi >>> 8) & 255;
+    buf[paddedLen - 5] = bitLenHi & 255;
+    buf[paddedLen - 4] = (bitLenLo >>> 24) & 255;
+    buf[paddedLen - 3] = (bitLenLo >>> 16) & 255;
+    buf[paddedLen - 2] = (bitLenLo >>> 8) & 255;
+    buf[paddedLen - 1] = bitLenLo & 255;
+
+    let h0 = 0x6a09e667, h1 = 0xbb67ae85, h2 = 0x3c6ef372, h3 = 0xa54ff53a;
+    let h4 = 0x510e527f, h5 = 0x9b05688c, h6 = 0x1f83d9ab, h7 = 0x5be0cd19;
+    const w = new Int32Array(64);
+
+    for (let off = 0; off < paddedLen; off += 64) {
+      for (let i = 0; i < 16; i++) {
+        const j = off + (i << 2);
+        w[i] = (buf[j] << 24) | (buf[j + 1] << 16) | (buf[j + 2] << 8) | buf[j + 3];
+      }
+      for (let i = 16; i < 64; i++) {
         const w15 = w[i - 15], w2 = w[i - 2];
-        const a = hash[0], e = hash[4];
-        const temp1 = hash[7]
-          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-          + ((e & hash[5]) ^ ((~e) & hash[6]))
-          + k[i]
-          + (w[i] = (i < 16) ? w[i] : (
-            w[i - 16]
-            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
-            + w[i - 7]
-            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-          ) | 0);
-        const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
-          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
-        hash.unshift((temp1 + temp2) | 0);
-        hash[4] = (hash[4] + temp1) | 0;
-        hash.pop();
+        const s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
+        const s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
+        w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
       }
-      for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      let a = h0, b = h1, c = h2, d = h3, e = h4, f = h5, g = h6, h = h7;
+      for (let i = 0; i < 64; i++) {
+        const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        const ch = (e & f) ^ ((~e) & g);
+        const t1 = (h + S1 + ch + SHA256_K[i] + w[i]) | 0;
+        const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        const maj = (a & b) ^ (a & c) ^ (b & c);
+        const t2 = (S0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0;
+      h4 = (h4 + e) | 0; h5 = (h5 + f) | 0; h6 = (h6 + g) | 0; h7 = (h7 + h) | 0;
     }
+
+    const out = new Uint8Array(32);
+    const hs = [h0, h1, h2, h3, h4, h5, h6, h7];
     for (let i = 0; i < 8; i++) {
-      for (let j = 3; j + 1; j--) {
-        const b = (hash[i] >> (j * 8)) & 255;
-        result += (b < 16 ? '0' : '') + b.toString(16);
-      }
+      out[i * 4]     = (hs[i] >>> 24) & 255;
+      out[i * 4 + 1] = (hs[i] >>> 16) & 255;
+      out[i * 4 + 2] = (hs[i] >>> 8) & 255;
+      out[i * 4 + 3] = hs[i] & 255;
     }
-    return result;
+    return out;
   }
 
-  function hashPassword(pw) {
-    return sha256Hex('seishisuu_pw_salt_v1::' + String(pw));
+  function bytesToHex(bytes) {
+    let hex = '';
+    for (let i = 0; i < bytes.length; i++) {
+      hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    }
+    return hex;
+  }
+
+  function strToUtf8Bytes(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    const utf8 = unescape(encodeURIComponent(str));
+    const arr = new Uint8Array(utf8.length);
+    for (let i = 0; i < utf8.length; i++) arr[i] = utf8.charCodeAt(i);
+    return arr;
+  }
+
+  function utf8BytesToStr(bytes) {
+    if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8').decode(bytes);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(bin));
+  }
+
+  function concatBytes(...arrays) {
+    const total = arrays.reduce((s, a) => s + a.length, 0);
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const a of arrays) { out.set(a, off); off += a.length; }
+    return out;
+  }
+
+  function normalizePassword(raw) {
+    return String(raw || '').trim().replace(/[０-９]/g, ch =>
+      String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)
+    );
+  }
+
+  function deriveOwnerKey(rawPw) {
+    const pw = normalizePassword(rawPw);
+    let cur = strToUtf8Bytes(OWNER_VAULT.salt + '::' + pw);
+    for (let i = 0; i < OWNER_VAULT.rounds; i++) {
+      cur = sha256Bytes(cur);
+    }
+    return cur;
+  }
+
+  function verifyAndDecryptOwnerVault(rawPw) {
+    const key = deriveOwnerKey(rawPw);
+    const ver = bytesToHex(sha256Bytes(concatBytes(strToUtf8Bytes('verify::'), key)));
+    if (ver !== OWNER_VAULT.verifier) return null;
+
+    const binStr = atob(OWNER_VAULT.ct);
+    const ctBytes = new Uint8Array(binStr.length);
+    for (let i = 0; i < binStr.length; i++) ctBytes[i] = binStr.charCodeAt(i);
+
+    const mac = bytesToHex(sha256Bytes(concatBytes(strToUtf8Bytes('mac::'), key, ctBytes)));
+    if (mac !== OWNER_VAULT.mac) return null;
+
+    const plainBytes = new Uint8Array(ctBytes.length);
+    const blocks = Math.ceil(ctBytes.length / 32);
+    for (let b = 0; b < blocks; b++) {
+      const ks = sha256Bytes(concatBytes(key, strToUtf8Bytes('::ctr::' + b)));
+      const start = b * 32;
+      const end = Math.min(start + 32, ctBytes.length);
+      for (let j = start; j < end; j++) {
+        plainBytes[j] = ctBytes[j] ^ ks[j - start];
+      }
+    }
+    const parsed = JSON.parse(utf8BytesToStr(plainBytes));
+    return Array.isArray(parsed) ? parsed : null;
   }
 
   function isDefaultPerson(p) {
     return Boolean(p && (p.isDefault === true || DEFAULT_ID_SET.has(p.id)));
   }
 
-  function isPersonVisible(p) {
-    return !(isDefaultPerson(p) && hiddenIdSet.has(p.id));
-  }
-
   function getVisiblePeople() {
-    return people.filter(isPersonVisible);
-  }
-
-  function getDefaultPeopleList() {
-    return people.filter(isDefaultPerson);
+    return [...ownerShownDefaults, ...localPeople];
   }
 
   // =========================================================================
@@ -1889,56 +1878,74 @@
   // 3. 永続化 (localStorage + フォールバック)
   // =========================================================================
   function loadPeople() {
+    localPeople = [];
+    ownerShownDefaults = [];
     try {
       const testKey = '__ls_test__';
       localStorage.setItem(testKey, '1');
       localStorage.removeItem(testKey);
 
-      const secRaw = localStorage.getItem(SECURITY_KEY);
-      if (secRaw) {
-        const secParsed = JSON.parse(secRaw);
-        if (secParsed && typeof secParsed === 'object') {
-          security.passwordHash = typeof secParsed.passwordHash === 'string' ? secParsed.passwordHash : '';
-          security.hiddenIds = Array.isArray(secParsed.hiddenIds) ? secParsed.hiddenIds.map(String) : [];
-          hiddenIdSet = new Set(security.hiddenIds);
+      // Clean one-time migration from legacy v1 (preserve ONLY non-default local additions)
+      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+      if (legacyRaw) {
+        try {
+          const leg = JSON.parse(legacyRaw);
+          if (Array.isArray(leg)) {
+            const migratedLocals = leg
+              .filter(x => x && x.name && parseBirthday(x.birthday) && !(x.isDefault === true || DEFAULT_ID_SET.has(x.id)))
+              .map(x => ({ id: String(x.id), name: String(x.name), birthday: parseBirthday(x.birthday).str, isDefault: false }));
+            if (migratedLocals.length > 0 && !localStorage.getItem(LOCAL_STORAGE_KEY)) {
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(migratedLocals));
+            }
+          }
+        } catch (_) {}
+        localStorage.removeItem(LEGACY_STORAGE_KEY);
+        localStorage.removeItem(LEGACY_SECURITY_KEY);
+      }
+
+      const localRaw = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (localRaw) {
+        const parsed = JSON.parse(localRaw);
+        if (Array.isArray(parsed)) {
+          localPeople = parsed
+            .filter(x => x && x.name && parseBirthday(x.birthday) && !DEFAULT_ID_SET.has(x.id))
+            .map(x => ({ id: String(x.id), name: String(x.name), birthday: parseBirthday(x.birthday).str, isDefault: false }));
         }
       }
 
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          people = parsed
-            .filter(x => x && x.name && parseBirthday(x.birthday))
-            .map(x => ({
-              ...x,
-              isDefault: x.isDefault === true || DEFAULT_ID_SET.has(x.id)
-            }));
-          if (people.length > 0) return;
+      const shownRaw = localStorage.getItem(OWNER_SHOWN_KEY);
+      if (shownRaw) {
+        const parsed = JSON.parse(shownRaw);
+        if (Array.isArray(parsed)) {
+          ownerShownDefaults = parsed
+            .filter(x => x && x.name && parseBirthday(x.birthday) && DEFAULT_ID_SET.has(x.id))
+            .map(x => ({ id: String(x.id), name: String(x.name), birthday: parseBirthday(x.birthday).str, isDefault: true }));
         }
       }
     } catch (e) {
       storageAvailable = false;
       document.getElementById('storageNotice').classList.add('show');
     }
-    people = DEFAULT_PEOPLE.map(x => ({ ...x }));
   }
 
-  function savePeople() {
+  function saveLocalPeople() {
     if (!storageAvailable) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(localPeople));
     } catch (e) {
       storageAvailable = false;
       document.getElementById('storageNotice').classList.add('show');
     }
   }
 
-  function saveSecurity() {
-    security.hiddenIds = Array.from(hiddenIdSet);
+  function saveOwnerShownDefaults() {
     if (!storageAvailable) return;
     try {
-      localStorage.setItem(SECURITY_KEY, JSON.stringify(security));
+      if (ownerShownDefaults.length === 0) {
+        localStorage.removeItem(OWNER_SHOWN_KEY);
+      } else {
+        localStorage.setItem(OWNER_SHOWN_KEY, JSON.stringify(ownerShownDefaults));
+      }
     } catch (e) {
       storageAvailable = false;
       document.getElementById('storageNotice').classList.add('show');
@@ -2558,7 +2565,7 @@
   }
 
   function openEditModal(id) {
-    const target = people.find(p => p.id === id);
+    const target = getVisiblePeople().find(p => p.id === id);
     if (!target) return;
     const p = parseBirthday(target.birthday);
     const isDef = isDefaultPerson(target);
@@ -2576,7 +2583,7 @@
   }
 
   // =========================================================================
-  // 7.5 パスワード管理 & 既存登録者の表示・非表示管理
+  // 7.5 管理者パスワード認証 & 既存登録者の表示・非表示管理
   // =========================================================================
   function showFormError(elId, msg) {
     const el = document.getElementById(elId);
@@ -2589,26 +2596,10 @@
     }
   }
 
-  function openSetupPwModal(onComplete) {
-    pendingPwCallback = typeof onComplete === 'function' ? onComplete : null;
-    document.getElementById('setupPw1').value = '';
-    document.getElementById('setupPw2').value = '';
-    showFormError('setupPwError', '');
-    document.getElementById('setupPwModal').classList.add('open');
-  }
-
-  function closeSetupPwModal() {
-    document.getElementById('setupPwModal').classList.remove('open');
-  }
-
-  function requestPassword(title, desc, onSuccess) {
-    if (!security.passwordHash) {
-      openSetupPwModal(onSuccess);
-      return;
-    }
+  function requestOwnerPassword(title, desc, onSuccess) {
     pendingPwCallback = onSuccess;
-    document.getElementById('pwPromptTitle').textContent = title || '🔒 パスワードを入力';
-    document.getElementById('pwPromptDesc').textContent = desc || '既存登録者の表示・非表示を変更するにはパスワードが必要です。';
+    document.getElementById('pwPromptTitle').textContent = title || '🔒 管理者パスワード';
+    document.getElementById('pwPromptDesc').textContent = desc || '既存登録者の表示・非表示を変更するには管理者パスワードを入力してください。';
     document.getElementById('pwPromptInput').value = '';
     showFormError('pwPromptError', '');
     document.getElementById('pwPromptModal').classList.add('open');
@@ -2622,25 +2613,26 @@
   }
 
   function renderVisibilityManager() {
-    const defaults = getDefaultPeopleList();
-    const hiddenCnt = defaults.filter(p => hiddenIdSet.has(p.id)).length;
-    const shownCnt = defaults.length - hiddenCnt;
+    if (!Array.isArray(unlockedDefaults)) return;
+    const shownSet = new Set(ownerShownDefaults.map(x => x.id));
+    const shownCnt = unlockedDefaults.filter(p => shownSet.has(p.id)).length;
+    const hiddenCnt = unlockedDefaults.length - shownCnt;
     document.getElementById('visSummary').innerHTML = `
-      <span>既存登録者（${defaults.length}名）</span>
+      <span>既存登録者（${unlockedDefaults.length}名）</span>
       <span>表示 ${shownCnt}名 ／ 非表示 ${hiddenCnt}名</span>
     `;
-    document.getElementById('visList').innerHTML = defaults.map(p => {
-      const isHidden = hiddenIdSet.has(p.id);
+    document.getElementById('visList').innerHTML = unlockedDefaults.map(p => {
+      const isShown = shownSet.has(p.id);
       const parsed = parseBirthday(p.birthday);
       const bdayFmt = parsed ? formatYMD(parsed.y, parsed.m, parsed.d) : p.birthday;
       return `
-        <div class="vis-row ${isHidden ? 'is-hidden' : ''}">
+        <div class="vis-row ${isShown ? '' : 'is-hidden'}">
           <div>
             <div class="vis-name">${escapeHtml(p.name)}</div>
-            <div class="vis-bday">${bdayFmt} ・ ${isHidden ? '非表示中' : '表示中'}</div>
+            <div class="vis-bday">${bdayFmt} ・ ${isShown ? '表示中' : '非表示中'}</div>
           </div>
           <label class="ios-switch" aria-label="${escapeHtml(p.name)}の表示切替">
-            <input type="checkbox" data-vis-toggle="${escapeHtml(p.id)}" ${isHidden ? '' : 'checked'}>
+            <input type="checkbox" data-vis-toggle="${escapeHtml(p.id)}" ${isShown ? 'checked' : ''}>
             <span class="ios-slider"></span>
           </label>
         </div>
@@ -2648,31 +2640,16 @@
     }).join('');
   }
 
-  function openVisibilityModal() {
+  function openVisibilityModal(decryptedList) {
+    unlockedDefaults = decryptedList;
     renderVisibilityManager();
     document.getElementById('visibilityModal').classList.add('open');
   }
 
   function closeVisibilityModal() {
     document.getElementById('visibilityModal').classList.remove('open');
+    unlockedDefaults = null; // 閉じたら即座にメモリから破棄して再ロック
     refreshAllViews();
-  }
-
-  function openChangePwModal() {
-    if (!security.passwordHash) {
-      openSetupPwModal();
-      return;
-    }
-    document.getElementById('chgPwCurrent').value = '';
-    document.getElementById('chgPwNew1').value = '';
-    document.getElementById('chgPwNew2').value = '';
-    showFormError('changePwError', '');
-    document.getElementById('changePwModal').classList.add('open');
-    setTimeout(() => document.getElementById('chgPwCurrent').focus(), 80);
-  }
-
-  function closeChangePwModal() {
-    document.getElementById('changePwModal').classList.remove('open');
   }
 
   function refreshAllViews() {
@@ -2718,15 +2695,14 @@
       setTimeout(() => document.getElementById('regName').focus(), 100);
     });
     const openVisFlow = () => {
-      requestPassword(
+      requestOwnerPassword(
         '🔒 既存登録者の表示・非表示管理',
-        '現在登録されている17名の非表示・再表示を切り替えるにはパスワードを入力してください。',
-        () => openVisibilityModal()
+        '既存登録者（17名）の表示・非表示を切り替えるには管理者パスワードを入力してください。',
+        (decryptedList) => openVisibilityModal(decryptedList)
       );
     };
     document.getElementById('btnManageVisibility').addEventListener('click', openVisFlow);
     document.getElementById('btnOpenVisFromTab3').addEventListener('click', openVisFlow);
-    document.getElementById('btnOpenChangePw').addEventListener('click', openChangePwModal);
 
     // Password eye toggles (global)
     document.addEventListener('click', (e) => {
@@ -2737,29 +2713,7 @@
       input.type = input.type === 'password' ? 'text' : 'password';
     });
 
-    // First-launch setup password submit
-    document.getElementById('setupPwForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const pw1 = document.getElementById('setupPw1').value;
-      const pw2 = document.getElementById('setupPw2').value;
-      if (pw1.length < 4) {
-        showFormError('setupPwError', 'パスワードは4文字以上で設定してください。');
-        return;
-      }
-      if (pw1 !== pw2) {
-        showFormError('setupPwError', '確認用パスワードが一致しません。');
-        return;
-      }
-      security.passwordHash = hashPassword(pw1);
-      saveSecurity();
-      const cb = pendingPwCallback;
-      pendingPwCallback = null;
-      closeSetupPwModal();
-      showToast('パスワードを設定しました');
-      if (cb) cb();
-    });
-
-    // Password verification modal
+    // Owner password verification modal
     document.getElementById('pwPromptClose').addEventListener('click', closePwPromptModal);
     document.getElementById('pwPromptModal').addEventListener('click', (e) => {
       if (e.target.id === 'pwPromptModal') closePwPromptModal();
@@ -2767,18 +2721,19 @@
     document.getElementById('pwPromptForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const entered = document.getElementById('pwPromptInput').value;
-      if (!entered) {
+      if (!entered.trim()) {
         showFormError('pwPromptError', 'パスワードを入力してください。');
         return;
       }
-      if (hashPassword(entered) !== security.passwordHash) {
+      const decrypted = verifyAndDecryptOwnerVault(entered);
+      if (!decrypted) {
         showFormError('pwPromptError', 'パスワードが正しくありません。');
         document.getElementById('pwPromptInput').select();
         return;
       }
       const cb = pendingPwCallback;
       closePwPromptModal();
-      if (cb) cb();
+      if (cb) cb(decrypted);
     });
 
     // Visibility manager modal controls
@@ -2792,55 +2747,38 @@
     });
     document.getElementById('visList').addEventListener('change', (e) => {
       const cb = e.target.closest('[data-vis-toggle]');
-      if (!cb) return;
+      if (!cb || !Array.isArray(unlockedDefaults)) return;
       const id = cb.dataset.visToggle;
-      if (cb.checked) hiddenIdSet.delete(id);
-      else hiddenIdSet.add(id);
-      saveSecurity();
+      if (cb.checked) {
+        if (!ownerShownDefaults.some(x => x.id === id)) {
+          const orig = unlockedDefaults.find(x => x.id === id);
+          if (orig) {
+            const byId = new Map(ownerShownDefaults.map(x => [x.id, x]));
+            byId.set(orig.id, { ...orig });
+            ownerShownDefaults = unlockedDefaults.filter(x => byId.has(x.id)).map(x => byId.get(x.id));
+          }
+        }
+      } else {
+        ownerShownDefaults = ownerShownDefaults.filter(x => x.id !== id);
+      }
+      saveOwnerShownDefaults();
       renderVisibilityManager();
       refreshAllViews();
     });
     document.getElementById('btnHideAllDefault').addEventListener('click', () => {
-      getDefaultPeopleList().forEach(p => hiddenIdSet.add(p.id));
-      saveSecurity();
+      ownerShownDefaults = [];
+      saveOwnerShownDefaults();
       renderVisibilityManager();
       refreshAllViews();
       showToast('既存登録者を全員非表示にしました');
     });
     document.getElementById('btnShowAllDefault').addEventListener('click', () => {
-      hiddenIdSet.clear();
-      saveSecurity();
+      if (!Array.isArray(unlockedDefaults)) return;
+      ownerShownDefaults = unlockedDefaults.map(x => ({ ...x }));
+      saveOwnerShownDefaults();
       renderVisibilityManager();
       refreshAllViews();
       showToast('既存登録者を全員再表示しました');
-    });
-
-    // Change password modal
-    document.getElementById('changePwClose').addEventListener('click', closeChangePwModal);
-    document.getElementById('changePwModal').addEventListener('click', (e) => {
-      if (e.target.id === 'changePwModal') closeChangePwModal();
-    });
-    document.getElementById('changePwForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const cur = document.getElementById('chgPwCurrent').value;
-      const n1 = document.getElementById('chgPwNew1').value;
-      const n2 = document.getElementById('chgPwNew2').value;
-      if (hashPassword(cur) !== security.passwordHash) {
-        showFormError('changePwError', '現在のパスワードが正しくありません。');
-        return;
-      }
-      if (n1.length < 4) {
-        showFormError('changePwError', '新しいパスワードは4文字以上で入力してください。');
-        return;
-      }
-      if (n1 !== n2) {
-        showFormError('changePwError', '確認用パスワードが一致しません。');
-        return;
-      }
-      security.passwordHash = hashPassword(n1);
-      saveSecurity();
-      closeChangePwModal();
-      showToast('パスワードを変更しました');
     });
 
     // Search
@@ -2966,7 +2904,7 @@
       const digits = regDigits.value.trim();
       if (!name) { showToast('名前を入力してください'); return; }
       const p = parseBirthday(digits);
-      if (!p) { showToast('誕生日は正しい8桁（例: 19890423）で入力してください'); return; }
+      if (!p) { showToast('誕生日は正しい8桁（例: 19900101）で入力してください'); return; }
 
       const newPerson = {
         id: 'u_' + Date.now(),
@@ -2974,8 +2912,8 @@
         birthday: p.str,
         isDefault: false
       };
-      people.push(newPerson);
-      savePeople();
+      localPeople.push(newPerson);
+      saveLocalPeople();
       state.selectedPersonId = newPerson.id;
       document.getElementById('regName').value = '';
       regPicker.value = '';
@@ -3003,28 +2941,37 @@
       const p = parseBirthday(editDigits.value.trim());
       if (!name) { showToast('名前を入力してください'); return; }
       if (!p) { showToast('正しい誕生日を入力してください'); return; }
-      const target = people.find(x => x.id === id);
-      if (target) {
-        target.name = name;
-        target.birthday = p.str;
-        savePeople();
+      const localTarget = localPeople.find(x => x.id === id);
+      if (localTarget) {
+        localTarget.name = name;
+        localTarget.birthday = p.str;
+        saveLocalPeople();
         closeEditModal();
-        renderTabList();
-        if (state.activeTab === 'calendar') renderTabCalendar();
+        refreshAllViews();
         showToast('登録内容を更新しました');
+        return;
+      }
+      const defTarget = ownerShownDefaults.find(x => x.id === id);
+      if (defTarget) {
+        defTarget.name = name;
+        defTarget.birthday = p.str;
+        saveOwnerShownDefaults();
+        closeEditModal();
+        refreshAllViews();
+        showToast('表示内容を更新しました');
       }
     });
 
     document.getElementById('btnHideInModal').addEventListener('click', () => {
       const id = document.getElementById('editId').value;
-      const target = people.find(x => x.id === id);
+      const target = ownerShownDefaults.find(x => x.id === id);
       if (!target) return;
-      requestPassword(
+      requestOwnerPassword(
         '🙈 リストから非表示にする',
-        `「${target.name}」をリストから非表示にするにはパスワードを入力してください。`,
+        `「${target.name}」をリストから非表示にするには管理者パスワードを入力してください。`,
         () => {
-          hiddenIdSet.add(target.id);
-          saveSecurity();
+          ownerShownDefaults = ownerShownDefaults.filter(x => x.id !== target.id);
+          saveOwnerShownDefaults();
           closeEditModal();
           refreshAllViews();
           showToast(`「${target.name}」を非表示にしました`);
@@ -3034,11 +2981,11 @@
 
     document.getElementById('btnDeleteInModal').addEventListener('click', () => {
       const id = document.getElementById('editId').value;
-      const target = people.find(x => x.id === id);
-      if (!target || isDefaultPerson(target)) return;
+      const target = localPeople.find(x => x.id === id);
+      if (!target) return;
       if (!confirm(`「${target.name}」を削除してもよろしいですか？`)) return;
-      people = people.filter(x => x.id !== id);
-      savePeople();
+      localPeople = localPeople.filter(x => x.id !== id);
+      saveLocalPeople();
       closeEditModal();
       refreshAllViews();
       showToast(`「${target.name}」を削除しました`);
@@ -3071,7 +3018,7 @@
       showToast('バックアップを保存しました');
     });
 
-    // Import JSON (merges/adds as local entries without exposing hidden defaults)
+    // Import JSON (merges/adds as local entries only)
     const importInput = document.getElementById('importFileInput');
     document.getElementById('btnImportJson').addEventListener('click', () => importInput.click());
     importInput.addEventListener('change', (e) => {
@@ -3095,15 +3042,15 @@
             showToast('端末登録データが見つかりませんでした');
             return;
           }
-          const existingLocalIds = new Set(people.filter(p => !isDefaultPerson(p)).map(p => p.id));
+          const existingLocalIds = new Set(localPeople.map(p => p.id));
           let added = 0;
           imported.forEach(item => {
             if (!existingLocalIds.has(item.id)) {
-              people.push(item);
+              localPeople.push(item);
               added++;
             }
           });
-          savePeople();
+          saveLocalPeople();
           refreshAllViews();
           showToast(`${added}名の端末登録データを読み込みました`);
         } catch {
@@ -3113,34 +3060,13 @@
       reader.readAsText(file, 'utf-8');
       importInput.value = '';
     });
-
-    // Reset Default (password required, preserves local additions)
-    document.getElementById('btnResetDefault').addEventListener('click', () => {
-      requestPassword(
-        '↺ 初期17名を元の状態に復元',
-        '既存登録者（初期17名）を原本データに戻し再表示するにはパスワードを入力してください。※この端末で新規登録したデータは保持されます。',
-        () => {
-          const localOnly = people.filter(p => !isDefaultPerson(p));
-          people = [...DEFAULT_PEOPLE.map(x => ({ ...x })), ...localOnly];
-          hiddenIdSet.clear();
-          savePeople();
-          saveSecurity();
-          state.selectedPersonId = 'p10';
-          refreshAllViews();
-          showToast('初期17名を復元・再表示しました');
-        }
-      );
-    });
   }
 
-  // Boot
+  // Boot (初期状態は既存17名を非表示・初回パスワード設定画面なし)
   loadPeople();
   initYearSelect();
   bindEvents();
   renderTabList();
-  if (!security.passwordHash) {
-    openSetupPwModal();
-  }
 })();
 </script>
 </body>
