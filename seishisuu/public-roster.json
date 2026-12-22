@@ -1,4 +1,23 @@
 {
-  "updatedAt": "2026-12-23T07:13:00+09:00",
-  "people": []
+  "updatedAt": "2026-12-22T22:36:54.682Z",
+  "people": [
+    {
+      "id": "p07",
+      "name": "渋野日向子",
+      "birthday": "19981115",
+      "isDefault": true
+    },
+    {
+      "id": "p08",
+      "name": "高市早苗",
+      "birthday": "19610307",
+      "isDefault": true
+    },
+    {
+      "id": "p09",
+      "name": "谷本",
+      "birthday": "19871224",
+      "isDefault": true
+    }
+  ]
 }
