@@ -2591,6 +2591,7 @@
     if (location.protocol === 'file:') return;
     const parsePayload = (data) => {
       if (!data || !Array.isArray(data.people)) return null;
+      fetchedCustomYears = Array.isArray(data.customYears) ? data.customYears.filter(y => Number.isInteger(y)) : [];
       return data.people
         .filter(x => x && x.name && parseBirthday(x.birthday))
         .map(x => ({
@@ -2623,11 +2624,13 @@
     }
 
     if (fetched !== null) {
-      const prevSig = JSON.stringify(ownerShownDefaults);
-      const nextSig = JSON.stringify(fetched);
+      const prevSig = JSON.stringify(ownerShownDefaults) + '|Y' + JSON.stringify(publishedCustomYears);
+      const nextSig = JSON.stringify(fetched) + '|Y' + JSON.stringify(fetchedCustomYears || []);
       if (prevSig !== nextSig) {
         ownerShownDefaults = fetched;
+        publishedCustomYears = fetchedCustomYears || [];
         saveOwnerShownDefaults();
+        savePublishedYears();
         refreshAllViews();
       }
     }
@@ -2668,6 +2671,7 @@
 
     const payloadObj = {
       updatedAt: new Date().toISOString(),
+      customYears: effectiveCustomYears(),
       people: listToPublish.map(p => ({
         id: p.id,
         name: p.name,
@@ -2697,6 +2701,10 @@
       const errTxt = await putRes.text().catch(() => '');
       throw new Error(`更新失敗 (HTTP ${putRes.status}) ${errTxt.slice(0, 80)}`);
     }
+    publishedCustomYears = payloadObj.customYears;
+    savePublishedYears();
+    saveCustomYears([]);
+    saveHiddenYears([]);
     return true;
   }
 
@@ -3318,7 +3326,41 @@
   }
 
   const CUSTOM_YEARS_KEY = 'seishisuu_custom_years_v1';
+  const CUSTOM_YEARS_HIDDEN_KEY = 'seishisuu_custom_years_hidden_v1';
+  const PUBLISHED_YEARS_KEY = 'seishisuu_published_years_v1';
   let yearLongPressed = false;
+  let publishedCustomYears = (() => {
+    try {
+      const a = JSON.parse(localStorage.getItem(PUBLISHED_YEARS_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(y => Number.isInteger(y)) : [];
+    } catch (e) { return []; }
+  })();
+  let fetchedCustomYears = null;
+  function savePublishedYears() {
+    try { localStorage.setItem(PUBLISHED_YEARS_KEY, JSON.stringify(publishedCustomYears)); } catch (e) {}
+  }
+  function loadHiddenYears() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(CUSTOM_YEARS_HIDDEN_KEY) || '[]');
+      return Array.isArray(arr) ? arr.filter(y => Number.isInteger(y)) : [];
+    } catch (e) { return []; }
+  }
+  function saveHiddenYears(list) {
+    try { localStorage.setItem(CUSTOM_YEARS_HIDDEN_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  function defaultCalYears() {
+    const s = Math.min(TODAY_YEAR, 2026);
+    const arr = [];
+    for (let y = s; y <= s + 10; y++) arr.push(y);
+    return arr;
+  }
+  function effectiveCustomYears() {
+    const def = defaultCalYears();
+    const hidden = loadHiddenYears();
+    const set = new Set([...publishedCustomYears, ...loadCustomYears()]);
+    hidden.forEach(y => set.delete(y));
+    return [...set].filter(y => !def.includes(y)).sort((a, b) => a - b);
+  }
   function loadCustomYears() {
     try {
       const arr = JSON.parse(localStorage.getItem(CUSTOM_YEARS_KEY) || '[]');
@@ -3333,7 +3375,7 @@
     const startYear = Math.min(TODAY_YEAR, 2026);
     const years = [];
     for (let y = startYear; y <= startYear + 10; y++) years.push(y);
-    const addedYears = loadCustomYears().filter(y => !years.includes(y));
+    const addedYears = effectiveCustomYears();
     const allYears = [...new Set([...addedYears, ...years])].sort((a, b) => a - b);
 
     const chipFor = (y) => {
@@ -4128,6 +4170,10 @@
         const y = parseInt(chip.dataset.addedYear, 10);
         if (confirm(`${y}年を削除しますか？`)) {
           saveCustomYears(loadCustomYears().filter(x => x !== y));
+          if (publishedCustomYears.includes(y)) {
+            const hidden = loadHiddenYears();
+            if (!hidden.includes(y)) { hidden.push(y); saveHiddenYears(hidden); }
+          }
           if (state.selectedCalYear === y) state.selectedCalYear = state.baseYear;
           renderTabCalendar();
           showToast(`${y}年を削除しました`);
