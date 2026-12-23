@@ -1112,8 +1112,8 @@
     text-align: center;
   }
   .book-table th { background: var(--primary-soft, #EEF2FF); font-weight: 800; }
-  .book-table { border: 2.5px solid #525252; }
-  .book-table th.gsep, .book-table td.gsep { border-left: 2.5px solid #525252; }
+  .book-table { outline: 1px solid #404040; outline-offset: -1px; }
+  .book-table th.gsep, .book-table td.gsep { border-right: 1px solid #404040; }
   .book-table td.num, .book-table td.day { font-weight: 800; color: var(--primary-dark); }
   .meaning-card .calc-line {
     font-family: ui-monospace, Menlo, monospace;
@@ -1639,19 +1639,19 @@
     </div>
     <div class="table-scroll">
       <table class="book-table">
-        <tr><th></th><th colspan="2">社会</th><th class="gsep"></th><th colspan="2">個人年運</th><th class="gsep"></th><th colspan="2">月運</th></tr>
-        <tr><th></th><th>＋</th><th>−</th><th class="gsep"></th><th>＋</th><th>−</th><th class="gsep"></th><th>＋</th><th>−</th></tr>
-          <tr><td class="num">1</td><td>出発</td><td>不安</td><td class="gsep num">1</td><td>発展</td><td>孤立</td><td class="gsep num">1</td><td>大欲</td><td>我欲</td></tr>
-          <tr><td class="num">2</td><td>妥協</td><td>対立</td><td class="gsep num">2</td><td>協力</td><td>忍耐</td><td class="gsep num">2</td><td>謙虚</td><td>忍耐</td></tr>
-          <tr><td class="num">3</td><td>奉仕</td><td>災</td><td class="gsep num">3</td><td>奉仕</td><td>停滞（スランプ）</td><td class="gsep num">3</td><td>奉仕</td><td>消沈</td></tr>
-          <tr><td class="num">4</td><td>希望</td><td>挫折</td><td class="gsep num">4</td><td>夢</td><td>不調</td><td class="gsep num">4</td><td>集中</td><td>惑い</td></tr>
-          <tr><td class="num">5</td><td>復活</td><td>不安</td><td class="gsep num">5</td><td>才能</td><td>動揺</td><td class="gsep num">5</td><td>能力発揮</td><td>不安定</td></tr>
-          <tr><td class="num">6</td><td>活況</td><td>堕落</td><td class="gsep num">6</td><td>上昇</td><td>下降</td><td class="gsep num">6</td><td>楽</td><td>苦</td></tr>
-          <tr><td class="num">7</td><td>神仏</td><td>魔</td><td class="gsep num">7</td><td>休息</td><td>低落</td><td class="gsep num">7</td><td>神仏教生</td><td>気分不順</td></tr>
-          <tr><td class="num">8</td><td>繁栄</td><td>過度</td><td class="gsep num">8</td><td>実現</td><td>欲望</td><td class="gsep num">8</td><td>栄</td><td>欠損</td></tr>
-          <tr><td class="num">9</td><td>再生</td><td>破滅</td><td class="gsep num">9</td><td>基本</td><td>邪気</td><td class="gsep num">9</td><td>明つきあい</td><td>暗つきあい</td></tr>
-          <tr><td class="num">0</td><td>吉</td><td>凶</td><td class="gsep num">11</td><td>精神活動</td><td>プレッシャー</td><td class="gsep num">11</td><td>11＝1＋1＝2で見る</td><td>11＝1＋1＝2で見る</td></tr>
-          <tr><td class="num"></td><td></td><td></td><td class="gsep num">22</td><td>ラッキー</td><td>拡大</td><td class="gsep num">22</td><td>22＝2＋2＝4で見る</td><td>22＝2＋2＝4で見る</td></tr>
+        <tr><th></th><th colspan="2" class="gsep">社会</th><th></th><th colspan="2" class="gsep">個人年運</th><th></th><th colspan="2">月運</th></tr>
+        <tr><th></th><th>＋</th><th class="gsep">−</th><th></th><th>＋</th><th class="gsep">−</th><th></th><th>＋</th><th>−</th></tr>
+          <tr><td class="num">1</td><td>出発</td><td class="gsep">不安</td><td class="num">1</td><td>発展</td><td class="gsep">孤立</td><td class="num">1</td><td>大欲</td><td>我欲</td></tr>
+          <tr><td class="num">2</td><td>妥協</td><td class="gsep">対立</td><td class="num">2</td><td>協力</td><td class="gsep">忍耐</td><td class="num">2</td><td>謙虚</td><td>忍耐</td></tr>
+          <tr><td class="num">3</td><td>奉仕</td><td class="gsep">災</td><td class="num">3</td><td>奉仕</td><td class="gsep">停滞（スランプ）</td><td class="num">3</td><td>奉仕</td><td>消沈</td></tr>
+          <tr><td class="num">4</td><td>希望</td><td class="gsep">挫折</td><td class="num">4</td><td>夢</td><td class="gsep">不調</td><td class="num">4</td><td>集中</td><td>惑い</td></tr>
+          <tr><td class="num">5</td><td>復活</td><td class="gsep">不安</td><td class="num">5</td><td>才能</td><td class="gsep">動揺</td><td class="num">5</td><td>能力発揮</td><td>不安定</td></tr>
+          <tr><td class="num">6</td><td>活況</td><td class="gsep">堕落</td><td class="num">6</td><td>上昇</td><td class="gsep">下降</td><td class="num">6</td><td>楽</td><td>苦</td></tr>
+          <tr><td class="num">7</td><td>神仏</td><td class="gsep">魔</td><td class="num">7</td><td>休息</td><td class="gsep">低落</td><td class="num">7</td><td>神仏教生</td><td>気分不順</td></tr>
+          <tr><td class="num">8</td><td>繁栄</td><td class="gsep">過度</td><td class="num">8</td><td>実現</td><td class="gsep">欲望</td><td class="num">8</td><td>栄</td><td>欠損</td></tr>
+          <tr><td class="num">9</td><td>再生</td><td class="gsep">破滅</td><td class="num">9</td><td>基本</td><td class="gsep">邪気</td><td class="num">9</td><td>明つきあい</td><td>暗つきあい</td></tr>
+          <tr><td class="num">0</td><td>吉</td><td class="gsep">凶</td><td class="num">11</td><td>精神活動</td><td class="gsep">プレッシャー</td><td class="num">11</td><td>11＝1＋1＝2で見る</td><td>11＝1＋1＝2で見る</td></tr>
+          <tr><td class="num"></td><td></td><td class="gsep"></td><td class="num">22</td><td>ラッキー</td><td class="gsep">拡大</td><td class="num">22</td><td>22＝2＋2＝4で見る</td><td>22＝2＋2＝4で見る</td></tr>
       </table>
     </div>
     <div class="section-head">
@@ -1659,15 +1659,15 @@
     </div>
     <div class="table-scroll">
       <table class="book-table">
-        <tr><th></th><th colspan="2">社会</th><th class="gsep"></th><th colspan="2">個人</th><th class="gsep"></th><th>単位</th></tr>
-        <tr><th></th><th>＋</th><th>−</th><th class="gsep"></th><th>＋</th><th>−</th><th class="gsep"></th><th></th></tr>
-          <tr><td class="day">日</td><td>明</td><td>暗</td><td class="gsep day">日</td><td>おだやか</td><td>陰</td><td class="gsep day">日</td><td>前後</td></tr>
-          <tr><td class="day">月</td><td>包容力</td><td>忍耐</td><td class="gsep day">月</td><td>男らしさ（山）女らしさ（海）</td><td>男＝頑固 女＝我儘</td><td class="gsep day">月</td><td>幸抱</td></tr>
-          <tr><td class="day">火</td><td>慎重</td><td>トラブル発生</td><td class="gsep day">火</td><td>注意力</td><td>神経質、悩み、病</td><td class="gsep day">火</td><td>予知能力</td></tr>
-          <tr><td class="day">水</td><td>管理力</td><td>我欲</td><td class="gsep day">水</td><td>統率力</td><td>自己本意</td><td class="gsep day">水</td><td>自己</td></tr>
-          <tr><td class="day">木</td><td>集中力</td><td>強引</td><td class="gsep day">木</td><td>器用、几帳面、真面目</td><td>負けず嫌い、一刻</td><td class="gsep day">木</td><td>意地</td></tr>
-          <tr><td class="day">金</td><td>チャンス</td><td>災の表面化</td><td class="gsep day">金</td><td>おおらか、寛大</td><td>神経質、デリケート</td><td class="gsep day">金</td><td>感性</td></tr>
-          <tr><td class="day">土</td><td>白</td><td>黒</td><td class="gsep day">土</td><td>割り切り、才能</td><td>（人生）不器用、不幸</td><td class="gsep day">土</td><td>仕事</td></tr>
+        <tr><th></th><th colspan="2" class="gsep">社会</th><th></th><th colspan="2" class="gsep">個人</th><th></th><th>単位</th></tr>
+        <tr><th></th><th>＋</th><th class="gsep">−</th><th></th><th>＋</th><th class="gsep">−</th><th></th><th></th></tr>
+          <tr><td class="day">日</td><td>明</td><td class="gsep">暗</td><td class="day">日</td><td>おだやか</td><td class="gsep">陰</td><td class="day">日</td><td>前後</td></tr>
+          <tr><td class="day">月</td><td>包容力</td><td class="gsep">忍耐</td><td class="day">月</td><td>男らしさ（山）女らしさ（海）</td><td class="gsep">男＝頑固 女＝我儘</td><td class="day">月</td><td>幸抱</td></tr>
+          <tr><td class="day">火</td><td>慎重</td><td class="gsep">トラブル発生</td><td class="day">火</td><td>注意力</td><td class="gsep">神経質、悩み、病</td><td class="day">火</td><td>予知能力</td></tr>
+          <tr><td class="day">水</td><td>管理力</td><td class="gsep">我欲</td><td class="day">水</td><td>統率力</td><td class="gsep">自己本意</td><td class="day">水</td><td>自己</td></tr>
+          <tr><td class="day">木</td><td>集中力</td><td class="gsep">強引</td><td class="day">木</td><td>器用、几帳面、真面目</td><td class="gsep">負けず嫌い、一刻</td><td class="day">木</td><td>意地</td></tr>
+          <tr><td class="day">金</td><td>チャンス</td><td class="gsep">災の表面化</td><td class="day">金</td><td>おおらか、寛大</td><td class="gsep">神経質、デリケート</td><td class="day">金</td><td>感性</td></tr>
+          <tr><td class="day">土</td><td>白</td><td class="gsep">黒</td><td class="day">土</td><td>割り切り、才能</td><td class="gsep">（人生）不器用、不幸</td><td class="day">土</td><td>仕事</td></tr>
       </table>
     </div>
   </section>
