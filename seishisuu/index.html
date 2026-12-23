@@ -76,6 +76,7 @@
     max-width: 960px;
     margin: 0 auto;
   }
+  .header-row > div:first-child { flex-shrink: 1; min-width: 0; }
   .header-title {
     margin: 0;
     font-size: 18px;
@@ -94,8 +95,14 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-shrink: 0;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
+  .header-actions::-webkit-scrollbar { display: none; }
+  .header-actions .btn-add-top { flex: 0 0 auto; }
   .btn-add-top {
     border: none;
     background: rgba(255, 255, 255, 0.18);
@@ -1383,8 +1390,9 @@
       <div class="header-sub" id="headerSub">表示中 0名</div>
     </div>
     <div class="header-actions">
-      <button class="btn-add-top lock-btn" id="btnManageVisibility" type="button">🔒 表示管理</button>
       <button class="btn-add-top" id="btnQuickAdd" type="button">＋ 新規登録</button>
+      <button class="btn-add-top" id="btnCloseApp" type="button">✕ 閉じる</button>
+      <button class="btn-add-top lock-btn" id="btnManageVisibility" type="button">🔒 表示管理</button>
     </div>
   </div>
 </header>
@@ -3026,6 +3034,9 @@
     });
 
     // Quick add & Visibility manage in header
+    document.getElementById('btnCloseApp').addEventListener('click', () => {
+      window.parent.postMessage({ type: 'closeSoftware' }, '*');
+    });
     document.getElementById('btnQuickAdd').addEventListener('click', () => {
       switchTab('register');
       setTimeout(() => document.getElementById('regName').focus(), 100);
