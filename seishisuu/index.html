@@ -1126,6 +1126,9 @@
   }
   .meaning-card p + p { margin-top: 8px; }
   .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 16px; }
+  .kansan-table td, .kansan-table th { text-align: center; white-space: nowrap; }
+  .kansan-table td { font-weight: 700; }
+  .kansan-note { font-size: 12px; color: var(--muted); margin: 6px 2px 16px; }
   .book-table {
     border-collapse: collapse;
     background: var(--card);
@@ -1791,6 +1794,25 @@
       </div>
   </section>
   <section class="tab-panel" id="tab-reisuu">
+    <div class="section-head">
+      <h2>換算表</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table kansan-table">
+          <tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th></tr>
+          <tr><td class="num">1</td><td>2＋</td><td>3−</td><td>4−</td><td>5＋</td><td>6＋</td><td>7−</td><td>8−</td><td>9−</td><td>1−</td><td>1＋</td></tr>
+          <tr><td class="num">2</td><td>3−</td><td>4＋</td><td>5−</td><td>6＋</td><td>7＋</td><td>8＋</td><td>9−</td><td>※</td><td>2−</td><td>2−</td></tr>
+          <tr><td class="num">3</td><td>4−</td><td>5−</td><td>6−</td><td>7−</td><td>8＋</td><td>9−</td><td>1−</td><td>2−</td><td>3−</td><td>3−</td></tr>
+          <tr><td class="num">4</td><td>5＋</td><td>6＋</td><td>7−</td><td>8＋</td><td>9−</td><td>1＋</td><td>2−</td><td>3−</td><td>4−</td><td>4−</td></tr>
+          <tr><td class="num">5</td><td>6＋</td><td>7＋</td><td>8＋</td><td>9−</td><td>1−</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>5＋</td></tr>
+          <tr><td class="num">6</td><td>7−</td><td>8＋</td><td>9−</td><td>1＋</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>6＋</td><td>6−</td></tr>
+          <tr><td class="num">7</td><td>8−</td><td>9−</td><td>1−</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>6＋</td><td>7−</td><td>7−</td></tr>
+          <tr><td class="num">8</td><td>9−</td><td>※</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>6＋</td><td>7−</td><td>8−</td><td>8＋</td></tr>
+          <tr><td class="num">9</td><td>1−</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>6＋</td><td>7−</td><td>8−</td><td>9−</td><td>9−</td></tr>
+          <tr><td class="num">10</td><td>1＋</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>6−</td><td>7−</td><td>8＋</td><td>9−</td><td></td></tr>
+      </table>
+    </div>
+    <p class="kansan-note">※生定数の計算の場合は1＋，その他の計算は10＋</p>
     <div class="section-head">
       <h2>🔢 霊数表</h2>
     </div>
