@@ -3383,7 +3383,7 @@
       const addedAttr = addedYears.includes(y) ? ` data-added-year="${y}"` : '';
       return `
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}"${addedAttr} type="button">
-          <span class="y-num">${y}${isYak ? ' 本厄' : ''}</span>
+          <span class="y-num">${y}${isYak ? ' <span style="font-size:10px;">本厄</span>' : ''}</span>
           <span class="y-cnt">年運 ${calcNenunsuu(pr.parsed.str, y)}</span>
         </button>
       `;
