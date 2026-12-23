@@ -1131,6 +1131,15 @@
   #tab-seikaku .book-table td.key { border-right: 1px solid #404040; }
   #tab-seikaku .book-table td.gend { border-bottom: 1px solid #404040; }
   #tab-seikaku .grid-table td { border-color: #8f8f8f; }
+  .chart-table { border-collapse: collapse; background: var(--card); margin-bottom: 10px; }
+  .chart-table td {
+    border: 1px solid #8f8f8f;
+    width: 68px; height: 56px;
+    text-align: center; vertical-align: middle;
+    font-weight: 900; color: var(--primary-dark);
+  }
+  .chart-lines { font-size: 13px; line-height: 1.9; margin-bottom: 16px; }
+  .chart-lines .ln-name { font-weight: 800; color: var(--primary-dark); }
   .book-table td.num, .book-table td.day { font-weight: 800; color: var(--primary-dark); }
   .meaning-card .calc-line {
     font-family: ui-monospace, Menlo, monospace;
@@ -1522,6 +1531,14 @@
         <span style="color:#991B1B;font-weight:700;">赤見出し＝厄年</span>
       </div>
       <div class="table-scroll" id="matrixTableWrap"></div>
+    </div>
+
+    <!-- Personality chart (selected person, from birthdate) -->
+    <div id="seikakuChartArea" style="display:none;">
+      <div class="section-head">
+        <h2>🧑 性格判断図</h2>
+      </div>
+      <div id="seikakuChart"></div>
     </div>
 
     <!-- Subview C: All People Monthly Calendar -->
@@ -2795,6 +2812,7 @@
     const viewAll = document.getElementById('calViewAll');
 
     if (state.calMode === 'allcal') {
+      document.getElementById('seikakuChartArea').style.display = 'none';
       singleArea.style.display = 'none';
       viewYear.style.display = 'none';
       viewMatrix.style.display = 'none';
@@ -2823,6 +2841,7 @@
         </div>`;
       viewYear.style.display = 'none';
       viewMatrix.style.display = 'none';
+      document.getElementById('seikakuChartArea').style.display = 'none';
       return;
     }
 
@@ -2879,6 +2898,7 @@
       ` : ''}
     `;
 
+    renderSeikakuChart(pr);
     if (state.calMode === 'year') {
       viewYear.style.display = 'block';
       viewMatrix.style.display = 'none';
@@ -2888,6 +2908,48 @@
       viewMatrix.style.display = 'block';
       renderMatrix11Years(pr);
     }
+  }
+
+  const CHART_LINES = [
+    { nums: [1, 2, 3], name: '思いやり', text: '思いやりが深く、やさしい人がら' },
+    { nums: [4, 5, 6], name: '意志力', text: '意志力抜群、芯からのねばりがある' },
+    { nums: [7, 8, 9], name: '行動力', text: '行動力抜群、頭と体を使って財を築く' },
+    { nums: [1, 4, 7], name: '体力', text: '体力抜群、肉体労働でも耐えられる' },
+    { nums: [2, 5, 8], name: '感性', text: '感性抜群、多感、感動し易い' },
+    { nums: [3, 6, 9], name: '精神力', text: '精神力抜群、物事に拘り、辛抱強い' },
+    { nums: [1, 5, 9], name: '判断力', text: '判断力に優れるが、独断的' },
+    { nums: [3, 5, 7], name: '情', text: '情け深いが騙され易く、仏縁あり' }
+  ];
+
+  function renderSeikakuChart(pr) {
+    const area = document.getElementById('seikakuChartArea');
+    const box = document.getElementById('seikakuChart');
+    if (!area || !box || !pr || !pr.parsed) return;
+    const digits = (String(pr.parsed.y) + pad2(pr.parsed.m) + pad2(pr.parsed.d)).split('');
+    const counts = {};
+    digits.forEach(ch => {
+      const n = parseInt(ch, 10);
+      if (n >= 1 && n <= 9) counts[n] = (counts[n] || 0) + 1;
+    });
+    const cell = n => {
+      const c = counts[n] || 0;
+      if (!c) return '<td></td>';
+      const label = Array(c).fill(String(n)).join('.');
+      const size = label.length <= 1 ? 22 : label.length <= 3 ? 18 : label.length <= 5 ? 15 : label.length <= 7 ? 12.5 : 10.5;
+      return `<td style="font-size:${size}px;">${label}</td>`;
+    };
+    const rows = [[3, 6, 9], [2, 5, 8], [1, 4, 7]]
+      .map(r => `<tr>${r.map(cell).join('')}</tr>`).join('');
+    const done = CHART_LINES.filter(l => l.nums.every(n => counts[n]));
+    const linesHtml = done.length
+      ? `<div class="chart-lines">そろっている列<br>${done.map(l =>
+          `<span class="ln-name">${l.name}（${l.nums.join('.')}）</span>：${l.text}`).join('<br>')}</div>`
+      : `<div class="chart-lines">そろっている列はありません</div>`;
+    box.innerHTML = `
+      <div style="font-size:13px;margin-bottom:8px;">${escapeHtml(pr.name)} さん（${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)} 生まれ）</div>
+      <table class="chart-table">${rows}</table>
+      ${linesHtml}`;
+    area.style.display = 'block';
   }
 
   function renderSingleYearCalendar(pr) {
