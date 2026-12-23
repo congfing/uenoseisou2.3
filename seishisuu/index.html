@@ -1114,6 +1114,19 @@
   .book-table th { background: var(--primary-soft, #EEF2FF); font-weight: 800; }
   .book-table { outline: 1px solid #404040; outline-offset: -1px; }
   .book-table th.gsep, .book-table td.gsep { border-right: 1px solid #404040; }
+  .book-table td.txt { text-align: left; white-space: normal; line-height: 1.6; }
+  .book-table td.bignum { font-size: 24px; font-weight: 900; color: var(--primary-dark); }
+  .book-table td.key { white-space: nowrap; font-weight: 700; }
+  .grid-wrap { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 16px; }
+  .grid-table { border-collapse: collapse; background: var(--card); }
+  .grid-table td {
+    border: 1px solid var(--border);
+    width: 52px; height: 52px;
+    text-align: center; vertical-align: middle;
+    font-size: 20px; font-weight: 900; color: var(--primary-dark);
+  }
+  .grid-lines { font-size: 13px; line-height: 2; }
+  .seikaku-text p { font-size: 13.5px; line-height: 1.9; margin: 0 0 10px; }
   .book-table td.num, .book-table td.day { font-weight: 800; color: var(--primary-dark); }
   .meaning-card .calc-line {
     font-family: ui-monospace, Menlo, monospace;
@@ -1671,6 +1684,160 @@
       </table>
     </div>
   </section>
+
+  <!-- TAB 6: 性格判断 -->
+  <section class="tab-panel" id="tab-seikaku">
+    <div class="section-head">
+      <h2>🧑 性格判断表</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table">
+          <tr><td class="bignum" rowspan="4">1</td><td class="key">1</td><td class="txt">言語能力あり</td></tr>
+          <tr><td class="key">1.1</td><td class="txt">おしゃべり又は逆に口下手</td></tr>
+          <tr><td class="key">1.1.1</td><td class="txt">非常によくしゃべる</td></tr>
+          <tr><td class="key">1.1.1.1</td><td class="txt">しゃべり過ぎ又は極端な無口</td></tr>
+          <tr><td class="bignum" rowspan="4">2</td><td class="key">2</td><td class="txt">好き嫌いを表情に表わす</td></tr>
+          <tr><td class="key">2.2</td><td class="txt">好き嫌いがはっきり表情に出てしまう</td></tr>
+          <tr><td class="key">2.2.2</td><td class="txt">好き嫌いがハッキリしていて極端である</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">好き嫌いは心にあるが、表情には表わさない</td></tr>
+          <tr><td class="bignum" rowspan="4">3</td><td class="key">3</td><td class="txt">対人関係にそつがない。お人好し</td></tr>
+          <tr><td class="key">3.3</td><td class="txt">人づき合いがとても良いので友人が多い</td></tr>
+          <tr><td class="key">3.3.3</td><td class="txt">人づき合いが良過ぎ、トラブルあり</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">対人関係に問題あり</td></tr>
+          <tr><td class="bignum" rowspan="4">4</td><td class="key">4</td><td class="txt">器用、神経質、取り越し苦労、母親に左右され易い</td></tr>
+          <tr><td class="key">4.4</td><td class="txt">とても手先が器用、非常に神経質</td></tr>
+          <tr><td class="key">4.4.4</td><td class="txt">器用過ぎ、神経症、母の過干渉</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">器用でない、神経質でない</td></tr>
+          <tr><td class="bignum" rowspan="4">5</td><td class="key">5</td><td class="txt">情や心がある</td></tr>
+          <tr><td class="key">5.5</td><td class="txt">2つの心を持つ。躁うつ傾向</td></tr>
+          <tr><td class="key">5.5.5</td><td class="txt">心の異常を訴え易い</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">心の判断力が欠ける</td></tr>
+          <tr><td class="bignum" rowspan="4">6</td><td class="key">6</td><td class="txt">こだわり、集中力、父親に左右され易い</td></tr>
+          <tr><td class="key">6.6</td><td class="txt">非常にこだわる。集中力大、やきもちやき</td></tr>
+          <tr><td class="key">6.6.6</td><td class="txt">病的なこだわり、束縛心強い</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">こだわりは無いが集中力に欠ける</td></tr>
+          <tr><td class="bignum" rowspan="4">7</td><td class="key">7</td><td class="txt">仏縁、信仰心、家を継ぐ</td></tr>
+          <tr><td class="key">7.7</td><td class="txt">仏が2つ、生みの親と育ての親、養父母の面倒をみる</td></tr>
+          <tr><td class="key">7.7.7</td><td class="txt">熱心な信仰心、霊感がある</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">仏縁に欠ける</td></tr>
+          <tr><td class="bignum" rowspan="4">8</td><td class="key">8</td><td class="txt">財運があり、お金に困らない</td></tr>
+          <tr><td class="key">8.8</td><td class="txt">財運はあるが必要以上に出る</td></tr>
+          <tr><td class="key">8.8.8</td><td class="txt">人の面倒を見て財を使う</td></tr>
+          <tr><td class="key">全く無し</td><td class="txt">財運を欠く、お金は入っても結局無くなる</td></tr>
+          <tr><td class="bignum" rowspan="3">9</td><td class="key">9</td><td class="txt">頭脳、頭だけの考えに陥りがちである</td></tr>
+          <tr><td class="key">9.9</td><td class="txt">頭脳明晰</td></tr>
+          <tr><td class="key">9.9.9</td><td class="txt">抜群の頭脳の持主だが、ノイローゼになり易い</td></tr>
+      </table>
+    </div>
+    <div class="seikaku-text">
+      <p>以上は、各マス目に入る基数の意味をまとめたものですが、さらに、縦、横、斜めの判断表をご覧下さい。</p>
+    </div>
+    <div class="grid-wrap">
+      <table class="grid-table">
+        <tr><td>3</td><td>6</td><td>9</td></tr>
+        <tr><td>2</td><td>5</td><td>8</td></tr>
+        <tr><td>1</td><td>4</td><td>7</td></tr>
+      </table>
+      <div class="grid-lines">
+        （1.2.3）思いやり<br>
+        （4.5.6）意志力<br>
+        （7.8.9）行動力<br>
+        （1.4.7）体力<br>
+        （2.5.8）感性<br>
+        （3.6.9）精神力<br>
+        （1.5.9）判断力<br>
+        （3.5.7）情
+      </div>
+    </div>
+    <div class="section-head">
+      <h2>全体をみた場合</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table">
+          <tr><td class="key">1、2、3</td><td class="txt">思いやりが深く、やさしい人がら</td></tr>
+          <tr><td class="key">4、5、6</td><td class="txt">意志力抜群、芯からのねばりがある</td></tr>
+          <tr><td class="key">7、8、9</td><td class="txt">行動力抜群、頭と体を使って財を築く</td></tr>
+          <tr><td class="key">1、4、7</td><td class="txt">体力抜群、肉体労働でも耐えられる</td></tr>
+          <tr><td class="key">2、5、8</td><td class="txt">感性抜群、多感、感動し易い</td></tr>
+          <tr><td class="key">3、6、9</td><td class="txt">精神力抜群、物事に拘り、辛抱強い</td></tr>
+          <tr><td class="key">1、5、9</td><td class="txt">判断力に優れるが、独断的</td></tr>
+          <tr><td class="key">3、5、9</td><td class="txt">情け深いが騙され易く、仏縁あり</td></tr>
+          <tr><td class="key">全く無い</td><td class="txt">上記の意味が全く欠け、逆の意味となる</td></tr>
+      </table>
+    </div>
+    <div class="section-head">
+      <h2>縦列でみた場合</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table">
+          <tr><td class="key">1、（2、3なし）</td><td class="txt">他人に思いやりをかけているようで口先だけの思いやり</td></tr>
+          <tr><td class="key">1、2（3なし）</td><td class="txt">好きな人にだけ思いやりをかけるがそうでない人には冷たい</td></tr>
+          <tr><td class="key">1、3（2なし）</td><td class="txt">好き嫌いは内に秘めるタイプ、人への思いやりがある</td></tr>
+          <tr><td class="key">4（5、6なし）</td><td class="txt">母の意志に影響を受けやすい、自分の心の判断力に欠ける</td></tr>
+          <tr><td class="key">4、5（6なし）</td><td class="txt">母の心を汲みながら、自分の意志を最優先する</td></tr>
+          <tr><td class="key">4、6（5なし）</td><td class="txt">己の意志より、親（指導者）の意志で判断を下してしまう</td></tr>
+          <tr><td class="key">5、6（4なし）</td><td class="txt">父の心を汲みながら、自分の意志を最優先させる</td></tr>
+          <tr><td class="key">6、（4、5なし）</td><td class="txt">父（指導者）の判断を評価して影響される、拘りの判断</td></tr>
+          <tr><td class="key">7、（8、9なし）</td><td class="txt">仏縁あり、物をよく考えず行動してしまうケースが多い</td></tr>
+          <tr><td class="key">7、9（8なし）</td><td class="txt">仏縁あり、思いつきで行動、財力はない</td></tr>
+          <tr><td class="key">8、9（7なし）</td><td class="txt">体力はないが頭を使い、慎重に財を築く</td></tr>
+          <tr><td class="key">9（7、8なし）</td><td class="txt">頭だけで考えて終わることが多く、行動力、財力はない</td></tr>
+      </table>
+    </div>
+    <div class="section-head">
+      <h2>横列でみた場合</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table">
+          <tr><td class="key">1、（4、7なし）</td><td class="txt">体力がなく、肉体労働には向かない</td></tr>
+          <tr><td class="key">1、4（7なし）</td><td class="txt">外見的には体力なさそうに見えるが、芯は強い</td></tr>
+          <tr><td class="key">1、7（4なし）</td><td class="txt">外見的には体力がありそうだが、芯は弱くムリができない</td></tr>
+          <tr><td class="key">2（5、8なし）</td><td class="txt">好き嫌いを表情に出し、何事も感性で捉えようとする</td></tr>
+          <tr><td class="key">2、5（8なし）</td><td class="txt">心で好き嫌いを判断、財は出てゆく運勢</td></tr>
+          <tr><td class="key">2、8（5なし）</td><td class="txt">好き嫌いがはっきりしている。感性で財を得ることができる</td></tr>
+          <tr><td class="key">5、8（2なし）</td><td class="txt">好き嫌いを表に出さず、人徳で財を得る</td></tr>
+          <tr><td class="key">8、（2、5なし）</td><td class="txt">好き嫌いを表に出さず、感性を生かし財を得る</td></tr>
+          <tr><td class="key">3、9、（6なし）</td><td class="txt">頭を使って交際をする。外づらがよく、内づらは悪い人が多い</td></tr>
+          <tr><td class="key">6、9（3なし）</td><td class="txt">物事に拘り、集中力に優れるが、対人関係に難あり</td></tr>
+          <tr><td class="key">9（3、6なし）</td><td class="txt">心ではなく頭だけの精神力、あっさりして、対人関係に難あり</td></tr>
+      </table>
+    </div>
+    <div class="section-head">
+      <h2>斜列でみた場合</h2>
+    </div>
+    <div class="table-scroll">
+      <table class="book-table">
+          <tr><td class="key">1、9（5なし）</td><td class="txt">頭のよさと言語能力はあるが、優しい心の判断力に欠ける</td></tr>
+          <tr><td class="key">3（5、7なし）</td><td class="txt">心からではないが、他人に対して情けをかけることができる</td></tr>
+          <tr><td class="key">3、5（7なし）</td><td class="txt">本心から他人に情けがかけられることができる人が多い</td></tr>
+          <tr><td class="key">3、7（5なし）</td><td class="txt">仏縁を通して他人に情けをかけることができる人が多い</td></tr>
+          <tr><td class="key">5、7（3なし）</td><td class="txt">仏縁を通してのみ他人に情けをかけられることができる</td></tr>
+          <tr><td class="key">5（3、7なし）</td><td class="txt">心では思っていても、表にその感情を表すことができない</td></tr>
+      </table>
+    </div>
+    <div class="section-head">
+      <h2>【応用例】ビートたけしさんの場合</h2>
+    </div>
+    <div class="grid-wrap">
+      <table class="grid-table">
+        <tr><td></td><td></td><td>9</td></tr>
+        <tr><td></td><td></td><td>8</td></tr>
+        <tr><td style="font-size:14px;">1.1.1</td><td>4</td><td>7</td></tr>
+      </table>
+    </div>
+    <div class="seikaku-text">
+      <p>応用例でさらに具体的に説明いたしましょう。</p>
+      <p>たけしさんは、横列（1、4、7）が全部あり、体力抜群、いざとなれば肉体労働でも出来る人です。一晩ぐらい徹夜してでも、翌日のゴルフ、野球に出かけてプレーできるスタミナの持主です。</p>
+      <p>また、縦列（7、8、9）も全部揃っており、行動力も抜群、一か所にじっととして居られない性分の方だと思います。1が3つもあり、やはり良くおしゃべりして、トーク番組では、抜群の話術を発揮しています。体力、行動力と相まって、蓄財を成すことでしょう。</p>
+      <p>意外に思えるのは、7の仏縁、4の几帳面で神経質なところです。毒舌が売りもののたけしさんですが、神仏のことになるとあのブラックジョークが飛ばず、真面目に考えてしまう所があるのではないでしょうか。</p>
+      <p>気になる点はいくつかありますが、特に、3の対人関係がやや心配です。</p>
+      <p>たけし軍団を組織され、多方面での著名人との交際が上手のように思われがちですが、内面は神経質で、臆病、心を許せる友人は持たず、実は社交も苦手な方ではないでしょうか。むしろ、孤独な人であると思います。</p>
+      <p>今太閤と一時は言われたあの田中角栄元総理ですら、3（対人関係）を持たず、刑事事件そして病に倒れるや、第三者からの助力もなく、あれほど集めた同志も離れて行き、孤独の人になってしまいました。</p>
+      <p>人は外観を見れば、おおよその見当はつきますが、心の内は測り知れないものがあります。</p>
+      <p>しかし、このように人生マンダラ「トライアングルX」で見れば、その人の才能、個性などの長所から、ウィークポイントまでのぞけますから、この見方に馴れさえすれば、誰にも、いつでも、相手の生年月日で人の特性を読み取る事が出来るのです。</p>
+      <p>次は、人物の比較検討を試みてみましょう。</p>
+    </div>
+  </section>
 </main>
 
 <!-- Bottom Navigation -->
@@ -1694,6 +1861,10 @@
   <button class="nav-btn" data-tab="reisuu" type="button">
     <span class="ico">🔢</span>
     <span>霊数表</span>
+  </button>
+  <button class="nav-btn" data-tab="seikaku" type="button">
+    <span class="ico">🧑</span>
+    <span>性格判断</span>
   </button>
 </nav>
 
