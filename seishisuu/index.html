@@ -1071,6 +1071,40 @@
     color: var(--primary);
   }
 
+  .section-head h2 {
+    margin: 2px 0 12px;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+
+  /* Meaning (生定数の意味) */
+  .meaning-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 15px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .meaning-card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  .meaning-card p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.85;
+  }
+  .meaning-card p + p { margin-top: 8px; }
+  .meaning-card .calc-line {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 14px;
+    margin-top: 4px;
+  }
+
   /* Modal (Edit Person) */
   .modal-backdrop {
     position: fixed;
@@ -1519,6 +1553,68 @@
       <input type="file" id="importFileInput" accept=".json" style="display:none;">
     </div>
   </section>
+
+  <!-- TAB 4: 生定数の意味 -->
+  <section class="tab-panel" id="tab-meaning">
+    <div class="section-head">
+      <h2>📖 生定数の持つ基本的性格</h2>
+    </div>
+      <div class="meaning-card">
+        <h3>【生定数 1】</h3>
+        <p>性格は意志が強く、判断能力に優れている。勇気があって冷静沈着、行動力は抜群である。反面、自己本意、利己的、反抗的な面も相対している。</p>
+        <p>男性の場合は年上の女性か極端に若い女性を好む。女性は男性的な面を持つタイプの人が多い。同性の人から頼りにされる性格の持主。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 2】</h3>
+        <p>デリケートでナイーブな性格なので、神経を使い過ぎて取り越し苦労をする人が多い。ロマンチストで感受性も豊かだが、迷い出すとノイローゼに陥り易い。スランプは他の生定数よりも長く、悲観的見方をしがちなので、もっと大らかになるようにしましょう。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 3】</h3>
+        <p>流行に敏感、笑顔が美しいので友人も多い。負けず嫌いで向う気が強く、闘争心も旺盛。ただ、意外にもろい面もあり、ショックを受けると気の強さがポキンと折れ、アルコールに溺れるか、性的快楽に走り易いので要注意。家庭ではワンマンタイプ。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 4】</h3>
+        <p>勤勉、堅実、几帳面、素直で正直、信頼がおける友人として一生つき合える。しかし、時として自分で気づかない言動から、人を傷つけて誤解を受けてしまうことがある。頑固で猜疑心の強いところもある。かかあ天下になり易い。流行も追わず、信仰にも興味がない人が多い。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 5】</h3>
+        <p>活動家でよくしゃべる人が多い。感情的、衝動的で短気な性格の持主。対人関係では思いやりがある反面、冷たい面もある。陽気でせっかち、人間的におもしろ味があるので人気運もある。時に、思い切った行動をとったり、無責任で排他的な面が出ることがある。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 6】</h3>
+        <p>明るい表情、明るい色を好む。個性的で早熟。ただ、突然に人生の転機が訪れ、急変する人生である。思いやりがあり、人に尽すので味方につけると頼もしいが、敵に回わすと恐ろしい。人間嫌いで警戒心が強い。恩を忘れない古風なところもある。信じ易い性格から宗教にこり易い。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 7】</h3>
+        <p>思慮深く、分析的で頼もしいイメージがある。自分の体験にもとづいた考え方をするため、頑固になり、融通がきかない面がある。相手の欠点を鋭く指摘するため、敵味方がはっきりしてくる。人に対して攻撃的なところを改め、寛大になれば尊敬されよう。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 8】</h3>
+        <p>自制心、集中力に恵まれている。競争意識が強く、波乱万丈、劇的な人生を送る。慎重さに欠け、拘わり過ぎると鯛を逃がす。あきらめる勇気を持たないと、深みにはまり失敗もする。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 9】</h3>
+        <p>人道的と非道的、理想主義と現実主義、愛と憎という両極面を持つ。精神的なものを好むので宗教家が多い。内面はやさしくデリケート。喜怒哀楽の落差の大きい人生である。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 11】</h3>
+        <p>人一倍好奇心が強く、夢を求める冒険家。常に新しいものに没頭する反面、宗教、哲学、心理学など心の問題に関心をもち、古いもの好きで教祖的存在となる人が多い。内向的で神経質、人間嫌いの面もある。一つのことに凝り固まり没頭するタイプで、良くも悪くも吉凶が表面化し易い。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>【生定数 22】</h3>
+        <p>ワンマンで自己中心的、好き嫌いが激しくすべてにおいて両極端。優雅さを好み愛情深くたえず夢を追う人であるが、愛が憎しみに変わると豹変して極端に走りがちになる。</p>
+      </div>
+      <div class="meaning-card">
+        <h3>同じ生定数でも意味合いが違う場合</h3>
+        <p>同じ生定数であっても、その前の2桁の数字によってその意味合いが多少違ってきます。</p>
+        <p>例えば、阪神タイガースの監督星野仙一さんと、サッカー選手の小野伸二さんでみますと、</p>
+        <p>●星野仙一さんは、1947年1月22日生まれです。</p>
+        <p class="calc-line">1＋9＋4＋7＋1＋2＋2＝26</p>
+        <p class="calc-line">2＋6＝8</p>
+        <p>「短気が出世を妨げる人生」とあります。</p>
+        <p>●小野伸二さんは、1979年9月27日生まれです。（続きは本の次のページ）</p>
+      </div>
+  </section>
 </main>
 
 <!-- Bottom Navigation -->
@@ -1534,6 +1630,10 @@
   <button class="nav-btn" data-tab="register" type="button">
     <span class="ico">➕</span>
     <span>新規登録</span>
+  </button>
+  <button class="nav-btn" data-tab="meaning" type="button">
+    <span class="ico">📖</span>
+    <span>生定数</span>
   </button>
 </nav>
 
