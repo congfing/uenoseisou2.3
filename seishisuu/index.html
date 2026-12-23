@@ -663,6 +663,27 @@
   .yr-chip.yak-year {
     border-color: #F87171;
   }
+  .yr-chip.custom-year {
+    border-style: dashed;
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .custom-year-row {
+    display: none;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .custom-year-row.open { display: flex; }
+  .custom-year-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+    background: var(--surface);
+  }
   .yr-chip .y-num {
     display: block;
     font-size: 14px;
@@ -1519,6 +1540,11 @@
 
     <!-- Subview A: Year-by-month cards -->
     <div id="calViewYear">
+      <div class="custom-year-row" id="customYearRow">
+        <input id="customYearInput" type="number" inputmode="numeric" placeholder="西暦を入力（例：2015）">
+        <button class="btn-card primary" id="customYearGo" type="button">表示</button>
+        <button class="btn-card" id="customYearCancel" type="button">閉じる</button>
+      </div>
       <div class="year-chips" id="yearChips"></div>
       <div id="yearSummaryBar" class="stats-row"></div>
       <div class="months-grid" id="monthsGrid"></div>
@@ -3291,8 +3317,7 @@
     const years = [];
     for (let y = startYear; y <= startYear + 10; y++) years.push(y);
 
-    const chipsEl = document.getElementById('yearChips');
-    chipsEl.innerHTML = years.map(y => {
+    const chipFor = (y) => {
       const items = getTueSatForYear(y, pr.parsed.d);
       const tueC = items.filter(x => x.type === 'tue').length;
       const satC = items.filter(x => x.type === 'sat').length;
@@ -3303,7 +3328,17 @@
           <span class="y-cnt">火${tueC} 土${satC}</span>
         </button>
       `;
-    }).join('');
+    };
+    let chipsHtml = `
+        <button class="yr-chip custom-year" data-custom-year="1" type="button">
+          <span class="y-num">年指定</span>
+          <span class="y-cnt">タップで入力</span>
+        </button>
+      `;
+    if (!years.includes(state.selectedCalYear)) chipsHtml += chipFor(state.selectedCalYear);
+    chipsHtml += years.map(chipFor).join('');
+    const chipsEl = document.getElementById('yearChips');
+    chipsEl.innerHTML = chipsHtml;
 
     const yearItems = getTueSatForYear(state.selectedCalYear, pr.parsed.d);
     const byMonth = {};
@@ -4008,6 +4043,16 @@
         return;
       }
 
+      const customYearBtn = e.target.closest('[data-custom-year]');
+      if (customYearBtn) {
+        const row = document.getElementById('customYearRow');
+        row.classList.add('open');
+        const inp = document.getElementById('customYearInput');
+        inp.value = state.selectedCalYear;
+        setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        return;
+      }
+
       const calYearBtn = e.target.closest('[data-cal-year]');
       if (calYearBtn) {
         state.selectedCalYear = parseInt(calYearBtn.dataset.calYear, 10);
@@ -4035,6 +4080,22 @@
       if (state.allCalMonth > 12) { state.allCalMonth = 1; state.allCalYear++; }
       state.allCalSelectedDay = 1;
       renderAllPeopleCalendar();
+    });
+
+    // Custom year input for the single-person year view
+    const applyCustomYear = () => {
+      const v = parseInt(document.getElementById('customYearInput').value, 10);
+      if (!Number.isFinite(v) || v < 1900 || v > 2100) { showToast('西暦を1900〜2100で入力してください'); return; }
+      state.selectedCalYear = v;
+      document.getElementById('customYearRow').classList.remove('open');
+      renderTabCalendar();
+    };
+    document.getElementById('customYearGo').addEventListener('click', applyCustomYear);
+    document.getElementById('customYearInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); applyCustomYear(); }
+    });
+    document.getElementById('customYearCancel').addEventListener('click', () => {
+      document.getElementById('customYearRow').classList.remove('open');
     });
 
     // Register form dual date sync
