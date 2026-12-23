@@ -712,6 +712,7 @@
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
+    .m-getsu { font-size: 12px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
   .month-card .m-empty {
     font-size: 12px;
     color: var(--text-muted);
@@ -2010,6 +2011,13 @@
     return String(val).replace(/\D/g, '').split('').reduce((acc, ch) => acc + Number(ch), 0);
   }
 
+  // 月運: 日付の全ての桁を足し、1〜10の数値になるまで繰り返す
+  function calcGetsuun(y, m, d) {
+    let n = sumDigits(String(y) + pad2(m) + pad2(d));
+    while (n > 10) n = sumDigits(n);
+    return n;
+  }
+
   function parseBirthday(bdayStr) {
     const clean = String(bdayStr || '').replace(/\D/g, '');
     if (clean.length !== 8) return null;
@@ -2583,17 +2591,18 @@
               <span>${m}月${isBirthMonth ? ' 🎂' : ''}</span>
               <span class="m-tag">${hit.wdChar}曜</span>
             </div>
-            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label}</div>
+            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label} <span class="m-getsu">月運 ${calcGetsuun(state.selectedCalYear, m, pr.parsed.d)}</span></div>
           </div>
         `;
       } else {
         const wdLabel = valid ? `${formatYMD(state.selectedCalYear, m, pr.parsed.d)}(${WEEKDAYS_SHORT[dt.getDay()]})` : '該当なし（日なし）';
+        const getsuHtml = valid ? ` <span class="m-getsu">月運 ${calcGetsuun(state.selectedCalYear, m, pr.parsed.d)}</span>` : '';
         html += `
           <div class="month-card">
             <div class="m-head">
               <span>${m}月${isBirthMonth ? ' 🎂' : ''}</span>
             </div>
-            <div class="m-empty">${wdLabel}</div>
+            <div class="m-empty">${wdLabel}${getsuHtml}</div>
           </div>
         `;
       }
