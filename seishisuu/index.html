@@ -3962,7 +3962,12 @@
 
     // Quick add & Visibility manage in header
     document.getElementById('btnCloseApp').addEventListener('click', () => {
-      window.parent.postMessage({ type: 'closeSoftware' }, '*');
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'closeSoftware' }, '*');
+        return;
+      }
+      window.close();
+      setTimeout(() => { if (window.history.length > 1) window.history.back(); }, 200);
     });
     document.getElementById('btnQuickAdd').addEventListener('click', () => {
       switchTab('register');
