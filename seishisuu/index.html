@@ -2591,7 +2591,7 @@
     if (location.protocol === 'file:') return;
     const parsePayload = (data) => {
       if (!data || !Array.isArray(data.people)) return null;
-      fetchedCustomYears = Array.isArray(data.customYears) ? data.customYears.filter(y => Number.isInteger(y)) : [];
+      fetchedYearsByPerson = (data.customYearsByPerson && typeof data.customYearsByPerson === 'object' && !Array.isArray(data.customYearsByPerson)) ? data.customYearsByPerson : {};
       return data.people
         .filter(x => x && x.name && parseBirthday(x.birthday))
         .map(x => ({
@@ -2624,11 +2624,11 @@
     }
 
     if (fetched !== null) {
-      const prevSig = JSON.stringify(ownerShownDefaults) + '|Y' + JSON.stringify(publishedCustomYears);
-      const nextSig = JSON.stringify(fetched) + '|Y' + JSON.stringify(fetchedCustomYears || []);
+      const prevSig = JSON.stringify(ownerShownDefaults) + '|Y' + JSON.stringify(publishedYearsByPerson);
+      const nextSig = JSON.stringify(fetched) + '|Y' + JSON.stringify(fetchedYearsByPerson || {});
       if (prevSig !== nextSig) {
         ownerShownDefaults = fetched;
-        publishedCustomYears = fetchedCustomYears || [];
+        publishedYearsByPerson = loadYearsMapFrom(fetchedYearsByPerson);
         saveOwnerShownDefaults();
         savePublishedYears();
         refreshAllViews();
@@ -2669,9 +2669,11 @@
       throw new Error(`読込失敗 (HTTP ${getRes.status})`);
     }
 
+    const yearsByPerson = {};
+    listToPublish.forEach(p => { const ys = effectiveYearsFor(p.id); if (ys.length) yearsByPerson[p.id] = ys; });
     const payloadObj = {
       updatedAt: new Date().toISOString(),
-      customYears: effectiveCustomYears(),
+      customYearsByPerson: yearsByPerson,
       people: listToPublish.map(p => ({
         id: p.id,
         name: p.name,
@@ -2701,10 +2703,9 @@
       const errTxt = await putRes.text().catch(() => '');
       throw new Error(`更新失敗 (HTTP ${putRes.status}) ${errTxt.slice(0, 80)}`);
     }
-    publishedCustomYears = payloadObj.customYears;
+    publishedYearsByPerson = loadYearsMapFrom(payloadObj.customYearsByPerson);
     savePublishedYears();
-    saveCustomYears([]);
-    saveHiddenYears([]);
+    try { localStorage.removeItem(CUSTOM_YEARS_KEY); localStorage.removeItem(CUSTOM_YEARS_HIDDEN_KEY); } catch (e) {}
     return true;
   }
 
@@ -3325,57 +3326,71 @@
     area.style.display = 'block';
   }
 
-  const CUSTOM_YEARS_KEY = 'seishisuu_custom_years_v1';
-  const CUSTOM_YEARS_HIDDEN_KEY = 'seishisuu_custom_years_hidden_v1';
-  const PUBLISHED_YEARS_KEY = 'seishisuu_published_years_v1';
+  const CUSTOM_YEARS_KEY = 'seishisuu_custom_years_v2';
+  const CUSTOM_YEARS_HIDDEN_KEY = 'seishisuu_custom_years_hidden_v2';
+  const PUBLISHED_YEARS_KEY = 'seishisuu_published_years_v2';
   let yearLongPressed = false;
-  let publishedCustomYears = (() => {
+  function loadYearsMap(key) {
     try {
-      const a = JSON.parse(localStorage.getItem(PUBLISHED_YEARS_KEY) || '[]');
-      return Array.isArray(a) ? a.filter(y => Number.isInteger(y)) : [];
-    } catch (e) { return []; }
-  })();
-  let fetchedCustomYears = null;
-  function savePublishedYears() {
-    try { localStorage.setItem(PUBLISHED_YEARS_KEY, JSON.stringify(publishedCustomYears)); } catch (e) {}
+      const v = JSON.parse(localStorage.getItem(key) || '{}');
+      if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+      const out = {};
+      Object.keys(v).forEach(k => { if (Array.isArray(v[k])) out[k] = v[k].filter(y => Number.isInteger(y)); });
+      return out;
+    } catch (e) { return {}; }
   }
-  function loadHiddenYears() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(CUSTOM_YEARS_HIDDEN_KEY) || '[]');
-      return Array.isArray(arr) ? arr.filter(y => Number.isInteger(y)) : [];
-    } catch (e) { return []; }
+  function saveYearsMap(key, map) {
+    try { localStorage.setItem(key, JSON.stringify(map)); } catch (e) {}
   }
-  function saveHiddenYears(list) {
-    try { localStorage.setItem(CUSTOM_YEARS_HIDDEN_KEY, JSON.stringify(list)); } catch (e) {}
+  function loadYearsMapFrom(obj) {
+    const out = {};
+    if (obj && typeof obj === 'object') Object.keys(obj).forEach(k => { if (Array.isArray(obj[k])) out[k] = obj[k].filter(y => Number.isInteger(y)); });
+    return out;
   }
+  let publishedYearsByPerson = loadYearsMap(PUBLISHED_YEARS_KEY);
+  let fetchedYearsByPerson = null;
+  function savePublishedYears() { saveYearsMap(PUBLISHED_YEARS_KEY, publishedYearsByPerson); }
   function defaultCalYears() {
     const s = Math.min(TODAY_YEAR, 2026);
     const arr = [];
     for (let y = s; y <= s + 10; y++) arr.push(y);
     return arr;
   }
-  function effectiveCustomYears() {
+  function effectiveYearsFor(personId) {
     const def = defaultCalYears();
-    const hidden = loadHiddenYears();
-    const set = new Set([...publishedCustomYears, ...loadCustomYears()]);
-    hidden.forEach(y => set.delete(y));
+    const set = new Set([...(publishedYearsByPerson[personId] || []), ...(loadYearsMap(CUSTOM_YEARS_KEY)[personId] || [])]);
+    (loadYearsMap(CUSTOM_YEARS_HIDDEN_KEY)[personId] || []).forEach(y => set.delete(y));
     return [...set].filter(y => !def.includes(y)).sort((a, b) => a - b);
   }
-  function loadCustomYears() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(CUSTOM_YEARS_KEY) || '[]');
-      return Array.isArray(arr) ? arr.filter(y => Number.isInteger(y)) : [];
-    } catch (e) { return []; }
+  function addCustomYearFor(personId, y) {
+    const map = loadYearsMap(CUSTOM_YEARS_KEY);
+    const arr = map[personId] || [];
+    if (!arr.includes(y)) arr.push(y);
+    map[personId] = arr;
+    saveYearsMap(CUSTOM_YEARS_KEY, map);
+    const hid = loadYearsMap(CUSTOM_YEARS_HIDDEN_KEY);
+    if (hid[personId] && hid[personId].includes(y)) {
+      hid[personId] = hid[personId].filter(v => v !== y);
+      saveYearsMap(CUSTOM_YEARS_HIDDEN_KEY, hid);
+    }
   }
-  function saveCustomYears(list) {
-    try { localStorage.setItem(CUSTOM_YEARS_KEY, JSON.stringify(list)); } catch (e) {}
+  function removeCustomYearFor(personId, y) {
+    const map = loadYearsMap(CUSTOM_YEARS_KEY);
+    if (map[personId]) { map[personId] = map[personId].filter(v => v !== y); saveYearsMap(CUSTOM_YEARS_KEY, map); }
+    if ((publishedYearsByPerson[personId] || []).includes(y)) {
+      const hid = loadYearsMap(CUSTOM_YEARS_HIDDEN_KEY);
+      const arr = hid[personId] || [];
+      if (!arr.includes(y)) arr.push(y);
+      hid[personId] = arr;
+      saveYearsMap(CUSTOM_YEARS_HIDDEN_KEY, hid);
+    }
   }
 
   function renderSingleYearCalendar(pr) {
     const startYear = Math.min(TODAY_YEAR, 2026);
     const years = [];
     for (let y = startYear; y <= startYear + 10; y++) years.push(y);
-    const addedYears = effectiveCustomYears();
+    const addedYears = effectiveYearsFor(pr.id);
     const allYears = [...new Set([...addedYears, ...years])].sort((a, b) => a - b);
 
     const chipFor = (y) => {
@@ -4149,8 +4164,7 @@
       state.selectedCalYear = v;
       const defStart = Math.min(TODAY_YEAR, 2026);
       if (v < defStart || v > defStart + 10) {
-        const list = loadCustomYears();
-        if (!list.includes(v)) { list.push(v); saveCustomYears(list); }
+        if (state.selectedPersonId) addCustomYearFor(state.selectedPersonId, v);
       }
       document.getElementById('customYearRow').classList.remove('open');
       renderTabCalendar();
@@ -4169,11 +4183,7 @@
         yearLongPressed = true;
         const y = parseInt(chip.dataset.addedYear, 10);
         if (confirm(`${y}年を削除しますか？`)) {
-          saveCustomYears(loadCustomYears().filter(x => x !== y));
-          if (publishedCustomYears.includes(y)) {
-            const hidden = loadHiddenYears();
-            if (!hidden.includes(y)) { hidden.push(y); saveHiddenYears(hidden); }
-          }
+          if (state.selectedPersonId) removeCustomYearFor(state.selectedPersonId, y);
           if (state.selectedCalYear === y) state.selectedCalYear = state.baseYear;
           renderTabCalendar();
           showToast(`${y}年を削除しました`);
