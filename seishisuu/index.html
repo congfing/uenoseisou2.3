@@ -3318,14 +3318,11 @@
     for (let y = startYear; y <= startYear + 10; y++) years.push(y);
 
     const chipFor = (y) => {
-      const items = getTueSatForYear(y, pr.parsed.d);
-      const tueC = items.filter(x => x.type === 'tue').length;
-      const satC = items.filter(x => x.type === 'sat').length;
       const isYak = pr.yakYears.includes(y);
       return `
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}" type="button">
           <span class="y-num">${y}${isYak ? '⚠' : ''}</span>
-          <span class="y-cnt">火${tueC} 土${satC}</span>
+          <span class="y-cnt">年運 ${calcNenunsuu(pr.parsed.str, y)}</span>
         </button>
       `;
     };
