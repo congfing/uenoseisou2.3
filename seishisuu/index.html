@@ -2842,6 +2842,20 @@
     return y > 9 ? ((y - 1) % 9) + 1 : y;
   }
 
+  // 年運の表記（例：合計13 → 「1+3=4」、合計19 → 「1+9=10=1」）
+  function nenunsuuLabel(bdayStr, targetYear) {
+    const mmdd = parseInt(bdayStr.slice(4, 8), 10);
+    let n = sumDigits(targetYear + mmdd);
+    if (n <= 9) return String(n);
+    let out = '';
+    while (n > 9) {
+      const next = sumDigits(n);
+      out += (out === '' ? String(n).split('').join('+') : '') + '=' + next;
+      n = next;
+    }
+    return out;
+  }
+
   // 厄年表コード (1..14 = 平年7種 + 閏年7種; 1873〜2072の全200年で一致検証済)
   function isLeapYear(y) {
     return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
@@ -2928,6 +2942,7 @@
       seishisuu,
       seishisuuLabel: seishisuuLabel(p.str),
       nenunsuu,
+      nenunsuuLabel: nenunsuuLabel(p.str, targetYear),
       birthWd: WEEKDAYS_FULL[birthWdIdx],
       birthWdShort: WEEKDAYS_SHORT[birthWdIdx],
       janWd: WEEKDAYS_FULL[janWdIdx],
@@ -3132,7 +3147,7 @@
                 </div>
                 <div class="num-box nenun">
                   <span class="lbl">${state.baseYear}年運</span>
-                  <span class="val">${pr.nenunsuu}</span>
+                  <span class="val">${pr.nenunsuuLabel}</span>
                 </div>
               </div>
             </div>
@@ -3192,7 +3207,7 @@
           <td class="sticky-col" style="cursor:pointer;color:var(--primary);" data-action="open-cal" data-id="${escapeHtml(pr.id)}">${escapeHtml(pr.name)}</td>
           <td>${pr.birthday}</td>
           <td style="font-weight:800;color:var(--primary);">${pr.seishisuuLabel}</td>
-          <td style="font-weight:800;color:#5B21B6;">${pr.nenunsuu}</td>
+          <td style="font-weight:800;color:#5B21B6;">${pr.nenunsuuLabel}</td>
           <td>${pr.birthWd}</td>
           <td>${pr.janWd}</td>
           <td>${pr.yakCode}${pr.isYakThisYear ? ' <span style="color:#DC2626;font-weight:800;">★</span>' : ''}</td>
@@ -3302,7 +3317,7 @@
           </div>
           <div class="num-box nenun">
             <span class="lbl">${state.selectedCalYear}年運</span>
-            <span class="val">${pr.nenunsuu}</span>
+            <span class="val">${pr.nenunsuuLabel}</span>
           </div>
         </div>
       </div>
@@ -3503,7 +3518,7 @@
       return `
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}"${addedAttr} type="button">
           <span class="y-num">${y}${isYak ? ' <span style="font-size:10px;">本厄</span>' : ''}</span>
-          <span class="y-cnt">年運 ${calcNenunsuu(pr.parsed.str, y)}</span>
+          <span class="y-cnt">年運 ${nenunsuuLabel(pr.parsed.str, y)}</span>
         </button>
       `;
     };
@@ -3716,7 +3731,7 @@
         <div class="day-person-item" data-action="open-cal" data-id="${escapeHtml(pr.id)}">
           <div>
             <div style="font-weight:800;font-size:14px;">${escapeHtml(pr.name)}</div>
-            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuuLabel} / ${y}年運 ${pr.nenunsuu} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
+            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuuLabel} / ${y}年運 ${pr.nenunsuuLabel} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
           </div>
           <span class="date-pill ${selHit.type}">${selHit.wdChar}曜運勢</span>
         </div>
@@ -3777,7 +3792,7 @@
     body.innerHTML = `
       <div class="meta-grid" style="margin-bottom:8px;">
         <div class="meta-item"><span class="k">生定数</span><span class="v" style="font-size:18px;color:var(--primary);">${pr.seishisuuLabel}</span></div>
-        <div class="meta-item"><span class="k">${state.baseYear}年運数</span><span class="v" style="font-size:18px;color:#5B21B6;">${pr.nenunsuu}</span></div>
+        <div class="meta-item"><span class="k">${state.baseYear}年運数</span><span class="v" style="font-size:18px;color:#5B21B6;">${pr.nenunsuuLabel}</span></div>
         <div class="meta-item"><span class="k">厄年表(本厄)</span><span class="v">No.${pr.yakCode}</span></div>
       </div>
       <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">
