@@ -3497,19 +3497,22 @@
   let publishedPeriods = loadPeriodsMap(PUBLISHED_PERIODS_KEY);
   let fetchedPeriods = null;
   function savePublishedPeriods() { try { localStorage.setItem(PUBLISHED_PERIODS_KEY, JSON.stringify(publishedPeriods)); } catch (e) {} }
+  const periodsMemory = {};
   function effectivePeriodFor(personId) {
-    const local = loadPeriodsMap(PERIOD_KEY)[personId];
+    const local = loadPeriodsMap(PERIOD_KEY)[personId] || periodsMemory[personId];
     if (local) return local;
     if (loadPeriodHidden().includes(personId)) return null;
     return publishedPeriods[personId] || null;
   }
   function setLocalPeriod(personId, s, e) {
+    periodsMemory[personId] = [s, e];
     const map = loadPeriodsMap(PERIOD_KEY);
     map[personId] = [s, e];
     try { localStorage.setItem(PERIOD_KEY, JSON.stringify(map)); } catch (err) {}
     try { localStorage.setItem(PERIOD_HIDDEN_KEY, JSON.stringify(loadPeriodHidden().filter(id => id !== personId))); } catch (err) {}
   }
   function clearLocalPeriod(personId) {
+    delete periodsMemory[personId];
     const map = loadPeriodsMap(PERIOD_KEY);
     delete map[personId];
     try { localStorage.setItem(PERIOD_KEY, JSON.stringify(map)); } catch (err) {}
@@ -4336,7 +4339,7 @@
 
     // Custom year input for the single-person year view
     const applyCustomYear = () => {
-      const v = parseInt(document.getElementById('customYearInput').value, 10);
+      const v = parseInt(String(document.getElementById('customYearInput').value).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)), 10);
       if (!Number.isFinite(v) || v < 1900 || v > 2100) { showToast('西暦を1900〜2100で入力してください'); return; }
       state.selectedCalYear = v;
       const defStart = Math.min(TODAY_YEAR, 2026);
@@ -4348,15 +4351,17 @@
     };
 
     // Period (year range) for the current person
+    const toHalfNum = (v) => parseInt(String(v).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)), 10);
     const applyPeriod = () => {
-      const s = parseInt(document.getElementById('periodStartInput').value, 10);
-      const e = parseInt(document.getElementById('periodEndInput').value, 10);
+      const s = toHalfNum(document.getElementById('periodStartInput').value);
+      const e = toHalfNum(document.getElementById('periodEndInput').value);
       if (!Number.isFinite(s) || !Number.isFinite(e) || s < 1900 || e > 2100 || s > e) { showToast('期間を正しく入力してください（1900〜2100、開始≦終了）'); return; }
       if (e - s > 100) { showToast('期間は100年以内にしてください'); return; }
       if (state.selectedPersonId) setLocalPeriod(state.selectedPersonId, s, e);
       state.selectedCalYear = s;
       document.getElementById('periodRow').classList.remove('open');
       renderTabCalendar();
+      showToast('期間を' + s + '〜' + e + 'にしました');
     };
     document.getElementById('periodGo').addEventListener('click', applyPeriod);
     ['periodStartInput', 'periodEndInput'].forEach(id => document.getElementById(id).addEventListener('keydown', (ev) => {
