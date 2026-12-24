@@ -1071,11 +1071,15 @@
     border-top: 1px solid var(--border);
     padding: 6px 8px calc(var(--safe-bottom) + 6px);
     display: flex;
-    justify-content: space-around;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
+  .bottom-nav::-webkit-scrollbar { display: none; }
   .nav-btn {
-    flex: 1;
-    max-width: 160px;
+    flex: 0 0 auto;
+    min-width: 66px;
     border: none;
     background: transparent;
     color: var(--text-muted);
@@ -3823,6 +3827,8 @@
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tab === tabName);
     });
+    const activeNavBtn = document.querySelector('.nav-btn.active');
+    if (activeNavBtn) activeNavBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     if (tabName === 'list') renderTabList();
     else if (tabName === 'calendar') renderTabCalendar();
     window.scrollTo({ top: 0, behavior: 'instant' });
