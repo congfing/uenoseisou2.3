@@ -3532,10 +3532,11 @@
 
     const chipFor = (y) => {
       const isYak = pr.yakYears.includes(y);
+      const yakLabel = isYak ? '本厄' : (pr.yakYears.includes(y + 1) ? '前厄' : (pr.yakYears.includes(y - 1) ? '後厄' : ''));
       const addedAttr = addedYears.includes(y) ? ` data-added-year="${y}"` : '';
       return `
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}"${addedAttr} type="button">
-          <span class="y-num">${y}${isYak ? ' <span style="font-size:10px;">本厄</span>' : ''}</span>
+          <span class="y-num">${y}${yakLabel ? ' <span style="font-size:10px;">' + yakLabel + '</span>' : ''}</span>
           <span class="y-cnt">年運 ${nenunsuuLabel(pr.parsed.str, y)}</span>
         </button>
       `;
