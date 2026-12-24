@@ -1126,8 +1126,15 @@
   }
   .meaning-card p + p { margin-top: 8px; }
   .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 16px; }
-  .kansan-table td, .kansan-table th { text-align: center; white-space: nowrap; }
+  .kansan-table { font-size: 15.5px; }
+  .kansan-table td, .kansan-table th { text-align: center; white-space: nowrap; padding: 9px 6px; }
   .kansan-table td { font-weight: 700; }
+  .kansan-table th { font-weight: 900; border-bottom: 1px solid #404040; }
+  .kansan-table td.num { font-weight: 900; background: var(--primary-soft, #EEF2FF); color: var(--primary-dark); border-right: 1px solid #404040; }
+  .kansan-table tr:nth-child(even) td:not(.num) { background: rgba(0, 0, 0, 0.03); }
+  .kansan-table th:first-child, .kansan-table td:first-child { position: sticky; left: 0; z-index: 1; }
+  .kansan-table td.hl, .kansan-table th.hl { background: #FFF0B3; }
+  .kansan-table td.hl-cell { background: #FFD43B; font-weight: 900; }
   .kansan-note { font-size: 12px; color: var(--muted); margin: 6px 2px 16px; }
   .book-table {
     border-collapse: collapse;
@@ -1812,7 +1819,7 @@
           <tr><td class="num">10</td><td>1＋</td><td>2−</td><td>3−</td><td>4−</td><td>5＋</td><td>6−</td><td>7−</td><td>8＋</td><td>9−</td><td></td></tr>
       </table>
     </div>
-    <p class="kansan-note">※生定数の計算の場合は1＋，その他の計算は10＋</p>
+    <p class="kansan-note">※生定数の計算の場合は1＋，その他の計算は10＋<br>セルをタップすると、その行と列に色が付きます（見出しをタップすると消えます）。</p>
     <div class="section-head">
       <h2>🔢 霊数表</h2>
     </div>
@@ -4008,6 +4015,25 @@
       switchTab('register');
       setTimeout(() => document.getElementById('regName').focus(), 100);
     });
+
+    // 換算表: セルをタップすると、その行と列をハイライトする（見出しタップで解除）
+    const kansanTable = document.querySelector('.kansan-table');
+    if (kansanTable) {
+      kansanTable.addEventListener('click', (e) => {
+        const cell = e.target.closest('td, th');
+        kansanTable.querySelectorAll('.hl, .hl-cell').forEach(c => c.classList.remove('hl', 'hl-cell'));
+        if (!cell || cell.cellIndex === 0 || cell.parentElement.rowIndex === 0) return;
+        const col = cell.cellIndex;
+        const rowIdx = cell.parentElement.rowIndex;
+        kansanTable.querySelectorAll('tr').forEach(row => {
+          if (row.rowIndex === rowIdx) row.querySelectorAll('td, th').forEach(c => c.classList.add('hl'));
+          const c = row.cells[col];
+          if (c) c.classList.add('hl');
+        });
+        cell.classList.remove('hl');
+        cell.classList.add('hl-cell');
+      });
+    }
     const openVisFlow = () => {
       requestOwnerPassword(
         '🔒 既存登録者の表示・非表示管理',
