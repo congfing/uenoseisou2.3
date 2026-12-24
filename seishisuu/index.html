@@ -2814,6 +2814,26 @@
     return sumDigits(x);
   }
 
+  // 生定数の表記（例：合計23 → 「2+3=5」）
+  function seishisuuLabel(bdayStr) {
+    const x = sumDigits(bdayStr);
+    if (x < 10) return String(x);
+    return String(x).split('').join('+') + '=' + sumDigits(x);
+  }
+
+  // 月運の表記（例：合計20 → 「2+0=2」、合計29 → 「2+9=11=2」）
+  function getsuunLabel(y, m, d) {
+    let n = sumDigits(String(y) + pad2(m) + pad2(d));
+    if (n <= 10) return String(n);
+    let out = '';
+    while (n > 10) {
+      const next = sumDigits(n);
+      out += (out === '' ? String(n).split('').join('+') : '') + '=' + next;
+      n = next;
+    }
+    return out;
+  }
+
   // 年運数: LET(x, year + VALUE(RIGHT(B2,4)), y, sumDigits(x), IF(y>9, MOD(y-1,9)+1, y))
   function calcNenunsuu(bdayStr, targetYear) {
     const mmdd = parseInt(bdayStr.slice(4, 8), 10);
@@ -2906,6 +2926,7 @@
       parsed: p,
       age: calcAge(p),
       seishisuu,
+      seishisuuLabel: seishisuuLabel(p.str),
       nenunsuu,
       birthWd: WEEKDAYS_FULL[birthWdIdx],
       birthWdShort: WEEKDAYS_SHORT[birthWdIdx],
@@ -3107,7 +3128,7 @@
               <div class="num-badges">
                 <div class="num-box">
                   <span class="lbl">生定数</span>
-                  <span class="val">${pr.seishisuu}</span>
+                  <span class="val">${pr.seishisuuLabel}</span>
                 </div>
                 <div class="num-box nenun">
                   <span class="lbl">${state.baseYear}年運</span>
@@ -3170,7 +3191,7 @@
         <tr>
           <td class="sticky-col" style="cursor:pointer;color:var(--primary);" data-action="open-cal" data-id="${escapeHtml(pr.id)}">${escapeHtml(pr.name)}</td>
           <td>${pr.birthday}</td>
-          <td style="font-weight:800;color:var(--primary);">${pr.seishisuu}</td>
+          <td style="font-weight:800;color:var(--primary);">${pr.seishisuuLabel}</td>
           <td style="font-weight:800;color:#5B21B6;">${pr.nenunsuu}</td>
           <td>${pr.birthWd}</td>
           <td>${pr.janWd}</td>
@@ -3277,7 +3298,7 @@
         <div class="num-badges">
           <div class="num-box">
             <span class="lbl">生定数</span>
-            <span class="val">${pr.seishisuu}</span>
+            <span class="val">${pr.seishisuuLabel}</span>
           </div>
           <div class="num-box nenun">
             <span class="lbl">${state.selectedCalYear}年運</span>
@@ -3526,12 +3547,12 @@
               <span>${m}月${isBirthMonth ? ' 🎂' : ''}</span>
               <span class="m-tag">${hit.wdChar}曜</span>
             </div>
-            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label} <span class="m-getsu">月運 ${calcGetsuun(state.selectedCalYear, m, pr.parsed.d)}</span></div>
+            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label} <span class="m-getsu">月運 ${getsuunLabel(state.selectedCalYear, m, pr.parsed.d)}</span></div>
           </div>
         `;
       } else {
         const wdLabel = valid ? `${formatYMD(state.selectedCalYear, m, pr.parsed.d)}(${WEEKDAYS_SHORT[dt.getDay()]})` : '該当なし（日なし）';
-        const getsuHtml = valid ? ` <span class="m-getsu">月運 ${calcGetsuun(state.selectedCalYear, m, pr.parsed.d)}</span>` : '';
+        const getsuHtml = valid ? ` <span class="m-getsu">月運 ${getsuunLabel(state.selectedCalYear, m, pr.parsed.d)}</span>` : '';
         html += `
           <div class="month-card">
             <div class="m-head">
@@ -3695,7 +3716,7 @@
         <div class="day-person-item" data-action="open-cal" data-id="${escapeHtml(pr.id)}">
           <div>
             <div style="font-weight:800;font-size:14px;">${escapeHtml(pr.name)}</div>
-            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuu} / ${y}年運 ${pr.nenunsuu} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
+            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuuLabel} / ${y}年運 ${pr.nenunsuu} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
           </div>
           <span class="date-pill ${selHit.type}">${selHit.wdChar}曜運勢</span>
         </div>
@@ -3755,7 +3776,7 @@
     box.style.display = 'block';
     body.innerHTML = `
       <div class="meta-grid" style="margin-bottom:8px;">
-        <div class="meta-item"><span class="k">生定数</span><span class="v" style="font-size:18px;color:var(--primary);">${pr.seishisuu}</span></div>
+        <div class="meta-item"><span class="k">生定数</span><span class="v" style="font-size:18px;color:var(--primary);">${pr.seishisuuLabel}</span></div>
         <div class="meta-item"><span class="k">${state.baseYear}年運数</span><span class="v" style="font-size:18px;color:#5B21B6;">${pr.nenunsuu}</span></div>
         <div class="meta-item"><span class="k">厄年表(本厄)</span><span class="v">No.${pr.yakCode}</span></div>
       </div>
