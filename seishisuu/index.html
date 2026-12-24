@@ -2828,14 +2828,15 @@
     return String(x).split('').join('+') + '=' + sumDigits(x);
   }
 
-  // 月運の表記（日付の全桁を式で示す。例：2011/01/01 → 「2+0+1+1+0+1+0+1=6」、2011/06/01 → 「2+0+1+1+0+6+0+1=11=2」）
+  // 月運の表記（例：合計14 → 「1+4=5」、合計29 → 「2+9=11=2」。合計が10以下なら数字のみ）
   function getsuunLabel(y, m, d) {
-    const str = String(y) + pad2(m) + pad2(d);
-    let n = sumDigits(str);
-    let out = str.split('').join('+') + '=' + n;
+    let n = sumDigits(String(y) + pad2(m) + pad2(d));
+    if (n <= 10) return String(n);
+    let out = '';
     while (n > 10) {
-      n = sumDigits(n);
-      out += '=' + n;
+      const next = sumDigits(n);
+      out += (out === '' ? String(n).split('').join('+') : '') + '=' + next;
+      n = next;
     }
     return out;
   }
