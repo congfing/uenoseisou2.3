@@ -1075,11 +1075,14 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-left: 8px;
   }
   .bottom-nav::-webkit-scrollbar { display: none; }
   .nav-btn {
     flex: 0 0 auto;
     min-width: 66px;
+    scroll-snap-align: start;
     border: none;
     background: transparent;
     color: var(--text-muted);
