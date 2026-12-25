@@ -1203,7 +1203,7 @@
   .body-map { display: flex; flex-direction: column; gap: 4px; max-width: 320px; margin: 6px auto 2px; }
   .bm-row { display: flex; gap: 4px; }
   .bm-row.bm-center { justify-content: center; }
-  .bm-cell { flex: 1 1 0; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); text-align: center; padding: 7px 2px; font-size: 11px; color: var(--text-sub); }
+  .bm-cell { flex: 1 1 0; border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft); text-align: center; padding: 7px 2px; font-size: 12px; font-weight: 700; color: var(--text); }
   .bm-row.bm-center .bm-cell { flex: 0 0 33%; }
   .bm-num { display: block; font-size: 19px; font-weight: 900; color: var(--text); line-height: 1.15; }
   .book-table td.num, .book-table td.day { font-weight: 800; color: var(--primary-dark); }
@@ -2281,30 +2281,30 @@
   </section>
   <section class="tab-panel" id="tab-body">
     <div class="section-head"><h2>身体的ウィークポイント図表</h2></div>
-    <p class="book-note">本152ページの図表を文字起こししたものです。人体図の数字は、その位置がウィークポイントになる数字を示します。左右は図の「向かって左・右」で記しています。</p>
+    <p class="book-note">本152ページの図表を文字起こししたものです。人体図の数字は、その位置がウィークポイントになる数字を示します。左右は図を正面から見たときの左・右で記しています（図の左側が左肩・左脚、右側が右肩・右脚です）。</p>
     <div class="meaning-card">
       <h3>男性</h3>
       <div class="body-map">
         <div class="bm-row bm-center"><div class="bm-cell"><span class="bm-num">9</span>頭</div></div>
-        <div class="bm-row"><div class="bm-cell"><span class="bm-num">7</span>肩・腕（向かって左）</div><div class="bm-cell"><span class="bm-num">4</span>胸</div><div class="bm-cell"><span class="bm-num">5</span>肩・腕（向かって右）</div></div>
-        <div class="bm-row"><div class="bm-cell"><span class="bm-num">2</span>腹（向かって左）</div><div class="bm-cell"><span class="bm-num">6</span>腹（向かって右）</div></div>
+        <div class="bm-row"><div class="bm-cell"><span class="bm-num">7</span>左肩・腕</div><div class="bm-cell"><span class="bm-num">4</span>胸</div><div class="bm-cell"><span class="bm-num">5</span>右肩・腕</div></div>
+        <div class="bm-row"><div class="bm-cell"><span class="bm-num">2</span>腹・左</div><div class="bm-cell"><span class="bm-num">6</span>腹・右</div></div>
         <div class="bm-row bm-center"><div class="bm-cell"><span class="bm-num">8</span>股間</div></div>
-        <div class="bm-row"><div class="bm-cell"><span class="bm-num">3</span>脚（向かって左）</div><div class="bm-cell"><span class="bm-num">1</span>脚（向かって右）</div></div>
+        <div class="bm-row"><div class="bm-cell"><span class="bm-num">3</span>左脚</div><div class="bm-cell"><span class="bm-num">1</span>右脚</div></div>
       </div>
     </div>
     <div class="meaning-card">
       <h3>女性</h3>
       <div class="body-map">
         <div class="bm-row bm-center"><div class="bm-cell"><span class="bm-num">9</span>頭</div></div>
-        <div class="bm-row"><div class="bm-cell"><span class="bm-num">5</span>肩・腕（向かって左）</div><div class="bm-cell"><span class="bm-num">4</span>胸</div><div class="bm-cell"><span class="bm-num">7</span>肩・腕（向かって右）</div></div>
-        <div class="bm-row"><div class="bm-cell"><span class="bm-num">2</span>腹（向かって左）</div><div class="bm-cell"><span class="bm-num">6</span>腹（向かって右）</div></div>
+        <div class="bm-row"><div class="bm-cell"><span class="bm-num">5</span>左肩・腕</div><div class="bm-cell"><span class="bm-num">4</span>胸</div><div class="bm-cell"><span class="bm-num">7</span>右肩・腕</div></div>
+        <div class="bm-row"><div class="bm-cell"><span class="bm-num">2</span>腹・左</div><div class="bm-cell"><span class="bm-num">6</span>腹・右</div></div>
         <div class="bm-row bm-center"><div class="bm-cell"><span class="bm-num">8</span>股間</div></div>
-        <div class="bm-row"><div class="bm-cell"><span class="bm-num">1</span>脚（向かって左）</div><div class="bm-cell"><span class="bm-num">3</span>脚（向かって右）</div></div>
+        <div class="bm-row"><div class="bm-cell"><span class="bm-num">1</span>左脚</div><div class="bm-cell"><span class="bm-num">3</span>右脚</div></div>
       </div>
     </div>
     <div class="meaning-card">
       <h3>男女の違い</h3>
-      <p>頭（9）・胸（4）・腹（2・6）・股間（8）は男女共通です。肩・腕と脚は男女で左右が入れ替わります（男性は向かって左の肩・腕が7・左の脚が3、女性は向かって左の肩・腕が5・左の脚が1）。</p>
+      <p>頭（9）・胸（4）・腹（2・6）・股間（8）は男女共通です。肩・腕と脚は男女で左右が入れ替わります（男性は左肩・腕が7・左脚が3、女性は左肩・腕が5・左脚が1）。</p>
     </div>
   </section>
   <section class="tab-panel" id="tab-keisan">
