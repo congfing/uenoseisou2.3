@@ -1183,6 +1183,12 @@
   }
   .chart-lines { font-size: 13px; line-height: 1.9; margin-bottom: 16px; }
   .chart-lines .ln-name { font-weight: 800; color: var(--primary-dark); }
+  .wiki-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 7px 2px; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 1.6; }
+  .wiki-row:last-child { border-bottom: none; }
+  .wiki-year { font-weight: 800; color: var(--primary-dark); white-space: nowrap; }
+  .wiki-event { flex: 1 1 55%; }
+  .wiki-fortune { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--text-sub); font-weight: 700; }
+  .wiki-fortune .wiki-yak { color: #DC2626; }
   .book-table td.num, .book-table td.day { font-weight: 800; color: var(--primary-dark); }
   .meaning-card .calc-line {
     font-family: ui-monospace, Menlo, monospace;
@@ -3603,6 +3609,43 @@
     { nums: [3, 5, 7], name: '情', text: '情け深いが騙され易く、仏縁あり' }
   ];
 
+  // Wiki経歴データ（キー: 名前|YYYY-MM-DD）。年運・厄年・曜日は生年月日から自動計算して表示する
+  const WIKI_CAREERS = {
+    '大谷翔平|1994-07-05': [
+      [1994, '岩手県水沢市（現・奥州市）に生まれる'],
+      [2010, '花巻東高校に入学、1年春から4番、秋からエース'],
+      [2011, '甲子園出場（2年夏）'],
+      [2012, '高校最速160km/hを記録、ドラフト1位で日本ハムが指名'],
+      [2013, '日本ハム入団、二刀流でプロデビュー'],
+      [2014, '11勝・10本塁打、史上初の2桁勝利・2桁本塁打'],
+      [2015, '投手三冠（最多勝・最優秀防御率・最高勝率）'],
+      [2016, '日本一に貢献、パ・リーグMVP、日本最速165km/h'],
+      [2017, '右足首の負傷。オフにポスティングでエンゼルスへ移籍'],
+      [2018, 'MLBデビュー、新人王。10月に右肘の手術（トミー・ジョン）'],
+      [2019, '打者のみで出場、日本人初のサイクル安打。9月に左膝の手術'],
+      [2020, '二刀流に復活するも投手では0勝と不調'],
+      [2021, '46本塁打・9勝、ア・リーグMVP（満票）'],
+      [2022, '15勝・34本塁打、史上初の投打ダブル規定到達'],
+      [2023, 'WBC世界一でMVP。本塁打王と2度目のMVP（満票）。9月に右肘の手術、12月にドジャースと10年7億ドルで契約'],
+      [2024, '54本塁打・59盗塁の「50-50」、ワールドシリーズ制覇、3度目のMVP（満票）'],
+      [2025, '自己最多の55本塁打、二刀流に復活、ワールドシリーズ連覇、4度目のMVP']
+    ]
+  };
+  function renderWiki(pr) {
+    const box = document.getElementById('seikakuWiki');
+    if (!box || !pr || !pr.parsed) return;
+    const key = `${pr.name}|${pr.parsed.y}-${pad2(pr.parsed.m)}-${pad2(pr.parsed.d)}`;
+    const entries = WIKI_CAREERS[key];
+    if (!entries) { box.innerHTML = ''; return; }
+    box.innerHTML = entries.map(([y, text]) => {
+      const yak = y === pr.parsed.y ? '' : yakLabelFor(pr.yakYears, y);
+      const wd = WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]
+        + WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()];
+      const fortune = `年運 ${nenunsuuLabel(pr.parsed.str, y)}${yak ? `・<span class="wiki-yak">${yak}</span>` : ''}・${wd}`;
+      return `<div class="wiki-row"><span class="wiki-year">${y}年</span><span class="wiki-event">${escapeHtml(text)}</span><span class="wiki-fortune">${fortune}</span></div>`;
+    }).join('');
+  }
+
   function renderSeikakuChart(pr) {
     const area = document.getElementById('seikakuChartArea');
     const box = document.getElementById('seikakuChart');
@@ -3631,6 +3674,7 @@
       <div style="font-size:13px;margin-bottom:8px;">${escapeHtml(pr.name)} さん（${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)} 生まれ）</div>
       <table class="chart-table">${rows}</table>
       ${linesHtml}`;
+    renderWiki(pr);
     area.style.display = 'block';
   }
 
