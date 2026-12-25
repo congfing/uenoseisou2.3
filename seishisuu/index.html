@@ -1190,6 +1190,16 @@
   .wiki-event { flex: 1 1 55%; }
   .wiki-fortune { margin-left: auto; white-space: nowrap; font-size: 12px; color: var(--text-sub); font-weight: 700; }
   .wiki-fortune .wiki-yak { color: #DC2626; }
+  .wiki-grid { display: flex; flex-direction: column; gap: 6px; }
+  .wiki-grid-row { display: flex; gap: 6px; align-items: stretch; }
+  .wiki-year-in, .wiki-text-in, .wiki-auto {
+    border: 1px solid var(--border); border-radius: 8px; background: var(--primary-soft);
+    padding: 7px 8px; font-size: 13px; color: var(--text); font-family: inherit;
+  }
+  .wiki-year-in { width: 76px; flex: 0 0 auto; text-align: center; }
+  .wiki-text-in { flex: 1 1 auto; min-width: 0; }
+  .wiki-auto { flex: 0 0 auto; min-width: 118px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--text-sub); white-space: nowrap; }
+  .wiki-auto .wiki-yak { color: #DC2626; }
   .book-table td.num, .book-table td.day { font-weight: 800; color: var(--primary-dark); }
   .meaning-card .calc-line {
     font-family: ui-monospace, Menlo, monospace;
@@ -3632,20 +3642,63 @@
       [2025, '自己最多の55本塁打、二刀流に復活、ワールドシリーズ連覇、4度目のMVP']
     ]
   };
+  function wikiFortuneHtml(pr, y) {
+    const yak = y === pr.parsed.y ? '' : yakLabelFor(pr.yakYears, y);
+    const wd = WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]
+      + WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()];
+    return `年運 ${nenunsuuLabel(pr.parsed.str, y)}${yak ? `・<span class="wiki-yak">${yak}</span>` : ''}・${wd}`;
+  }
+  /* Wikiの出来事リスト（3列×5行）: 左に年、真ん中に出来事を入れると、右に年運・厄年・曜日が自動で出る。
+     入力は端末に自動保存する（キー: 名前|生年月日）。有名人は WIKI_CAREERS の文章形式が優先。 */
+  const WIKI_EVENTS_KEY = 'seishisuu_wiki_events_v1';
+  let wikiCtx = null;
+  function loadWikiEvents() {
+    try { const v = JSON.parse(localStorage.getItem(WIKI_EVENTS_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
+  }
   function renderWiki(pr) {
     const box = document.getElementById('seikakuWiki');
     if (!box || !pr || !pr.parsed) return;
     const key = `${pr.name}|${pr.parsed.y}-${pad2(pr.parsed.m)}-${pad2(pr.parsed.d)}`;
+    wikiCtx = { key, parsed: pr.parsed, yakYears: pr.yakYears };
     const entries = WIKI_CAREERS[key];
-    if (!entries) { box.innerHTML = ''; return; }
-    box.innerHTML = entries.map(([y, text]) => {
-      const yak = y === pr.parsed.y ? '' : yakLabelFor(pr.yakYears, y);
-      const wd = WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]
-        + WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()];
-      const fortune = `年運 ${nenunsuuLabel(pr.parsed.str, y)}${yak ? `・<span class="wiki-yak">${yak}</span>` : ''}・${wd}`;
-      return `<div class="wiki-row"><span class="wiki-year">${y}年</span><span class="wiki-event">${escapeHtml(text)}</span><span class="wiki-fortune">${fortune}</span></div>`;
-    }).join('');
+    if (entries) {
+      box.innerHTML = entries.map(([y, text]) =>
+        `<div class="wiki-row"><span class="wiki-year">${y}年</span><span class="wiki-event">${escapeHtml(text)}</span><span class="wiki-fortune">${wikiFortuneHtml(pr, y)}</span></div>`
+      ).join('');
+      return;
+    }
+    const saved = loadWikiEvents()[key] || [];
+    const rows = [];
+    for (let i = 0; i < 5; i++) {
+      const row = saved[i] || {};
+      const y = parseInt(row.y, 10);
+      const fortune = (!isNaN(y) && y >= 1900 && y <= 2100) ? wikiFortuneHtml(pr, y) : '';
+      rows.push(`<div class="wiki-grid-row">`
+        + `<input class="wiki-year-in" data-row="${i}" type="number" inputmode="numeric" placeholder="年" value="${row.y ? escapeHtml(String(row.y)) : ''}">`
+        + `<input class="wiki-text-in" data-row="${i}" type="text" placeholder="怪我・事故など" value="${row.t ? escapeHtml(row.t) : ''}">`
+        + `<div class="wiki-auto" data-row="${i}">${fortune}</div></div>`);
+    }
+    box.innerHTML = `<div class="wiki-grid">${rows.join('')}</div>`;
   }
+  document.getElementById('seikakuWiki').addEventListener('input', (ev) => {
+    const t = ev.target;
+    if (!t.dataset || t.dataset.row === undefined || !wikiCtx) return;
+    const box = document.getElementById('seikakuWiki');
+    const row = t.dataset.row;
+    const yearIn = box.querySelector(`.wiki-year-in[data-row="${row}"]`);
+    const textIn = box.querySelector(`.wiki-text-in[data-row="${row}"]`);
+    const auto = box.querySelector(`.wiki-auto[data-row="${row}"]`);
+    if (!yearIn || !textIn || !auto) return;
+    const all = loadWikiEvents();
+    const rows = all[wikiCtx.key] || [];
+    while (rows.length < 5) rows.push({});
+    rows[Number(row)] = { y: yearIn.value.trim(), t: textIn.value };
+    all[wikiCtx.key] = rows;
+    try { localStorage.setItem(WIKI_EVENTS_KEY, JSON.stringify(all)); } catch (e) {}
+    const y = parseInt(yearIn.value, 10);
+    auto.innerHTML = (!isNaN(y) && y >= 1900 && y <= 2100)
+      ? wikiFortuneHtml({ parsed: wikiCtx.parsed, yakYears: wikiCtx.yakYears }, y) : '';
+  });
 
   function renderSeikakuChart(pr) {
     const area = document.getElementById('seikakuChartArea');
