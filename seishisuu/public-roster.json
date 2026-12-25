@@ -1,6 +1,14 @@
 {
-  "updatedAt": "2026-12-25T20:02:24.098Z",
+  "updatedAt": "2026-12-25T20:05:58.504Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
-  "people": []
+  "people": [
+    {
+      "id": "u_1798229095013",
+      "name": "大谷翔平",
+      "birthday": "19940705",
+      "isDefault": false,
+      "isShared": true
+    }
+  ]
 }
