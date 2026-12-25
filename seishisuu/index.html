@@ -1590,7 +1590,7 @@
         <span>〜</span>
         <input id="periodEndInput" type="number" inputmode="numeric" placeholder="終了年（例：2010）">
         <button class="btn-card primary" id="periodGo" type="button">表示</button>
-        <button class="btn-card" id="periodReset" type="button">デフォルトに戻す</button>
+        <button class="btn-card" id="periodReset" type="button">デフォルトに設定する</button>
         <button class="btn-card" id="periodCancel" type="button">閉じる</button>
       </div>
       <div class="custom-year-row" id="customYearRow">
@@ -3836,9 +3836,9 @@
   let fetchedYearsByPerson = null;
   function savePublishedYears() { saveYearsMap(PUBLISHED_YEARS_KEY, publishedYearsByPerson); }
   function defaultCalYears() {
-    const s = Math.min(TODAY_YEAR, 2026);
+    const dp = userDefaultPeriod();
     const arr = [];
-    for (let y = s; y <= s + 10; y++) arr.push(y);
+    for (let y = dp[0]; y <= dp[1]; y++) arr.push(y);
     return arr;
   }
   function effectiveYearsFor(personId) {
@@ -3917,12 +3917,24 @@
       if (!hid.includes(personId)) { hid.push(personId); try { localStorage.setItem(PERIOD_HIDDEN_KEY, JSON.stringify(hid)); } catch (err) {} }
     }
   }
+  /* ユーザー設定のデフォルト期間。設定が無い最初のうちだけ 2026〜2036 で、
+     「デフォルトに設定する」で保存したら次回からそれがデフォルトになる（端末保存）。 */
+  const DEFAULT_PERIOD_KEY = 'seishisuu_default_period_v1';
+  function userDefaultPeriod() {
+    try {
+      const a = JSON.parse(localStorage.getItem(DEFAULT_PERIOD_KEY) || 'null');
+      if (Array.isArray(a) && a.length === 2 && Number.isInteger(a[0]) && Number.isInteger(a[1]) && a[0] <= a[1]) return [a[0], a[1]];
+    } catch (e) {}
+    return [2026, 2036];
+  }
+  function setUserDefaultPeriod(s, e) { try { localStorage.setItem(DEFAULT_PERIOD_KEY, JSON.stringify([s, e])); } catch (err) {} }
+  function displayPeriodFor(personId) { return effectivePeriodFor(personId) || userDefaultPeriod(); }
 
   function renderSingleYearCalendar(pr) {
     const period = effectivePeriodFor(pr.id);
+    const dispPeriod = period || userDefaultPeriod();
     const years = [];
-    if (period) { for (let y = period[0]; y <= period[1]; y++) years.push(y); }
-    else { const startYear = Math.min(TODAY_YEAR, 2026); for (let y = startYear; y <= startYear + 10; y++) years.push(y); }
+    for (let y = dispPeriod[0]; y <= dispPeriod[1]; y++) years.push(y);
     const addedYears = effectiveYearsFor(pr.id);
     const allYears = [...new Set([...addedYears, ...years])].sort((a, b) => a - b);
 
@@ -3940,7 +3952,7 @@
     let chipsHtml = `
         <button class="yr-chip custom-year" data-period-chip="1" type="button">
           <span class="y-num">期間指定</span>
-          <span class="y-cnt">${period ? period[0] + '〜' + period[1] : 'タップで入力'}</span>
+          <span class="y-cnt">${dispPeriod[0] + '〜' + dispPeriod[1]}</span>
         </button>
         <button class="yr-chip custom-year" data-custom-year="1" type="button">
           <span class="y-num">年指定</span>
@@ -4686,10 +4698,9 @@
         document.getElementById('customYearRow').classList.remove('open');
         const row = document.getElementById('periodRow');
         row.classList.add('open');
-        const cur = state.selectedPersonId ? effectivePeriodFor(state.selectedPersonId) : null;
-        const defS = Math.min(TODAY_YEAR, 2026);
-        document.getElementById('periodStartInput').value = cur ? cur[0] : defS;
-        document.getElementById('periodEndInput').value = cur ? cur[1] : defS + 10;
+        const cur = state.selectedPersonId ? displayPeriodFor(state.selectedPersonId) : userDefaultPeriod();
+        document.getElementById('periodStartInput').value = cur[0];
+        document.getElementById('periodEndInput').value = cur[1];
         return;
       }
 
@@ -4766,11 +4777,15 @@
     }));
     document.getElementById('periodCancel').addEventListener('click', () => document.getElementById('periodRow').classList.remove('open'));
     document.getElementById('periodReset').addEventListener('click', () => {
-      if (state.selectedPersonId) clearLocalPeriod(state.selectedPersonId);
-      state.selectedCalYear = state.baseYear;
+      const s = toHalfNum(document.getElementById('periodStartInput').value);
+      const e = toHalfNum(document.getElementById('periodEndInput').value);
+      if (!Number.isFinite(s) || !Number.isFinite(e) || s < 1900 || e > 2100 || s > e) { showToast('期間を正しく入力してください（1900〜2100、開始≦終了）'); return; }
+      if (e - s > 100) { showToast('期間は100年以内にしてください'); return; }
+      setUserDefaultPeriod(s, e);
+      state.selectedCalYear = s;
       document.getElementById('periodRow').classList.remove('open');
       renderTabCalendar();
-      showToast('期間をデフォルト（2026〜2036）に戻しました');
+      showToast('デフォルトを' + s + '〜' + e + 'に設定しました');
     });
 
     // Long-press an added-year chip to delete it (tap still switches the year)
