@@ -3407,7 +3407,7 @@
       }
       cardWrap.innerHTML = list.map(pr => {
         const isOpen = state.expandedIds.has(pr.id);
-        const isSharedExtra = !DEFAULT_ID_SET.has(pr.id) && isSharedPerson(pr);
+        const isSharedExtra = isSharedPerson(pr);
         const isLocal = !DEFAULT_ID_SET.has(pr.id) && !isSharedExtra;
         const yakHtml = pr.yakYears.map(y => {
           let cls = 'yak-yr';
