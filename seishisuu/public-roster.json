@@ -1,8 +1,29 @@
 {
-  "updatedAt": "2026-12-25T20:14:51.689Z",
+  "updatedAt": "2026-12-25T22:44:02.043Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
+    {
+      "id": "p07",
+      "name": "渋野日向子",
+      "birthday": "19981115",
+      "isDefault": true,
+      "isShared": true
+    },
+    {
+      "id": "p08",
+      "name": "高市早苗",
+      "birthday": "19610307",
+      "isDefault": true,
+      "isShared": true
+    },
+    {
+      "id": "p09",
+      "name": "谷本",
+      "birthday": "19871224",
+      "isDefault": true,
+      "isShared": true
+    },
     {
       "id": "u_1798229095013",
       "name": "大谷翔平",
