@@ -2888,6 +2888,16 @@
     }
     return list;
   }
+  function yakLabelFor(yakYears, y) {
+    if (yakYears.includes(y)) return '本厄';
+    if (yakYears.includes(y + 1)) return '前厄';
+    if (yakYears.includes(y - 1)) return '後厄';
+    return '';
+  }
+  function yakPillText(yakYears, y) {
+    const l = yakLabelFor(yakYears, y);
+    return l === '本厄' ? '厄年' : l;
+  }
 
   // 指定年の火曜・土曜運勢日を取得（存在しない日: 2/30等 は自動除外）
   function getTueSatForYear(year, birthDay) {
@@ -3151,7 +3161,7 @@
                   ${escapeHtml(pr.name)}
                   ${isSharedExtra ? `<span class="shared-pill">全員公開</span>` : ''}
                   ${isLocal ? `<span class="local-pill">端末登録</span>` : ''}
-                  ${pr.isYakThisYear ? `<span class="yak-alert-pill">${state.baseYear}年 厄年</span>` : ''}
+                  ${yakLabelFor(pr.yakYears, state.baseYear) ? `<span class="yak-alert-pill">${state.baseYear}年 ${yakPillText(pr.yakYears, state.baseYear)}</span>` : ''}
                 </div>
                 <div class="person-bday">${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}（${pr.age}歳）</div>
               </div>
@@ -3319,7 +3329,7 @@
         <div>
           <div class="hero-name">
             ${escapeHtml(pr.name)}
-            ${pr.isYakThisYear ? `<span class="yak-alert-pill">${state.selectedCalYear}年 厄年</span>` : ''}
+            ${yakLabelFor(pr.yakYears, state.selectedCalYear) ? `<span class="yak-alert-pill">${state.selectedCalYear}年 ${yakPillText(pr.yakYears, state.selectedCalYear)}</span>` : ''}
           </div>
           <div class="hero-sub">
             ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)} 生まれ（毎月 ${pr.parsed.d}日 判定）
@@ -3816,7 +3826,7 @@
       </div>
       <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">
         生日運: <b>${pr.birthWd}</b> ／ 1月運: <b>${pr.janWd}</b>
-        ${pr.isYakThisYear ? ' <span class="yak-alert-pill">今年は厄年</span>' : ''}
+        ${yakLabelFor(pr.yakYears, state.baseYear) ? ` <span class="yak-alert-pill">今年は${yakPillText(pr.yakYears, state.baseYear)}</span>` : ''}
       </div>
       <div class="dates-label"><span>${state.baseYear}年の火曜・土曜</span></div>
       <div class="pill-wrap">
