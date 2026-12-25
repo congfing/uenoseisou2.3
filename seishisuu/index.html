@@ -3655,6 +3655,20 @@
   function loadWikiEvents() {
     try { const v = JSON.parse(localStorage.getItem(WIKI_EVENTS_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; }
   }
+  /* 行を年の昇順に並べる（年が入っている行が先、出来事だけの行、空行の順。同順位は入力順を維持） */
+  function sortWikiRows(rows) {
+    const norm = (rows || []).slice(0, 5).map(r => ({ ...r, y: r && r.y != null ? String(r.y) : '', t: r && r.t != null ? String(r.t) : '' }));
+    while (norm.length < 5) norm.push({ y: '', t: '' });
+    const rank = r => {
+      const y = parseInt(r.y, 10);
+      if (!isNaN(y) && y >= 1900 && y <= 2100) return [0, y];
+      if (r.y !== '' || r.t !== '') return [1, 0];
+      return [2, 0];
+    };
+    return norm.map((r, i) => [rank(r), i, r])
+      .sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[1] - b[1])
+      .map(x => x[2]);
+  }
   function renderWiki(pr) {
     const box = document.getElementById('seikakuWiki');
     if (!box || !pr || !pr.parsed) return;
@@ -3667,7 +3681,7 @@
       ).join('');
       return;
     }
-    const saved = loadWikiEvents()[key] || [];
+    const saved = sortWikiRows(loadWikiEvents()[key] || []);
     const rows = [];
     for (let i = 0; i < 5; i++) {
       const row = saved[i] || {};
@@ -3698,6 +3712,33 @@
     const y = parseInt(yearIn.value, 10);
     auto.innerHTML = (!isNaN(y) && y >= 1900 && y <= 2100)
       ? wikiFortuneHtml({ parsed: wikiCtx.parsed, yakYears: wikiCtx.yakYears }, y) : '';
+  });
+  /* 年の入力が確定したら、行全体を年の昇順に自動で並べ替える（入力中の枠はそのまま残す） */
+  document.getElementById('seikakuWiki').addEventListener('change', (ev) => {
+    const t = ev.target;
+    if (!t.classList || !t.classList.contains('wiki-year-in') || !wikiCtx) return;
+    const box = document.getElementById('seikakuWiki');
+    const grid = box.querySelector('.wiki-grid');
+    if (!grid) return;
+    const data = Array.from(grid.children).map(el => ({
+      el,
+      y: el.querySelector('.wiki-year-in').value.trim(),
+      t: el.querySelector('.wiki-text-in').value
+    }));
+    const sorted = sortWikiRows(data);
+    const all = loadWikiEvents();
+    all[wikiCtx.key] = sorted.map(r => ({ y: r.y, t: r.t }));
+    try { localStorage.setItem(WIKI_EVENTS_KEY, JSON.stringify(all)); } catch (e) {}
+    sorted.forEach((r, i) => {
+      grid.appendChild(r.el);
+      r.el.querySelector('.wiki-year-in').dataset.row = i;
+      r.el.querySelector('.wiki-text-in').dataset.row = i;
+      const auto = r.el.querySelector('.wiki-auto');
+      auto.dataset.row = i;
+      const y = parseInt(r.y, 10);
+      auto.innerHTML = (!isNaN(y) && y >= 1900 && y <= 2100)
+        ? wikiFortuneHtml({ parsed: wikiCtx.parsed, yakYears: wikiCtx.yakYears }, y) : '';
+    });
   });
 
   function renderSeikakuChart(pr) {
