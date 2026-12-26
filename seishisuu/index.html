@@ -3770,18 +3770,34 @@
       [2026, 9, '9月、奥谷県議への脅迫容疑は再捜査でも嫌疑不十分で不起訴に。名誉毀損罪の裁判は始まっておらず、保釈も認められないまま勾留中']
     ]
   };
+  /* Wiki専用の表記: 10になる式は「2+8=10」「8+2=10」だけ10で止め、それ以外は「=1+0=1」と書く。
+     最後の数値が 1・7・8・9・10 のときは赤文字にする。 */
+  function wikiLabelHtml(label) {
+    let s = String(label);
+    if (/^2\+8=10(=1)?$/.test(s) || /^8\+2=10(=1)?$/.test(s)) {
+      s = s.replace(/=1$/, '');
+    } else {
+      s = s.replace('=10=1', '=1+0=1');
+      if (s.endsWith('=10')) s = s.slice(0, -3) + '=1+0=1';
+    }
+    const idx = s.lastIndexOf('=');
+    const head = idx >= 0 ? s.slice(0, idx + 1) : '';
+    const tail = idx >= 0 ? s.slice(idx + 1) : s;
+    if (['1', '7', '8', '9', '10'].includes(tail)) return head + '<span class="wiki-hi">' + tail + '</span>';
+    return s;
+  }
   function wikiFortuneHtml(pr, y) {
     const yak = y === pr.parsed.y ? '' : yakLabelFor(pr.yakYears, y);
     const wdPair = [WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()],
       WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()]];
     const wdHtml = wdPair.map(c => (c === '火' || c === '土') ? `<span class="wiki-hi">${c}</span>` : c).join('');
-    return `年運 ${nenunsuuLabel(pr.parsed.str, y)}${yak ? `・<span class="wiki-yak">${yak}</span>` : ''}・${wdHtml}`;
+    return `年運 ${wikiLabelHtml(nenunsuuLabel(pr.parsed.str, y))}${yak ? `・<span class="wiki-yak">${yak}</span>` : ''}・${wdHtml}`;
   }
   function wikiMonthFortuneHtml(pr, y, mo) {
     if (!mo) return '';
     const wd = WEEKDAYS_SHORT[new Date(y, mo - 1, pr.parsed.d).getDay()];
     const wdHtml = (wd === '火' || wd === '土') ? `<span class="wiki-hi">${wd}</span>` : wd;
-    return `・月運 ${getsuunLabel(y, mo, pr.parsed.d)}・${wdHtml}曜`;
+    return `・月運 ${wikiLabelHtml(getsuunLabel(y, mo, pr.parsed.d))}・${wdHtml}曜`;
   }
   /* Wikiの出来事リスト（3列×5行）: 左に年、真ん中に出来事を入れると、右に年運・厄年・曜日が自動で出る。
      入力は端末に自動保存する（キー: 名前|生年月日）。有名人は WIKI_CAREERS の文章形式が優先。 */
