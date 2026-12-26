@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T00:07:57.488Z",
+  "updatedAt": "2026-12-26T00:09:50.795Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -19,7 +19,7 @@
     },
     {
       "id": "p09",
-      "name": "谷本",
+      "name": "谷森裕樹",
       "birthday": "19871224",
       "isDefault": true,
       "isShared": true
