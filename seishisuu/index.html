@@ -3110,8 +3110,8 @@
     let n = sumDigits(str);
     if (n <= 10) return str.split('').join('+') + '=' + n;
     const ka = Math.floor(n / 10), kb = n % 10;
-    const kt = kansanToken(ka, kb, false);
-    if (kt) return `${ka}+${kb}=${ka + kb}=${kt}`;
+    const kl = kansanLabel(ka, kb);
+    if (kl) return kl;
     let out = '';
     while (n > 10) {
       const next = sumDigits(n);
@@ -3135,8 +3135,8 @@
     let n = sumDigits(String(targetYear) + bdayStr.slice(4, 8));
     if (n <= 9) return String(n);
     const ka = Math.floor(n / 10), kb = n % 10;
-    const kt = kansanToken(ka, kb, false);
-    if (kt) return `${ka}+${kb}=${ka + kb}=${kt}`;
+    const kl = kansanLabel(ka, kb);
+    if (kl) return kl;
     let out = '';
     while (n > 9) {
       const next = sumDigits(n);
@@ -3797,6 +3797,17 @@
     if (!cell) return null;
     if (cell === 'S') return isSeishisuu ? '1+' : '10+';
     return String(cell[0]) + cell[1];
+  }
+  /* 足し算の式全体を換算表で引いた表記にする。0との足し算は換算表の10の列で引き、
+     「2+0=2-」のように書く。表に無い組み合わせは null。 */
+  function kansanLabel(a, b) {
+    if (b === 0) {
+      const cell = KANSAN[a] && KANSAN[a][10];
+      if (Array.isArray(cell)) return `${a}+0=${a}${cell[1]}`;
+      return null;
+    }
+    const kt = kansanToken(a, b, false);
+    return kt ? `${a}+${b}=${a + b}=${kt}` : null;
   }
   /* Wiki専用の表記: 最後の数値が 7・8・9・10 のときは赤文字にする（符号ごと）。
      全桁式で10で終わるものは「=1+0=1」と書く。 */
