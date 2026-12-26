@@ -1532,6 +1532,7 @@
       <div class="header-sub" id="headerSub">表示中 0名</div>
     </div>
     <div class="header-actions">
+      <button class="btn-add-top" id="btnRefreshGit" type="button">↻ 更新</button>
       <button class="btn-add-top" id="btnQuickAdd" type="button">＋ 新規登録</button>
       <button class="btn-add-top" id="btnCloseApp" type="button">✕ 閉じる</button>
       <button class="btn-add-top lock-btn" id="btnManageVisibility" type="button">🔒 表示管理</button>
@@ -2896,7 +2897,7 @@
 
   // 全端末向け 公開リスト同期（GitHub Contents API優先 → GitHub Pagesフォールバック）
   async function fetchPublicRoster() {
-    if (location.protocol === 'file:') return;
+    if (location.protocol === 'file:') return 'failed';
     const parsePayload = (data) => {
       if (!data || !Array.isArray(data.people)) return null;
       fetchedYearsByPerson = (data.customYearsByPerson && typeof data.customYearsByPerson === 'object' && !Array.isArray(data.customYearsByPerson)) ? data.customYearsByPerson : {};
@@ -2943,8 +2944,11 @@
         saveOwnerShownDefaults();
         savePublishedYears();
         refreshAllViews();
+        return 'updated';
       }
+      return 'same';
     }
+    return 'failed';
   }
 
   async function verifyGitHubToken(token) {
@@ -4455,6 +4459,24 @@
     document.getElementById('btnQuickAdd').addEventListener('click', () => {
       switchTab('register');
       setTimeout(() => document.getElementById('regName').focus(), 100);
+    });
+    document.getElementById('btnRefreshGit').addEventListener('click', async () => {
+      const btn = document.getElementById('btnRefreshGit');
+      if (btn.disabled) return;
+      btn.disabled = true;
+      const oldLabel = btn.textContent;
+      btn.textContent = '↻ 取得中…';
+      try {
+        const r = await fetchPublicRoster();
+        if (r === 'updated') showToast('Gitの最新データに更新しました');
+        else if (r === 'same') showToast('すでに最新です');
+        else showToast('最新データを取得できませんでした');
+      } catch (e) {
+        showToast('最新データを取得できませんでした');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldLabel;
+      }
     });
 
     // 換算表: セルをタップすると、その行と列をハイライトする（見出しタップで解除）
