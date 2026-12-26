@@ -4610,18 +4610,17 @@
       const btn = document.getElementById('btnRefreshGit');
       if (btn.disabled) return;
       btn.disabled = true;
-      const oldLabel = btn.textContent;
       btn.textContent = '↻ 取得中…';
       try {
-        const r = await fetchPublicRoster();
-        if (r === 'updated') showToast('Gitの最新データに更新しました');
-        else if (r === 'same') showToast('すでに最新です');
-        else showToast('最新データを取得できませんでした');
+        await fetchPublicRoster();
+      } catch (e) { /* 取得できなくても開き直す */ }
+      btn.textContent = '↻ 開き直し中…';
+      try {
+        const u = new URL(location.href);
+        u.searchParams.set('v', String(Date.now()));
+        location.replace(u.toString());
       } catch (e) {
-        showToast('最新データを取得できませんでした');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = oldLabel;
+        location.reload();
       }
     });
 
