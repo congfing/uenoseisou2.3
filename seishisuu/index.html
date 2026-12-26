@@ -3101,9 +3101,6 @@
   function seishisuuLabel(bdayStr) {
     const x = sumDigits(bdayStr);
     if (x < 10) return String(x);
-    const ka = Math.floor(x / 10), kb = x % 10;
-    const kt = kansanToken(ka, kb, true);
-    if (kt) return `${ka}+${kb}=${ka + kb}=${kt}`;
     return String(x).split('').join('+') + '=' + sumDigits(x);
   }
 
