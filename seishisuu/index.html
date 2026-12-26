@@ -3101,6 +3101,9 @@
   function seishisuuLabel(bdayStr) {
     const x = sumDigits(bdayStr);
     if (x < 10) return String(x);
+    const ka = Math.floor(x / 10), kb = x % 10;
+    const kt = kansanToken(ka, kb, true);
+    if (kt) return `${ka}+${kb}=${ka + kb}=${kt}`;
     return String(x).split('').join('+') + '=' + sumDigits(x);
   }
 
@@ -3109,6 +3112,9 @@
     const str = String(y) + pad2(m) + pad2(d);
     let n = sumDigits(str);
     if (n <= 10) return str.split('').join('+') + '=' + n;
+    const ka = Math.floor(n / 10), kb = n % 10;
+    const kt = kansanToken(ka, kb, false);
+    if (kt) return `${ka}+${kb}=${ka + kb}=${kt}`;
     let out = '';
     while (n > 10) {
       const next = sumDigits(n);
@@ -3131,6 +3137,9 @@
     const mmdd = parseInt(bdayStr.slice(4, 8), 10);
     let n = sumDigits(targetYear + mmdd);
     if (n <= 9) return String(n);
+    const ka = Math.floor(n / 10), kb = n % 10;
+    const kt = kansanToken(ka, kb, false);
+    if (kt) return `${ka}+${kb}=${ka + kb}=${kt}`;
     let out = '';
     while (n > 9) {
       const next = sumDigits(n);
@@ -3784,28 +3793,28 @@
     9: { 1: [1, '-'], 2: [2, '-'], 3: [3, '-'], 4: [4, '-'], 5: [5, '+'], 6: [6, '+'], 7: [7, '-'], 8: [8, '-'], 9: [9, '-'], 10: [9, '-'] },
     10: { 1: [1, '+'], 2: [2, '-'], 3: [3, '-'], 4: [4, '-'], 5: [5, '+'], 6: [6, '-'], 7: [7, '-'], 8: [8, '+'], 9: [9, '-'], 10: null }
   };
-  /* Wiki専用の表記: 足し算は換算表で引き、符号は数値の後ろに付ける（例「1+9=10=1-」）。
-     換算表に無い形（0との足し算・全桁式・数値だけ）は従来どおり（10で終わる式は「=1+0=1」）。
-     最後の数値が 7・8・9・10 のときは赤文字にする。 */
+  /* 換算表の1マスを「数値+符号」の文字列にする。※は生定数なら「1+」、それ以外は「10+」。
+     表に無い組み合わせ（0との足し算など）は null。 */
+  function kansanToken(a, b, isSeishisuu) {
+    const cell = (KANSAN[a] && KANSAN[a][b] !== undefined) ? KANSAN[a][b] : undefined;
+    if (!cell) return null;
+    if (cell === 'S') return isSeishisuu ? '1+' : '10+';
+    return String(cell[0]) + cell[1];
+  }
+  /* Wiki専用の表記: 最後の数値が 7・8・9・10 のときは赤文字にする（符号ごと）。
+     全桁式で10で終わるものは「=1+0=1」と書く。 */
   function wikiLabelHtml(label) {
     let s = String(label);
-    const m = s.match(/^(\d+)\+(\d+)=/);
-    if (m) {
-      const a = parseInt(m[1], 10), b = parseInt(m[2], 10);
-      const cell = (KANSAN[a] && KANSAN[a][b] !== undefined) ? KANSAN[a][b] : undefined;
-      if (cell) {
-        const token = cell === 'S' ? '10+' : String(cell[0]) + cell[1];
-        const num = cell === 'S' ? 10 : cell[0];
-        const body = `${a}+${b}=${a + b}=${token}`;
-        return [7, 8, 9, 10].includes(num) ? `${a}+${b}=${a + b}=<span class="wiki-hi">${token}</span>` : body;
-      }
+    if (!/[+-]$/.test(s)) {
+      s = s.replace('=10=1', '=1+0=1');
+      if (s.endsWith('=10')) s = s.slice(0, -3) + '=1+0=1';
     }
-    s = s.replace('=10=1', '=1+0=1');
-    if (s.endsWith('=10')) s = s.slice(0, -3) + '=1+0=1';
     const idx = s.lastIndexOf('=');
     const head = idx >= 0 ? s.slice(0, idx + 1) : '';
     const tail = idx >= 0 ? s.slice(idx + 1) : s;
-    if (['7', '8', '9', '10'].includes(tail)) return head + '<span class="wiki-hi">' + tail + '</span>';
+    if (/^\d+[+-]?$/.test(tail) && [7, 8, 9, 10].includes(parseInt(tail, 10))) {
+      return head + '<span class="wiki-hi">' + tail + '</span>';
+    }
     return s;
   }
   function wikiFortuneHtml(pr, y) {
