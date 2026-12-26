@@ -3101,7 +3101,12 @@
   function seishisuuLabel(bdayStr) {
     const x = sumDigits(bdayStr);
     if (x < 10) return String(x);
-    return String(x).split('').join('+') + '=' + sumDigits(x);
+    const base = String(x).split('').join('+') + '=' + sumDigits(x);
+    // 換算表で※になる組み合わせ（2+8、8+2）は、生定数では「1+」を付ける（例：2+8=10=1+）
+    const a = Math.floor(x / 10), b = x % 10;
+    const cell = (KANSAN[a] && KANSAN[a][b] !== undefined) ? KANSAN[a][b] : undefined;
+    if (cell === 'S') return base + '=' + kansanToken(a, b, true);
+    return base;
   }
 
   // 月運の表記（合計10以下は日付の全桁の式「2+0+1+1+0+1+0+1=6」、合計14 → 「1+4=5」、合計29 → 「2+9=11=2」）
