@@ -633,6 +633,52 @@
     color: var(--primary);
     white-space: nowrap;
   }
+  .cal-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .cal-top-row .btn-card {
+    flex: 0 0 auto;
+    padding: 0 12px;
+  }
+  .next-fortune-mini {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #DBEAFE;
+    background: linear-gradient(135deg, #F8FAFC, #EFF6FF);
+    border-radius: 999px;
+    padding: 4px 6px 4px 10px;
+    min-width: 0;
+  }
+  .next-fortune-mini.tue {
+    background: linear-gradient(135deg, #FFF7F2, #FFE8DC);
+    border-color: var(--tue-border);
+  }
+  .nfm-title {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-sub);
+    white-space: nowrap;
+  }
+  .nfm-date {
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .nfm-days {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--primary);
+    white-space: nowrap;
+  }
 
   /* Year Selector Chips */
   .year-chips {
@@ -1583,6 +1629,10 @@
     <div id="singlePersonArea">
       <div class="person-chips-wrap" id="personChips"></div>
       <div class="hero-banner" id="selectedHero"></div>
+      <div class="cal-top-row" id="calTopRow">
+        <button class="btn-card" id="backToCardBtn" type="button">← カードに戻る</button>
+        <div id="nextFortuneMini"></div>
+      </div>
     </div>
 
     <!-- Subview A: Year-by-month cards -->
@@ -3595,6 +3645,7 @@
       viewYear.style.display = 'none';
       viewMatrix.style.display = 'none';
       document.getElementById('seikakuChartArea').style.display = 'none';
+      document.getElementById('calTopRow').style.display = 'none';
       return;
     }
 
@@ -3640,16 +3691,18 @@
           <span class="v">No.${pr.yakCode}</span>
         </div>
       </div>
-      ${nf ? `
-        <div class="next-fortune-box ${nf.type}">
-          <div>
-            <div class="next-fortune-title">直近の火曜・土曜運勢日</div>
-            <div class="next-fortune-date" style="color:${nf.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${nf.label}</div>
-          </div>
-          <span class="next-fortune-days">${nfText}</span>
-        </div>
-      ` : ''}
     `;
+    const miniEl = document.getElementById('nextFortuneMini');
+    if (miniEl) {
+      miniEl.innerHTML = nf ? `
+        <div class="next-fortune-mini ${nf.type}">
+          <span class="nfm-title">直近の火曜・土曜</span>
+          <span class="nfm-date" style="color:${nf.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${nf.label}</span>
+          <span class="nfm-days">${nfText}</span>
+        </div>` : '';
+    }
+    const topRowEl = document.getElementById('calTopRow');
+    if (topRowEl) topRowEl.style.display = 'flex';
 
     renderSeikakuChart(pr);
     if (state.calMode === 'year') {
@@ -4864,6 +4917,24 @@
         document.querySelectorAll('[data-cal-mode]').forEach(b => b.classList.toggle('active', b === btn));
         renderTabCalendar();
       });
+    });
+
+    // カレンダーから人のカードへ戻る
+    document.getElementById('backToCardBtn').addEventListener('click', () => {
+      const id = state.selectedPersonId;
+      if (state.listMode !== 'card') {
+        state.listMode = 'card';
+        document.querySelectorAll('[data-list-mode]').forEach(b => b.classList.toggle('active', b.dataset.listMode === 'card'));
+      }
+      if (id) state.expandedIds.add(id);
+      switchTab('list');
+      if (id) {
+        setTimeout(() => {
+          const btn = document.querySelector(`#personCardContainer [data-action="open-cal"][data-id="${id}"]`);
+          const card = btn ? btn.closest('article') : null;
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
     });
 
     // Delegated clicks inside main
