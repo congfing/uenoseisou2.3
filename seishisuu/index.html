@@ -4974,7 +4974,12 @@
         setTimeout(() => {
           const btn = document.querySelector(`#personCardContainer [data-action="open-cal"][data-id="${id}"]`);
           const card = btn ? btn.closest('article') : null;
-          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if (card) {
+            const headerEl = document.querySelector('.app-header');
+            const offset = headerEl ? headerEl.getBoundingClientRect().height : 0;
+            const y = card.getBoundingClientRect().top + window.scrollY - offset - 8;
+            window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+          }
         }, 80);
       }
     });
