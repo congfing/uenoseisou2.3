@@ -3151,7 +3151,7 @@
     return out;
   }
 
-  // 厄年表コード (1..14 = 平年7種 + 閏年7種; 1873〜2072の全200年で一致検証済)
+  // 厄年表コード (1..14 = 平年7種 + 閏年7種; 1873〜2072の全200年で一致検証済、2100年まで同じ規則で計算)
   function isLeapYear(y) {
     return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
   }
@@ -3161,7 +3161,7 @@
     return isLeapYear(y) ? jan1Day + 8 : jan1Day + 1;
   }
 
-  function getYakudoshiYears(code, startYear = 1873, endYear = 2072) {
+  function getYakudoshiYears(code, startYear = 1873, endYear = 2100) {
     const list = [];
     for (let y = startYear; y <= endYear; y++) {
       if (getYakudoshiCode(y) === code) list.push(y);
@@ -3491,7 +3491,7 @@
                 <div class="pill-wrap">${renderPills(pr.nextYearSat, 'sat')}</div>
               </div>
               <div class="dates-section" style="margin-bottom:0;">
-                <div class="dates-label"><span>厄年（すべて / 1873〜2072）</span><span>計${pr.yakYears.length}回</span></div>
+                <div class="dates-label"><span>厄年（すべて / 1873〜2100）</span><span>計${pr.yakYears.length}回</span></div>
                 <div class="yak-years-box">${yakHtml}</div>
               </div>
             </div>
