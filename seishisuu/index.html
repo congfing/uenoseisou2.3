@@ -755,6 +755,12 @@
     margin-top: 2px;
     opacity: 0.85;
   }
+  .yr-chip .y-wd {
+    display: block;
+    font-size: 10px;
+    margin-top: 1px;
+    opacity: 0.85;
+  }
 
   /* 12-Month Grid for Selected Year */
   .months-grid {
@@ -4231,6 +4237,7 @@
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}"${addedAttr} type="button">
           <span class="y-num">${y}${yakLabel ? ' <span style="font-size:10px;">' + yakLabel + '</span>' : ''}</span>
           <span class="y-cnt">年運 ${nenunsuuLabel(pr.parsed.str, y)}</span>
+          <span class="y-wd">1月${WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()]}曜 ${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜</span>
         </button>
       `;
     };
@@ -4255,10 +4262,8 @@
 
     const tueCount = yearItems.filter(x => x.type === 'tue').length;
     const satCount = yearItems.filter(x => x.type === 'sat').length;
-    const janWdChar = WEEKDAYS_SHORT[new Date(state.selectedCalYear, 0, pr.parsed.d).getDay()];
-    const birthMonthWdChar = WEEKDAYS_SHORT[new Date(state.selectedCalYear, pr.parsed.m - 1, pr.parsed.d).getDay()];
     document.getElementById('yearSummaryBar').innerHTML = `
-      <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日） <b>1月${janWdChar}曜 ${pr.parsed.m}月${birthMonthWdChar}曜</b></span>
+      <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日）</span>
       <span><b style="color:var(--tue-text);">火 ${tueCount}回</b> ・ <b style="color:var(--sat-text);">土 ${satCount}回</b> ・ <b>計 ${tueCount + satCount}回</b></span>
     `;
 
