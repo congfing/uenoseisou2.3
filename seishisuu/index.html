@@ -636,13 +636,17 @@
   .cal-top-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
     margin-top: 8px;
   }
   .cal-top-row .btn-card {
-    flex: 0 0 auto;
-    padding: 0 12px;
+    flex: 1;
+    padding: 0 8px;
+  }
+  .cal-fortune-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
   }
   .next-fortune-mini {
     display: flex;
@@ -1629,9 +1633,12 @@
     <div id="singlePersonArea">
       <div class="person-chips-wrap" id="personChips"></div>
       <div class="hero-banner" id="selectedHero"></div>
+      <div class="cal-fortune-row" id="calFortuneRow">
+        <div id="nextFortuneMini"></div>
+      </div>
       <div class="cal-top-row" id="calTopRow">
         <button class="btn-card" id="backToCardBtn" type="button">← 一覧表示に戻る</button>
-        <div id="nextFortuneMini"></div>
+        <button class="btn-card" id="backToPersonCardBtn" type="button">← カード表示に戻る</button>
       </div>
     </div>
 
@@ -3646,6 +3653,7 @@
       viewMatrix.style.display = 'none';
       document.getElementById('seikakuChartArea').style.display = 'none';
       document.getElementById('calTopRow').style.display = 'none';
+      document.getElementById('calFortuneRow').style.display = 'none';
       return;
     }
 
@@ -3703,6 +3711,8 @@
     }
     const topRowEl = document.getElementById('calTopRow');
     if (topRowEl) topRowEl.style.display = 'flex';
+    const fortuneRowEl = document.getElementById('calFortuneRow');
+    if (fortuneRowEl) fortuneRowEl.style.display = 'flex';
 
     renderSeikakuChart(pr);
     if (state.calMode === 'year') {
@@ -4512,6 +4522,11 @@
     document.querySelectorAll('[data-list-mode]').forEach(b => b.classList.toggle('active', b.dataset.listMode === 'table'));
   }
 
+  function setListModeCard() {
+    state.listMode = 'card';
+    document.querySelectorAll('[data-list-mode]').forEach(b => b.classList.toggle('active', b.dataset.listMode === 'card'));
+  }
+
   function switchTab(tabName) {
     state.activeTab = tabName;
     document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
@@ -4947,6 +4962,21 @@
         document.querySelectorAll('[data-cal-mode]').forEach(b => b.classList.toggle('active', b === btn));
         renderTabCalendar();
       });
+    });
+
+    // カレンダーから個人のカード表示へ戻る
+    document.getElementById('backToPersonCardBtn').addEventListener('click', () => {
+      const id = state.selectedPersonId;
+      setListModeCard();
+      if (id) state.expandedIds.add(id);
+      switchTab('list');
+      if (id) {
+        setTimeout(() => {
+          const btn = document.querySelector(`#personCardContainer [data-action="open-cal"][data-id="${id}"]`);
+          const card = btn ? btn.closest('article') : null;
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 80);
+      }
     });
 
     // カレンダーから一覧表へ戻る
