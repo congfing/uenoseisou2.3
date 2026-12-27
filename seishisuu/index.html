@@ -253,6 +253,10 @@
     font-size: 12px;
     color: var(--text-sub);
   }
+  #yearSummaryBar {
+    flex-wrap: wrap;
+    column-gap: 10px;
+  }
 
   /* Person Card */
   .person-list {
@@ -4251,8 +4255,10 @@
 
     const tueCount = yearItems.filter(x => x.type === 'tue').length;
     const satCount = yearItems.filter(x => x.type === 'sat').length;
+    const janWdChar = WEEKDAYS_SHORT[new Date(state.selectedCalYear, 0, pr.parsed.d).getDay()];
+    const birthMonthWdChar = WEEKDAYS_SHORT[new Date(state.selectedCalYear, pr.parsed.m - 1, pr.parsed.d).getDay()];
     document.getElementById('yearSummaryBar').innerHTML = `
-      <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日）</span>
+      <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日） <b>1月${janWdChar}曜 ${pr.parsed.m}月${birthMonthWdChar}曜</b></span>
       <span><b style="color:var(--tue-text);">火 ${tueCount}回</b> ・ <b style="color:var(--sat-text);">土 ${satCount}回</b> ・ <b>計 ${tueCount + satCount}回</b></span>
     `;
 
