@@ -4506,6 +4506,12 @@
     `;
   }
 
+  // 一覧へ戻るときは一覧表表示にする（選択しやすいため）
+  function setListModeTable() {
+    state.listMode = 'table';
+    document.querySelectorAll('[data-list-mode]').forEach(b => b.classList.toggle('active', b.dataset.listMode === 'table'));
+  }
+
   function switchTab(tabName) {
     state.activeTab = tabName;
     document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
@@ -4693,7 +4699,10 @@
   function bindEvents() {
     // Bottom nav
     document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      btn.addEventListener('click', () => {
+        if (btn.dataset.tab === 'list') setListModeTable();
+        switchTab(btn.dataset.tab);
+      });
     });
 
     // Quick add & Visibility manage in header
@@ -4940,20 +4949,16 @@
       });
     });
 
-    // カレンダーから人のカードへ戻る
+    // カレンダーから一覧表へ戻る
     document.getElementById('backToCardBtn').addEventListener('click', () => {
       const id = state.selectedPersonId;
-      if (state.listMode !== 'card') {
-        state.listMode = 'card';
-        document.querySelectorAll('[data-list-mode]').forEach(b => b.classList.toggle('active', b.dataset.listMode === 'card'));
-      }
-      if (id) state.expandedIds.add(id);
+      setListModeTable();
       switchTab('list');
       if (id) {
         setTimeout(() => {
-          const btn = document.querySelector(`#personCardContainer [data-action="open-cal"][data-id="${id}"]`);
-          const card = btn ? btn.closest('article') : null;
-          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          const cell = document.querySelector(`#personTableContainer [data-action="open-cal"][data-id="${id}"]`);
+          const row = cell ? cell.closest('tr') : null;
+          if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 80);
       }
     });
