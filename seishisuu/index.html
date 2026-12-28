@@ -310,6 +310,8 @@
     border: 1px solid var(--yak-border);
     padding: 2px 7px;
     border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .num-badges {
@@ -3262,8 +3264,7 @@
     return '';
   }
   function yakPillText(yakYears, y) {
-    const l = yakLabelFor(yakYears, y);
-    return l === '本厄' ? '厄年' : l;
+    return yakLabelFor(yakYears, y);
   }
 
   // 指定年の火曜・土曜運勢日を取得（存在しない日: 2/30等 は自動除外）
