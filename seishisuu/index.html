@@ -3711,7 +3711,7 @@
           </div>
           <div class="num-box nenun">
             <span class="lbl">${state.selectedCalYear}年運</span>
-            <span class="val">${pr.nenunsuuLabel}</span>
+            <span class="val">${nenunLabelHtml(pr.nenunsuuLabel)}</span>
           </div>
         </div>
       </div>
@@ -4339,7 +4339,7 @@
     const selWd = `1月${WEEKDAYS_SHORT[new Date(selY, 0, pr.parsed.d).getDay()]}曜 ${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(selY, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜`;
     document.getElementById('yearSummaryBar').innerHTML = `
       <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日）</span>
-      <span style="font-size:13px; color:var(--text);"><b>${selY}</b>${selYakHtml} 年運 ${nenunsuuLabel(pr.parsed.str, selY)} ${selWd}</span>
+      <span style="font-size:13px; color:var(--text);"><b>${selY}</b>${selYakHtml} 年運 ${nenunLabelHtml(nenunsuuLabel(pr.parsed.str, selY))} ${selWd}</span>
       <span><b style="color:var(--tue-text);">火 ${tueCount}回</b> ・ <b style="color:var(--sat-text);">土 ${satCount}回</b> ・ <b>計 ${tueCount + satCount}回</b></span>
     `;
 
