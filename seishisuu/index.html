@@ -501,12 +501,16 @@
 
   /* Compact Table Mode for Tab 1 */
   .table-scroll {
-    overflow-x: auto;
+    overflow: auto;
     -webkit-overflow-scrolling: touch;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
+    position: sticky;
+    top: var(--app-header-h, 84px);
+    max-height: calc(100vh - var(--app-header-h, 84px) - var(--bottom-nav-h, 70px) - 12px);
+    max-height: calc(100dvh - var(--app-header-h, 84px) - var(--bottom-nav-h, 70px) - 12px);
   }
   .data-table {
     width: 100%;
@@ -4794,7 +4798,16 @@
     refreshAllViews();
   }
 
+  // 一覧表の見出しがタイトル（ヘッダー）の下で止まるよう、実寸をCSS変数へ入れる
+  function syncStickyOffsets() {
+    const h = document.querySelector('.app-header');
+    const n = document.querySelector('.bottom-nav');
+    if (h) document.documentElement.style.setProperty('--app-header-h', h.offsetHeight + 'px');
+    if (n) document.documentElement.style.setProperty('--bottom-nav-h', n.offsetHeight + 'px');
+  }
+
   function refreshAllViews() {
+    syncStickyOffsets();
     renderTabList();
     if (state.activeTab === 'calendar') renderTabCalendar();
   }
@@ -4826,6 +4839,7 @@
   }
 
   function bindEvents() {
+    window.addEventListener('resize', syncStickyOffsets);
     // Bottom nav
     document.querySelectorAll('.nav-btn').forEach(btn => {
       btn.addEventListener('click', () => {
