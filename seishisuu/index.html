@@ -3195,6 +3195,18 @@
     return out;
   }
 
+  // 年運ラベル用: 最後の数値が 1・7・8・9・10 のとき、その部分を赤字にする
+  function nenunLabelHtml(label) {
+    const s = String(label);
+    const idx = s.lastIndexOf('=');
+    const head = idx >= 0 ? s.slice(0, idx + 1) : '';
+    const tail = idx >= 0 ? s.slice(idx + 1) : s;
+    if (/^\d+[+-]?$/.test(tail) && [1, 7, 8, 9, 10].includes(parseInt(tail, 10))) {
+      return head + '<span style="color:#DC2626;">' + tail + '</span>';
+    }
+    return s;
+  }
+
   // 月カード用: 月運が「=10」で終わるときは、その10を赤字にする
   function getsuunLabelHtml(y, m, d) {
     const s = getsuunLabel(y, m, d);
@@ -3527,7 +3539,7 @@
                 </div>
                 <div class="num-box nenun">
                   <span class="lbl">${state.baseYear}年運</span>
-                  <span class="val">${pr.nenunsuuLabel}</span>
+                  <span class="val">${nenunLabelHtml(pr.nenunsuuLabel)}</span>
                 </div>
               </div>
             </div>
@@ -3587,7 +3599,7 @@
           <td class="sticky-col" style="cursor:pointer;color:var(--primary);" data-action="open-cal" data-id="${escapeHtml(pr.id)}">${escapeHtml(pr.name)}</td>
           <td>${pr.birthday}</td>
           <td style="font-weight:800;color:var(--primary);">${pr.seishisuuLabel}</td>
-          <td style="font-weight:800;color:#5B21B6;">${pr.nenunsuuLabel}</td>
+          <td style="font-weight:800;color:#5B21B6;">${nenunLabelHtml(pr.nenunsuuLabel)}</td>
           <td>${pr.birthWd}</td>
           <td>${pr.janWd}</td>
           <td>${pr.yakCode}${pr.isYakThisYear ? ' <span style="color:#DC2626;font-weight:800;">★</span>' : ''}</td>
