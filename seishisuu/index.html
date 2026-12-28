@@ -3195,6 +3195,12 @@
     return out;
   }
 
+  // 月カード用: 月運が「=10」で終わるときは、その10を赤字にする
+  function getsuunLabelHtml(y, m, d) {
+    const s = getsuunLabel(y, m, d);
+    return s.endsWith('=10') ? s.slice(0, -2) + '<span style="color:#DC2626;">10</span>' : s;
+  }
+
   // 年運数: LET(x, year + VALUE(RIGHT(B2,4)), y, sumDigits(x), IF(y>9, MOD(y-1,9)+1, y))
   function calcNenunsuu(bdayStr, targetYear) {
     const mmdd = parseInt(bdayStr.slice(4, 8), 10);
@@ -4339,12 +4345,12 @@
               <span>${m}月${isBirthMonth ? ' 🎂' : ''}</span>
               <span class="m-tag">${hit.wdChar}曜</span>
             </div>
-            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label} <span class="m-getsu">月運 ${getsuunLabel(state.selectedCalYear, m, pr.parsed.d)}</span></div>
+            <div class="m-val" style="color:${hit.type === 'tue' ? 'var(--tue-text)' : 'var(--sat-text)'};">${hit.label} <span class="m-getsu">月運 ${getsuunLabelHtml(state.selectedCalYear, m, pr.parsed.d)}</span></div>
           </div>
         `;
       } else {
         const wdLabel = valid ? `${formatYMD(state.selectedCalYear, m, pr.parsed.d)}(${WEEKDAYS_SHORT[dt.getDay()]})` : '該当なし（日なし）';
-        const getsuHtml = valid ? ` <span class="m-getsu">月運 ${getsuunLabel(state.selectedCalYear, m, pr.parsed.d)}</span>` : '';
+        const getsuHtml = valid ? ` <span class="m-getsu">月運 ${getsuunLabelHtml(state.selectedCalYear, m, pr.parsed.d)}</span>` : '';
         html += `
           <div class="month-card">
             <div class="m-head">
