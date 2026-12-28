@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T01:31:12.000Z",
+  "updatedAt": "2026-12-28T08:54:50.000Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -42,6 +42,13 @@
       "id": "u_1798421472366",
       "name": "青木功",
       "birthday": "19420831",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798448090040",
+      "name": "東国原英夫",
+      "birthday": "19570916",
       "isDefault": false,
       "isShared": true
     }
