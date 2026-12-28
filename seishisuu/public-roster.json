@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T10:35:14.000Z",
+  "updatedAt": "2026-12-28T21:06:47.000Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -56,6 +56,76 @@
       "id": "u_1798454114286",
       "name": "堀江謙一",
       "birthday": "19380908",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "p14",
+      "name": "高橋洋一",
+      "birthday": "19550912",
+      "isDefault": true,
+      "isShared": true
+    },
+    {
+      "id": "u_1798031823586",
+      "name": "百田尚樹",
+      "birthday": "19560223",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798028561240",
+      "name": "三木谷浩史",
+      "birthday": "19650311",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798032388360",
+      "name": "滝川クリスタル",
+      "birthday": "19771001",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798034866967",
+      "name": "佐藤さおり",
+      "birthday": "19890728",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798247939538",
+      "name": "小池百合子",
+      "birthday": "19520715",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798247163333",
+      "name": "小野寺まさる",
+      "birthday": "19630810",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798247538914",
+      "name": "有本香",
+      "birthday": "19620803",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798255593859",
+      "name": "小渕優子",
+      "birthday": "19731211",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798310253435",
+      "name": "立花孝志",
+      "birthday": "19670815",
       "isDefault": false,
       "isShared": true
     }
