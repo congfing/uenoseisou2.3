@@ -3207,10 +3207,9 @@
     return s;
   }
 
-  // 月カード用: 月運が「=10」で終わるときは、その10を赤字にする
+  // 月カード用: 月運の最後の数値が 1・7・8・9・10 のとき、その部分を赤字にする
   function getsuunLabelHtml(y, m, d) {
-    const s = getsuunLabel(y, m, d);
-    return s.endsWith('=10') ? s.slice(0, -2) + '<span style="color:#DC2626;">10</span>' : s;
+    return nenunLabelHtml(getsuunLabel(y, m, d));
   }
 
   // 年運数: LET(x, year + VALUE(RIGHT(B2,4)), y, sumDigits(x), IF(y>9, MOD(y-1,9)+1, y))
@@ -4307,7 +4306,7 @@
       return `
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}"${addedAttr} type="button">
           <span class="y-num">${y}${yakLabel ? ' <span style="font-size:10px;">' + yakLabel + '</span>' : ''}</span>
-          <span class="y-cnt">年運 ${nenunsuuLabel(pr.parsed.str, y)}</span>
+          <span class="y-cnt">年運 ${nenunLabelHtml(nenunsuuLabel(pr.parsed.str, y))}</span>
           <span class="y-wd">1月${WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()]}曜 ${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜</span>
         </button>
       `;
@@ -4526,7 +4525,7 @@
         <div class="day-person-item" data-action="open-cal" data-id="${escapeHtml(pr.id)}">
           <div>
             <div style="font-weight:800;font-size:14px;">${escapeHtml(pr.name)}</div>
-            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuuLabel} / ${y}年運 ${pr.nenunsuuLabel} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
+            <div style="font-size:11px;color:var(--text-sub);">生定数 ${pr.seishisuuLabel} / ${y}年運 ${nenunLabelHtml(pr.nenunsuuLabel)} ・ 誕生日 ${formatYMD(pr.parsed.y, pr.parsed.m, pr.parsed.d)}</div>
           </div>
           <span class="date-pill ${selHit.type}">${selHit.wdChar}曜運勢</span>
         </div>
@@ -4587,7 +4586,7 @@
     body.innerHTML = `
       <div class="meta-grid" style="margin-bottom:8px;">
         <div class="meta-item"><span class="k">生定数</span><span class="v" style="font-size:18px;color:var(--primary);">${pr.seishisuuLabel}</span></div>
-        <div class="meta-item"><span class="k">${state.baseYear}年運数</span><span class="v" style="font-size:18px;color:#5B21B6;">${pr.nenunsuuLabel}</span></div>
+        <div class="meta-item"><span class="k">${state.baseYear}年運数</span><span class="v" style="font-size:18px;color:#5B21B6;">${nenunLabelHtml(pr.nenunsuuLabel)}</span></div>
         <div class="meta-item"><span class="k">厄年表(本厄)</span><span class="v">No.${pr.yakCode}</span></div>
       </div>
       <div style="font-size:12px;color:var(--text-sub);margin-bottom:6px;">
