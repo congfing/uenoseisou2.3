@@ -507,11 +507,19 @@
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sm);
-    position: sticky;
-    top: var(--app-header-h, 84px);
-    max-height: calc(100vh - var(--app-header-h, 84px) - var(--bottom-nav-h, 70px) - 12px);
-    max-height: calc(100dvh - var(--app-header-h, 84px) - var(--bottom-nav-h, 70px) - 12px);
   }
+  /* 一覧表表示のときは画面全体を固定し、表の中だけがスクロールする */
+  #tab-list.table-mode.active {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--app-header-h, 84px) - var(--bottom-nav-h, 70px) - 36px);
+    height: calc(100dvh - var(--app-header-h, 84px) - var(--bottom-nav-h, 70px) - 36px);
+  }
+  #tab-list.table-mode .table-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+  body.lock-scroll { overflow: hidden; }
   .data-table {
     width: 100%;
     border-collapse: collapse;
@@ -3488,6 +3496,8 @@
 
   function renderTabList() {
     updateHeader();
+    document.getElementById('tab-list').classList.toggle('table-mode', state.listMode === 'table');
+    document.body.classList.toggle('lock-scroll', state.activeTab === 'list' && state.listMode === 'table');
     const visibleAll = getVisiblePeople();
     const list = getFilteredProfiles();
     document.getElementById('listCountLabel').textContent =
@@ -4647,6 +4657,7 @@
 
   function switchTab(tabName) {
     state.activeTab = tabName;
+    if (tabName !== 'list') document.body.classList.remove('lock-scroll');
     document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
     document.getElementById(`tab-${tabName}`).classList.add('active');
     document.querySelectorAll('.nav-btn').forEach(btn => {
