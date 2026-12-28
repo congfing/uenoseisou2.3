@@ -4349,7 +4349,7 @@
         <button class="yr-chip ${y === state.selectedCalYear ? 'active' : ''} ${isYak ? 'yak-year' : ''}" data-cal-year="${y}"${addedAttr} type="button">
           <span class="y-num">${y}${yakLabel ? ' <span style="font-size:10px;color:#DC2626;">' + yakLabel + '</span>' : ''}</span>
           <span class="y-cnt">年運 ${nenunLabelHtml(nenunsuuLabel(pr.parsed.str, y))}</span>
-          <span class="y-wd">1月${WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()]}曜 ${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜</span>
+          <span class="y-wd">${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜 1月${WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()]}曜</span>
         </button>
       `;
     };
@@ -4377,7 +4377,7 @@
     const selY = state.selectedCalYear;
     const selYak = pr.yakYears.includes(selY) ? '本厄' : (pr.yakYears.includes(selY + 1) ? '前厄' : (pr.yakYears.includes(selY - 1) ? '後厄' : ''));
     const selYakHtml = selYak ? ` <b style="color:#DC2626;">${selYak}</b>` : '';
-    const selWd = `1月${WEEKDAYS_SHORT[new Date(selY, 0, pr.parsed.d).getDay()]}曜 ${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(selY, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜`;
+    const selWd = `${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(selY, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜 1月${WEEKDAYS_SHORT[new Date(selY, 0, pr.parsed.d).getDay()]}曜`;
     document.getElementById('yearSummaryBar').innerHTML = `
       <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日）</span>
       <span style="font-size:13px; color:var(--text);"><b>${selY}</b>${selYakHtml} 年運 ${nenunLabelHtml(nenunsuuLabel(pr.parsed.str, selY))} ${selWd}</span>
