@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T21:06:47.000Z",
+  "updatedAt": "2026-12-28T21:32:10.000Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -126,6 +126,13 @@
       "id": "u_1798310253435",
       "name": "立花孝志",
       "birthday": "19670815",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798493530606",
+      "name": "習近平",
+      "birthday": "19530615",
       "isDefault": false,
       "isShared": true
     }
