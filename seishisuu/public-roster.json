@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T21:32:10.000Z",
+  "updatedAt": "2026-12-28T21:35:18.000Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -133,6 +133,20 @@
       "id": "u_1798493530606",
       "name": "習近平",
       "birthday": "19530615",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798493718686",
+      "name": "トランプ",
+      "birthday": "19460614",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798493718687",
+      "name": "プーチン",
+      "birthday": "19521007",
       "isDefault": false,
       "isShared": true
     }
