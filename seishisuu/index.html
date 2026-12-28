@@ -4012,7 +4012,7 @@
     const idx = s.lastIndexOf('=');
     const head = idx >= 0 ? s.slice(0, idx + 1) : '';
     const tail = idx >= 0 ? s.slice(idx + 1) : s;
-    if (/^\d+[+-]?$/.test(tail) && ([7, 8, 9, 10].includes(parseInt(tail, 10)) || (parseInt(tail, 10) === 1 && head.endsWith('=10=')))) {
+    if (/^\d+[+-]?$/.test(tail) && [1, 7, 8, 9, 10].includes(parseInt(tail, 10))) {
       return head + '<span class="wiki-hi">' + tail + '</span>';
     }
     return s;
