@@ -4315,8 +4315,13 @@
 
     const tueCount = yearItems.filter(x => x.type === 'tue').length;
     const satCount = yearItems.filter(x => x.type === 'sat').length;
+    const selY = state.selectedCalYear;
+    const selYak = pr.yakYears.includes(selY) ? '本厄' : (pr.yakYears.includes(selY + 1) ? '前厄' : (pr.yakYears.includes(selY - 1) ? '後厄' : ''));
+    const selYakHtml = selYak ? ` <b style="color:#DC2626;">${selYak}</b>` : '';
+    const selWd = `1月${WEEKDAYS_SHORT[new Date(selY, 0, pr.parsed.d).getDay()]}曜 ${pr.parsed.m}月${WEEKDAYS_SHORT[new Date(selY, pr.parsed.m - 1, pr.parsed.d).getDay()]}曜`;
     document.getElementById('yearSummaryBar').innerHTML = `
       <span><b>${state.selectedCalYear}年</b> の運勢日（毎月${pr.parsed.d}日）</span>
+      <span style="font-size:13px; color:var(--text);"><b>${selY}</b>${selYakHtml} 年運 ${nenunsuuLabel(pr.parsed.str, selY)} ${selWd}</span>
       <span><b style="color:var(--tue-text);">火 ${tueCount}回</b> ・ <b style="color:var(--sat-text);">土 ${satCount}回</b> ・ <b>計 ${tueCount + satCount}回</b></span>
     `;
 
