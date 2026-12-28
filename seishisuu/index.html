@@ -3169,11 +3169,11 @@
     const x = sumDigits(bdayStr);
     if (x < 10) return String(x);
     const base = String(x).split('').join('+') + '=' + sumDigits(x);
-    // 合計が10になる組み合わせは換算表の符号を付ける（※の2+8・8+2は「1+」、3+7は「1-」など）
+    // 合計が10になる組み合わせは、生定数に10は無いので換算表の値そのものを書く（2+8=1+、3+7=1- など）
     const a = Math.floor(x / 10), b = x % 10;
     if (a + b === 10) {
       const token = kansanToken(a, b, true);
-      if (token) return base + '=' + token;
+      if (token) return a + '+' + b + '=' + token;
     }
     return base;
   }
