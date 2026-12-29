@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T19:24:23+09:00",
+  "updatedAt": "2026-12-29T00:00:00.000Z",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -168,6 +168,13 @@
       "id": "u_1798539863193",
       "name": "小祝さくら",
       "birthday": "19980415",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798541547716",
+      "name": "ジェンスン・フアン",
+      "birthday": "19630217",
       "isDefault": false,
       "isShared": true
     }
