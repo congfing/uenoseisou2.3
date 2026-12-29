@@ -148,7 +148,7 @@
 </head>
 <body>
 <header>
-  <h1>年間収集予定表 <span class="app-ver">v29</span></h1>
+  <h1>年間収集予定表 <span class="app-ver">v30</span></h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
@@ -1290,6 +1290,51 @@ function keiryoEntryName(propertyName) {
   return KEIRYO_NAME_MAP_NORM[keiryoNameNorm(propertyName)] || null;
 }
 
+/* 3-20（計量データ入力）が当日保存した物件名を読む。
+   キーは3-20側と共通の 'keiryo_session'。日付が今日でなければ無視する（物件表と同じ判定） */
+const LS_KEIRYO_SESSION = 'keiryo_session';
+let _keiryoSavedCache = null;
+let _keiryoSavedCacheAt = 0;
+function keiryoTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function loadKeiryoSavedToday() {
+  const now = Date.now();
+  if (_keiryoSavedCache && now - _keiryoSavedCacheAt < 1500) return _keiryoSavedCache;
+  let out = {};
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEIRYO_SESSION) || 'null');
+    if (s && s.date === keiryoTodayKey()) {
+      Object.keys(s.entryData || {}).forEach(n => { out[keiryoNameNorm(n)] = true; });
+    }
+  } catch (e) { out = {}; }
+  _keiryoSavedCache = out;
+  _keiryoSavedCacheAt = now;
+  return out;
+}
+function isKeiryoSavedIn320(propertyName) {
+  const mapped = keiryoEntryName(propertyName);
+  if (!mapped) return false;
+  return !!loadKeiryoSavedToday()[keiryoNameNorm(mapped)];
+}
+/* 計量済みかどうかは、3-20が当日保存したデータだけで判定する（物件表と同じ） */
+function updateKeiryouButtonState(btn, propertyName) {
+  if (isKeiryoSavedIn320(propertyName)) {
+    btn.textContent = '計量済み';
+    btn.classList.add('registered');
+    btn.style.setProperty('background-color', '#d9d9d9', 'important');
+    btn.style.setProperty('color', '#111', 'important');
+    btn.title = `計量データ入力で本日保存済み（${keiryoEntryName(propertyName)}）。押すともう一度開きます`;
+  } else {
+    btn.textContent = '計量';
+    btn.classList.remove('registered');
+    btn.style.removeProperty('background-color');
+    btn.style.removeProperty('color');
+    btn.title = '計量データ入力を開きます（この表は縮小して残ります）';
+  }
+}
+
 function buildEntries() {
   const st = colviewState() || {};
   const datesByProp = {};
@@ -1733,8 +1778,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
       const kBtn = document.createElement('button');
       kBtn.type = 'button';
       kBtn.className = 'keiryo-btn';
-      kBtn.textContent = '計量';
-      kBtn.title = '計量データ入力を開きます（この表は縮小して残ります）';
+      updateKeiryouButtonState(kBtn, e.property);
       kBtn.addEventListener('click', () => openKeiryoEntry());
       tdKeiryo.appendChild(kBtn);
     }
@@ -1864,6 +1908,10 @@ function render() {
 /* 物件表で日付が変わったら、戻ってきたときに反映する */
 window.addEventListener('focus', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+/* ランチャー内で他のソフトから戻ってきたときも描き直す（計量済みの表示を反映する。物件表と同じ合図） */
+window.addEventListener('message', event => {
+  if (event.data && event.data.type === 'ueno-app-activated') render();
+});
 
 /* ===== スクショ・共有 ===== */
 let shotBlob = null;
