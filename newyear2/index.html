@@ -148,7 +148,7 @@
 </head>
 <body>
 <header>
-  <h1>年間収集予定表 <span class="app-ver">v28</span></h1>
+  <h1>年間収集予定表 <span class="app-ver">v29</span></h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
@@ -1361,18 +1361,16 @@ function buildEntries() {
   });
   const appearance = [];
   entries.forEach(e => { if (!appearance.includes(e.district)) appearance.push(e.district); });
-  const usedDistrictNos = new Set(appearance.map(d => parseInt(effDistrictMap()[d], 10)).filter(v => !Number.isNaN(v) && v >= 1));
-  let mexDistrictNo = 1;
-  while (usedDistrictNos.has(mexDistrictNo)) mexDistrictNo++;
   entries.forEach(e => {
     const stored = parseInt(effDistrictMap()[e.district], 10);
-    e.districtNo = Number.isNaN(stored) || stored < 1 ? mexDistrictNo : stored;
+    /* 地区順は最初は空白。番号の無い地区は districtNo = null で、番号のある地区より後ろ（下）に並ぶ */
+    e.districtNo = Number.isNaN(stored) || stored < 1 ? null : stored;
     e.appearanceIdx = appearance.indexOf(e.district);
     e.order = globalOrderOf(e);
   });
   entries.sort((a, b) =>
     ((a.order == null ? 9999 : a.order) - (b.order == null ? 9999 : b.order)) ||
-    (a.districtNo - b.districtNo) ||
+    ((a.districtNo == null ? 9999 : a.districtNo) - (b.districtNo == null ? 9999 : b.districtNo)) ||
     (a.appearanceIdx - b.appearanceIdx) ||
     (a.ri - b.ri));
   return { entries, districts: appearance };
@@ -1396,40 +1394,51 @@ function openDistrictPicker(district, currentNo, districtCount) {
   pickerDistrict = district;
   districtPickerTitle.textContent = `地区の順番（${district}）`;
   districtPickerNums.innerHTML = '';
-  let maxStored = 0;
-  Object.values(effDistrictMap()).forEach(v => { const n = parseInt(v, 10); if (!Number.isNaN(n)) maxStored = Math.max(maxStored, n); });
-  const maxBtn = Math.max(districtCount, maxStored, currentNo);
-  const usedByOther = {};
-  Object.entries(effDistrictMap()).forEach(([d, v]) => {
-    const n = parseInt(v, 10);
-    if (!Number.isNaN(n) && d !== district) usedByOther[n] = d;
-  });
+  /* 番号が決まっている地区を、順番どおりに並べたリスト */
+  const ordered = Object.entries(effDistrictMap())
+    .map(([d, v]) => [d, parseInt(v, 10)])
+    .filter(([, n]) => !Number.isNaN(n) && n >= 1)
+    .sort((a, b) => a[1] - b[1])
+    .map(([d]) => d);
+  const holderAt = {};
+  ordered.forEach((d, i) => { holderAt[i + 1] = d; });
+  const maxBtn = Math.max(districtCount, ordered.length + 1, currentNo || 0);
   for (let n = 1; n <= maxBtn; n++) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = String(n);
     if (n === currentNo) b.className = 'current';
-    if (usedByOther[n]) { b.className = 'used'; b.title = `${usedByOther[n]}で使用中（押すと付け替えます）`; }
+    else if (holderAt[n] && holderAt[n] !== district) { b.className = 'used'; b.title = `${holderAt[n]}の位置（押すとここへ入り、以下が繰り下がります）`; }
     b.addEventListener('click', () => {
-      const holder = usedByOther[n];
-      const dmap = effDistrictWriteMap();
-      if (holder) delete dmap[holder];
-      dmap[district] = n;
+      /* 新しく選んだ地区を優先し、その位置から下を次の順番へ繰り下げる（挿入） */
+      const wmap = effDistrictWriteMap();
+      const list = ordered.filter(d => d !== district);
+      const pos = Math.max(1, Math.min(n, list.length + 1));
+      list.splice(pos - 1, 0, district);
+      list.forEach((d, i) => { wmap[d] = i + 1; });
       saveEffDistrict();
       districtPicker.hidden = true;
       render();
-      toast(holder ? `${district}の順番を${n}にしました（${holder}は未決定になりました）` : `${district}の順番を${n}にしました`);
+      toast(`${district}の順番を${pos}にしました`);
     });
     districtPickerNums.appendChild(b);
   }
   districtPicker.hidden = false;
 }
 document.getElementById('districtPickerClear').addEventListener('click', () => {
-  delete effDistrictWriteMap()[pickerDistrict];
+  const wmap = effDistrictWriteMap();
+  const list = Object.entries(wmap)
+    .map(([d, v]) => [d, parseInt(v, 10)])
+    .filter(([, n]) => !Number.isNaN(n) && n >= 1)
+    .sort((a, b) => a[1] - b[1])
+    .map(([d]) => d)
+    .filter(d => d !== pickerDistrict);
+  delete wmap[pickerDistrict];
+  list.forEach((d, i) => { wmap[d] = i + 1; });
   saveEffDistrict();
   districtPicker.hidden = true;
   render();
-  toast('順番を未決定に戻しました');
+  toast('順番を空白に戻しました');
 });
 document.getElementById('districtPickerClose').addEventListener('click', () => { districtPicker.hidden = true; });
 districtPicker.addEventListener('click', e => { if (e.target === districtPicker) districtPicker.hidden = true; });
@@ -1653,7 +1662,7 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
 
     const tdNum = document.createElement('td');
     tdNum.className = 'num';
-    tdNum.textContent = String(e.districtNo);
+    tdNum.textContent = e.districtNo == null ? '' : String(e.districtNo);
     tdNum.title = 'タップして地区の順番を変更';
     tdNum.addEventListener('click', () => openDistrictPicker(e.district, e.districtNo, districtCount));
     tr.appendChild(tdNum);
