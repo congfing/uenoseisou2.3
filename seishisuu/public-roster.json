@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T21:35:18.000Z",
+  "updatedAt": "2026-12-29T11:29:51+09:00",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -147,6 +147,20 @@
       "id": "u_1798493718687",
       "name": "プーチン",
       "birthday": "19521007",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798511391378",
+      "name": "植田和男",
+      "birthday": "19510920",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798511391379",
+      "name": "ウォーシュ",
+      "birthday": "19700413",
       "isDefault": false,
       "isShared": true
     }
