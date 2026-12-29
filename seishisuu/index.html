@@ -1609,7 +1609,7 @@
 <header class="app-header">
   <div class="header-row">
     <div>
-      <h1 class="header-title"><span>🔮</span>マントラ・生定数<span class="app-version">v113</span></h1>
+      <h1 class="header-title"><span>🔮</span>マントラ・生定数<span class="app-version">v114</span></h1>
       <div class="header-sub" id="headerSub">表示中 0名</div>
     </div>
     <div class="header-actions">
@@ -4311,7 +4311,7 @@
     const yak = y === pr.parsed.y ? '' : yakLabelFor(pr.yakYears, y);
     const wdPair = [WEEKDAYS_SHORT[new Date(y, pr.parsed.m - 1, pr.parsed.d).getDay()],
       WEEKDAYS_SHORT[new Date(y, 0, pr.parsed.d).getDay()]];
-    const wdHtml = wdPair.map(c => (c === '火' || c === '土') ? `<span class="wiki-hi">${c}</span>` : c).join('');
+    const wdHtml = wdPair.map(c => (c === '火' || c === '土') ? `<span class="wiki-hi">${c}</span>曜` : `${c}曜`).join('');
     return `年運 ${wikiLabelHtml(nenunsuuLabel(pr.parsed.str, y))}${yak ? `・<span class="wiki-yak">${yak}</span>` : ''}・${wdHtml}`;
   }
   function wikiMonthFortuneHtml(pr, y, mo) {
