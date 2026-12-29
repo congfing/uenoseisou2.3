@@ -51,7 +51,7 @@
   td.keiryo { text-align:center; }
   td.gyoshu { font-size:12px; text-overflow:ellipsis; }
   table.fit td.gyoshu { font-size:11px; }
-  .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; }
+  .keiryo-btn { padding:3px 6px; font-size:12px; cursor:pointer; white-space:nowrap; }
   table.fit th, table.fit td { padding:4px 3px; }
   table.fit .order-input { width:48px; }
   table.fit .order-change { padding:1px 3px; font-size:11px; }
@@ -148,7 +148,7 @@
 </head>
 <body>
 <header>
-  <h1>年間収集予定表 <span class="app-ver">v30</span></h1>
+  <h1>年間収集予定表 <span class="app-ver">v31</span></h1>
   <span class="spacer"></span>
   <button type="button" id="panelToggle">操作画面を閉じる</button>
   <button type="button" id="closeBtn">閉じる</button>
@@ -1642,15 +1642,15 @@ function buildTable(entries, days, districtCount, allEntries, fitWidth) {
   let widths;
   if (fitWidth) {
     table.classList.add('fit');
-    const fixed = [48, 60, 104, 44, 44];
+    const fixed = [48, 60, 104, 44, 60];
     const dateW = 88;
     const gyoshuW = 64;
     const nameW = Math.max(80, fitWidth - fixed.reduce((a, b) => a + b, 0) - gyoshuW - dateW * days.length);
     widths = fixed.concat([gyoshuW, nameW], days.map(() => dateW));
     table.style.width = fitWidth + 'px';
   } else {
-    widths = [56, 76, 124, 48, 48, 84, 220].concat(days.map(() => 72));
-    table.style.width = (656 + days.length * 72) + 'px';
+    widths = [56, 76, 124, 48, 76, 84, 220].concat(days.map(() => 72));
+    table.style.width = (684 + days.length * 72) + 'px';
   }
   widths.forEach(w => {
     const c = document.createElement('col');
