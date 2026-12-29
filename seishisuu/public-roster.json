@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T11:29:51+09:00",
+  "updatedAt": "2026-12-29T19:24:23+09:00",
   "customYearsByPerson": {},
   "periodByPerson": {},
   "people": [
@@ -161,6 +161,13 @@
       "id": "u_1798511391379",
       "name": "ウォーシュ",
       "birthday": "19700413",
+      "isDefault": false,
+      "isShared": true
+    },
+    {
+      "id": "u_1798539863193",
+      "name": "小祝さくら",
+      "birthday": "19980415",
       "isDefault": false,
       "isShared": true
     }
